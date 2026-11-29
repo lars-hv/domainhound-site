@@ -24,7 +24,7 @@ test('SF counts reconcile across cohorts, endings, and brand shapes', () => {
   assert.equal(data.facts.matching_com + data.facts.different_com, counts['.com']);
 });
 
-test('SF rankings and all 13 batch details render the rounded snapshot', async () => {
+test('SF rankings and four annual bars render the pooled snapshot', async () => {
   const browser = await webkit.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -48,32 +48,27 @@ test('SF rankings and all 13 batch details render the rounded snapshot', async (
     assert.doesNotMatch(await page.content(), /raised|funding|Form D/i);
     assert.equal(await page.locator('[download]').count(), 0);
     assert.deepEqual(await page.locator('h2').allTextContents(), ['The top 3', 'Why not the .com?',
-      'The top 10 endings', 'Real startups, other endings', '.ai is rising', 'Trump wants AI called SI.', 'Behind the dot',
+      'The top 10 endings', 'Real startups, other endings', '.ai took off', 'Trump wants AI called SI.', 'Behind the dot',
       'How to choose', 'Check your name', 'Method']);
     assert.equal(await page.locator('footer p').textContent(),
       'Not affiliated with Y Combinator. Data from YC’s public directory. · Privacy');
-    const rows = page.locator('.batch-details tbody tr');
-    const select = page.locator('#batch-select');
-    const verify = async batch => {
-      const endings = Object.entries(batch.endings).sort((a, b) =>
-        b[1].count - a[1].count || a[0].localeCompare(b[0]));
-      assert.equal(await select.inputValue(), batch.batch);
-      assert.equal(await page.locator('.column[aria-pressed=true]').getAttribute('data-batch'), batch.batch);
-      assert.deepEqual(await rows.locator('th').allTextContents(), endings.slice(0, 5).map(([ending]) => ending));
-      const shares = endings.slice(0, 5).map(([, { count }]) => {
-        const pct = count / batch.websites * 100;
-        return pct.toFixed(pct >= 10 ? 0 : 1) + '%';
-      });
-      assert.deepEqual(await rows.locator('td').allTextContents(), [...shares, `+${endings.length - 5} other endings`]);
-    };
-    await verify(data.batches.at(-1));
-    for (const batch of data.batches) {
-      await select.selectOption(batch.batch);
-      await verify(batch);
+    const chart = page.locator('.chart-band');
+    assert.doesNotMatch(await chart.innerHTML(), /is rising|Winter 2023|Fall 2026|data-batch/);
+    assert.equal(await chart.locator('select, button, template').count(), 0);
+    const bars = chart.locator('.year');
+    const years = ['2023', '2024', '2025', '2026'];
+    assert.equal(await bars.count(), years.length);
+    for (const [index, year] of years.entries()) {
+      const rows = companies.filter(row => row.batch.endsWith(' ' + year));
+      const com = rows.filter(row => row.ending === '.com').length;
+      const ai = rows.filter(row => row.ending === '.ai').length;
+      const counts = [com, ai, rows.length - com - ai];
+      const bar = bars.nth(index);
+      assert.deepEqual(await bar.locator('.stack > *').evaluateAll(segments =>
+        segments.map(segment => Number(segment.style.flexGrow))), counts);
+      assert.equal(await bar.locator('.ai').innerText(), Math.round(100 * ai / rows.length) + '%');
+      assert.equal(await bar.locator('.year-label').textContent(), year === '2026' ? '2026 so far' : year);
     }
-    const first = data.batches[0];
-    await page.getByRole('button', { name: new RegExp('^' + first.batch) }).click();
-    await verify(first);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
@@ -125,8 +120,7 @@ test('the portable preview works from disk with the network off', async () => {
     const external = [];
     context.on('request', req => { if (/^https?:/.test(req.url())) external.push(req.url()); });
     await page.goto(pathToFileURL(path.join(output, 'index.html')).href);
-    await page.locator('#batch-select').selectOption(data.batches[0].batch);
-    assert.equal(await page.locator('.batch-details tr').last().innerText(), '+12 other endings');
+    assert.deepEqual(await page.locator('.stack .ai').allTextContents(), ['25%', '28%', '35%', '30%']);
     await page.addStyleTag({ content: ':root {font-size:200%}' });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     assert.deepEqual(external, []);

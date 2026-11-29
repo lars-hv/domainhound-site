@@ -25,37 +25,34 @@ const registered = checks.filter(row => row.registration === 'registered').lengt
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const { batches, facts, endings } = data;
-const first = batches[0];
-const latest = batches.at(-1);
 const count = number => number.toLocaleString('en-US');
 const percentage = (part, total) => {
   const value = 100 * part / total;
   return value.toFixed(value >= 10 ? 0 : 1) + '%';
 };
-const shortSeason = { Winter: 'W', Spring: 'Sp', Summer: 'Su', Fall: 'F' };
 const years = Map.groupBy(batches, row => row.batch.split(' ')[1]);
 const stamp = new Date(data.source.updated);
 
-function column(row) {
-  const com = row.endings['.com']?.count || 0;
-  const ai = row.endings['.ai']?.count || 0;
-  const counts = [com, ai, row.websites - com - ai];
-  const fills = counts.map((n, i) => `<i class="${['com', 'ai', 'rest'][i]}" style="flex-grow:${n}"></i>`).join('');
-  const label = `${row.batch} · ${percentage(com, row.websites)} .com · ${percentage(ai, row.websites)} .ai`;
-  return `<button disabled class="column" aria-label="${label}" aria-pressed="${row === latest}" data-batch="${row.batch}">
-    <span class="stack" aria-hidden="true">${fills}</span><span class="season">${shortSeason[row.batch.split(' ')[0]]}</span></button>`;
+function annualBar([year, rows]) {
+  let total = 0, com = 0, ai = 0;
+  for (const row of rows) {
+    total += row.websites;
+    com += row.endings['.com']?.count ?? 0;
+    ai += row.endings['.ai']?.count ?? 0;
+  }
+  const other = total - com - ai;
+  const aiShare = Math.round(100 * ai / total) + '%';
+  const yearLabel = year === '2026' ? '2026 so far' : year;
+  const label = `${yearLabel}, ${total} websites: .com ${com} (${percentage(com, total)}), .ai ${ai} (${aiShare}), other endings ${other} (${percentage(other, total)})`;
+  return `<div class="year" role="img" aria-label="${label}">
+    <div class="stack"><span class="com" style="flex-grow:${com}"></span>
+      <span class="ai" style="flex-grow:${ai}">${aiShare}</span>
+      <span class="rest" style="flex-grow:${other}"></span></div>
+    <span class="year-label">${yearLabel}</span></div>`;
 }
 
 function sortedEndings(entries) {
   return Object.entries(entries).sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]));
-}
-
-function tableRows(batch) {
-  const entries = sortedEndings(batch.endings);
-  const rows = entries.slice(0, 5).map(([ending, value]) =>
-    `<tr><th scope="row">${escape(ending)}</th><td>${percentage(value.count, batch.websites)}</td></tr>`);
-  if (entries.length > 5) rows.push(`<tr><td colspan="2">+${entries.length - 5} other endings</td></tr>`);
-  return rows.join('\n');
 }
 
 const topTen = sortedEndings(endings).slice(0, 10);
@@ -100,15 +97,11 @@ const values = {
   checked: confirmedDates.join(' / '),
   checkedShort: confirmedDates.map(date => date.split(',')[0]).join(' / '),
   directoryDay: stamp.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
-  bars: [...years].map(([year, rows]) => `<div class="year" style="--batches:${rows.length}">
-    <div class="columns">${rows.map(column).join('')}</div><span class="year-label">${year}</span></div>`).join('\n'),
-  options: batches.map(row => `<option${row === latest ? ' selected' : ''}>${row.batch}</option>`).join(''),
-  latest: latest.batch, first: first.batch, tableRows: tableRows(latest),
-  batchTemplates: batches.map(row => `<template data-batch="${escape(row.batch)}">${tableRows(row)}</template>`).join('\n'),
+  bars: [...years].map(annualBar).join('\n'),
   compound: data.brand_shapes.Compound.count, prefixed: facts.exact_prefixes.get + facts.exact_prefixes.try,
   shortestDomain: escape(companies.find(row => labelLength(row) === facts.shortest_label).domain),
   longestDomain: escape(companies.find(row => labelLength(row) === facts.longest_label).domain),
-  excluded: data.excluded_websites,
+  first: batches[0].batch, latest: batches.at(-1).batch, excluded: data.excluded_websites,
   source: escape(data.source.snapshot.replace('raw.githubusercontent.com/yc-oss/api/', 'github.com/yc-oss/api/blob/')),
 };
 
