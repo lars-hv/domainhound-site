@@ -27,6 +27,33 @@ h2 { font-size: clamp(2rem, 4vw, 3.5rem); letter-spacing: -.025em; font-weight: 
 .postcard-scene { display: block; width: 100%; height: auto; margin-top: .5rem; }
 .chart-band, .facts-band, .method, .check-band { padding-block: clamp(2.5rem, 5vw, 4.8rem); }
 .chart-band { background: var(--paper); }
+.si-band {
+  background: var(--mist);
+  border-block: 1px solid var(--pine);
+  padding-block: clamp(2.5rem, 5vw, 4.8rem);
+}
+.si-spread {
+  display: grid;
+  grid-template-areas: "cartoon" "story" "sources";
+  gap: 1rem;
+}
+.si-story { grid-area: story; min-width: 0; max-width: 55ch; }
+.si-story h2 { margin-top: .5rem; text-wrap: balance; }
+.si-story h2 ~ p { margin-top: .85rem; }
+.si-cartoon { grid-area: cartoon; align-self: center; margin: 0 0 .75rem; text-align: center; }
+.si-cartoon svg { display: block; width: 100%; height: auto; max-height: 220px; }
+.si-cartoon figcaption, .si-sources { color: var(--forest); font-size: .85rem; }
+.si-sources { grid-area: sources; }
+@media (min-width: 700px) {
+  .si-spread {
+    grid-template: "story cartoon" auto "sources cartoon" auto / minmax(0, 1.3fr) minmax(0, 1fr);
+    column-gap: clamp(2rem, 6vw, 6rem);
+    align-content: center;
+  }
+  .si-story { align-self: end; }
+  .si-cartoon { margin: 0; }
+  .si-cartoon svg { max-height: 20rem; }
+}
 .deck { margin-block: .65rem 1.25rem; max-width: none; }
 .legend { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; }
 .legend span { display: inline-flex; align-items: center; gap: .4rem; }

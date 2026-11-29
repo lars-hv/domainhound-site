@@ -74,6 +74,7 @@ const groups = Object.entries(examples).map(([ending, rows]) => {
 }).join('\n');
 
 const labelLength = row => row.domain.slice(0, -row.ending.length).split('.').at(-1).length;
+const siCount = endings['.si']?.count ?? 0;
 const checkDate = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles'
 });
@@ -92,6 +93,7 @@ const values = {
       <span class="track" aria-hidden="true"><i style="width:${100 * count / topTen[0][1].count}%"></i></span>
       <span class="share">${percentage(count, data.websites)}</span></li>`).join('\n'),
   registered, nonCom: nonCom.length, takenPct: percentage(registered, nonCom.length),
+  siUsage: `${count(siCount)} of ${count(data.websites)} ${siCount === 1 ? 'is' : 'are'}`,
   checked: dates.join(' / '),
   bars: [...years].map(([year, rows]) => `<div class="year" style="--batches:${rows.length}">
     <div class="columns">${rows.map(column).join('')}</div><span class="year-label">${year}</span></div>`).join('\n'),

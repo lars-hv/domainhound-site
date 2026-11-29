@@ -48,10 +48,10 @@ test('SF rankings and all 13 batch details render the rounded snapshot', async (
     assert.doesNotMatch(await page.content(), /raised|funding|Form D/i);
     assert.equal(await page.locator('[download]').count(), 0);
     assert.deepEqual(await page.locator('h2').allTextContents(), ['The top 3', 'Why they skipped it',
-      'The top 10 endings', 'Real startups, other endings', '.ai is rising', 'Behind the dot',
+      'The top 10 endings', 'Real startups, other endings', '.ai is rising', 'Trump wants AI called SI.', 'Behind the dot',
       'How to choose', 'Check your name', 'Method']);
     assert.equal(await page.locator('footer p').textContent(),
-      "Not affiliated with Y Combinator. Data from YC's public directory. · Privacy");
+      'Not affiliated with Y Combinator. Data from YC’s public directory. · Privacy');
     const rows = page.locator('.batch-details tbody tr');
     const select = page.locator('#batch-select');
     const verify = async batch => {

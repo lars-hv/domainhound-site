@@ -9,7 +9,7 @@ const examples = require('../../data/sf/examples.json');
 
 const [copyPath, artifactDirectory] = process.argv.slice(2);
 if (!copyPath || !artifactDirectory) {
-  throw new Error('Usage: node scripts/sf/verify-copy.cjs COPY-v10.md /path/to/offline-artifact');
+  throw new Error('Usage: node scripts/sf/verify-copy.cjs /path/to/locked-copy.md /path/to/offline-artifact');
 }
 
 const copy = fs.readFileSync(copyPath, 'utf8');
@@ -32,7 +32,8 @@ for (const [ending, { count }] of batchEndings.slice(0, 5)) {
 }
 if (batchEndings.length > 5) chartText.push(`+${batchEndings.length - 5} other endings`);
 
-const visible = [];
+// WebKit reads the masthead's two positioned word strips as one string.
+const visible = ['DomainHound'];
 for (const line of lines) {
   if (!line || /^(# |Numbers: |Share card: |Remove: |\(On the site: )/.test(line)) continue;
   if (line.startsWith('(bar list, same data: ')) {
@@ -41,9 +42,13 @@ for (const line of lines) {
     visible.push(...exampleText);
   } else if (line.startsWith('(chart as v9; ')) {
     visible.push(...chartText);
+  } else if (line.startsWith('(Caricature of Trump beside this text,')) {
+    const caption = line.match(/Caption: "([^"]+)"\)$/);
+    assert.ok(caption, 'Missing illustration caption');
+    visible.push('SI', caption[1]);
   } else {
     assert.ok(!line.startsWith('('), `Unrecognized copy instruction: ${line}`);
-    visible.push(line.replace(/^(## |KICKER: |H1: |DEK: |BIG: |BUTTON: |FOOTER: )/, '')
+    visible.push(line.replace(/^(## |KICKER: |H1: |H: |DEK: |BIG: |BUTTON: |FOOTER: |Sources line, small: )/, '')
       .replace('Method (small, bottom)', 'Method')
       .replace('taken. / Here’s', 'taken. Here’s'));
   }
