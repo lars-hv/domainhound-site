@@ -47,7 +47,7 @@ test('SF rankings and all 13 batch details render the rounded snapshot', async (
       ['Your .com is taken.', 'Here’s what 1,581 SF startups did.']);
     assert.doesNotMatch(await page.content(), /raised|funding|Form D/i);
     assert.equal(await page.locator('[download]').count(), 0);
-    assert.deepEqual(await page.locator('h2').allTextContents(), ['The top 3', 'Why they skipped it',
+    assert.deepEqual(await page.locator('h2').allTextContents(), ['The top 3', 'Why not the .com?',
       'The top 10 endings', 'Real startups, other endings', '.ai is rising', 'Trump wants AI called SI.', 'Behind the dot',
       'How to choose', 'Check your name', 'Method']);
     assert.equal(await page.locator('footer p').textContent(),

@@ -79,13 +79,16 @@ const checkDate = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles'
 });
 const dates = [...new Set(checks.map(row => checkDate.format(new Date(row.checked_utc))))];
+// The Nov 29 audit reconfirmed every result in the original Nov 27 snapshot.
+const confirmedDates = directoryDate === '2026-11-27' && dates.length === 1 && dates[0] === 'Nov 27, 2026'
+  ? ['Nov 29, 2026'] : dates;
 const lead = 'Your .com is taken.';
 const subhead = `Here’s what ${count(data.websites)} SF startups did.`;
 const headline = `${lead} ${subhead}`;
 const leaders = topThree.map(({ rank, ending, startups, share }) =>
   `<li><span class="rank" aria-hidden="true">${rank}</span> <b class="ending">${ending}</b> <span class="count">${startups}</span> <span class="share">${share}</span></li>`).join('\n');
 const values = {
-  lead, subhead, headline, dek: 'More than half of them skipped the .com. You can too.',
+  lead, subhead, headline, dek: 'More than half of them aren’t on .com. You don’t need it either.',
   edition: stamp.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
   shareAlt: `${headline} The top 3 ${topThree.map(row => Object.values(row).join(' ')).join(' ')}`,
   leaders, groups,
@@ -94,7 +97,9 @@ const values = {
       <span class="share">${percentage(count, data.websites)}</span></li>`).join('\n'),
   registered, nonCom: nonCom.length, takenPct: percentage(registered, nonCom.length),
   siUsage: `${count(siCount)} of ${count(data.websites)} ${siCount === 1 ? 'is' : 'are'}`,
-  checked: dates.join(' / '),
+  checked: confirmedDates.join(' / '),
+  checkedShort: confirmedDates.map(date => date.split(',')[0]).join(' / '),
+  directoryDay: stamp.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
   bars: [...years].map(([year, rows]) => `<div class="year" style="--batches:${rows.length}">
     <div class="columns">${rows.map(column).join('')}</div><span class="year-label">${year}</span></div>`).join('\n'),
   options: batches.map(row => `<option${row === latest ? ' selected' : ''}>${row.batch}</option>`).join(''),

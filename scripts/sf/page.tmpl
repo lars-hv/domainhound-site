@@ -60,10 +60,10 @@
     </section>
   </div></section>
   <div class="ranking-band"><div class="frame ranking-spread">
-    <section class="reason"><h2>Why they skipped it</h2>
+    <section class="reason"><h2>Why not the .com?</h2>
       <strong>{{takenPct}}</strong>
-      <p>For {{registered}} of the {{nonCom}} startups on other endings, the matching .com is already registered today.</p>
-      <p>Getting a taken .com means buying it from the owner, at the owner’s price.</p>
+      <p>For {{registered}} of the {{nonCom}} startups on other endings, the matching .com is already registered (checked {{checkedShort}}).</p>
+      <p>Getting it means buying it from the owner, if they sell, at their price.</p>
     </section>
     <section><h2>The top 10 endings</h2><ol id="ranking">{{ranking}}</ol></section>
   </div></div>
@@ -73,7 +73,7 @@
   </div></section>
   <section class="chart-band"><div class="frame">
     <h2>.ai is rising</h2>
-    <p class="deck">1 in 5 in early 2023. 1 in 3 today.</p>
+    <p class="deck">1 in 5 in Winter 2023. 1 in 3 in Fall 2026.</p>
     <div class="legend"><span><i class="com"></i>.com</span><span><i class="ai"></i>.ai</span><span><i class="rest"></i>Other endings</span></div>
     <div class="plot">
       <div class="axis" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
@@ -81,14 +81,15 @@
     </div>
     <div class="batch-readout"><select aria-label="YC batch" id="batch-select" disabled>{{options}}</select></div>
     <table class="batch-details" aria-label="Top 5 endings"><tbody aria-live="polite">{{tableRows}}</tbody></table>
+    <p><small>Fall 2026 is still in progress.</small></p>
     <div id="batch-templates" hidden>{{batchTemplates}}</div>
   </div></section>
   <section class="si-band" id="next-up" aria-labelledby="si-title"><div class="frame si-spread">
     <div class="si-story">
       <p class="eyebrow">Next up: .si?</p>
       <h2 id="si-title">Trump wants AI called SI.</h2>
-      <p>SI is short for Super Intelligence. In September he ordered federal agencies to use it. On Nov 28 he said the SEC will make it mandatory.</p>
-      <p>SF startups haven’t caught on: <b>{{siUsage}} on .si</b>, Slovenia’s ending.</p>
+      <p>SI is short for Super Intelligence. In September he ordered federal agencies to use it. On Nov 28 he said SEC Chair Paul Atkins will make it mandatory.</p>
+      <p>SF startups haven’t caught on: <b>{{siUsage}} on .si</b>, Slovenia’s ending (Runtime, runtime.si).</p>
     </div>
     <figure class="si-cartoon">
       <svg viewBox="0 0 360 250" role="img" aria-label="Cartoon of Donald Trump holding a sign that says SI." focusable="false">
@@ -137,9 +138,9 @@
   <section class="facts-band"><div class="frame">
     <h2>Behind the dot</h2>
     <div class="cards">
-      <article><p><strong>{{compound}}</strong> names are two words glued together.</p></article>
-      <article><p><strong>{{prefixed}}</strong> put “get” or “try” in front of the name.</p></article>
-      <article><p>Shortest: <b>{{shortestDomain}}</b>. Longest: <b>{{longestDomain}}</b>.</p></article>
+      <article><p><strong>{{compound}}</strong> names are built from two or more words.</p></article>
+      <article><p><strong>{{prefixed}}</strong> domains put “get” or “try” in front of the name.</p></article>
+      <article><p>Shortest domain: <b>{{shortestDomain}}</b>. Longest: <b>{{longestDomain}}</b>.</p></article>
     </div>
   </div></section>
   <section class="choice-band"><div class="frame choice">
@@ -159,7 +160,7 @@
   </div></section>
   <section class="method"><div class="frame">
     <h2>Method</h2>
-    <p>One site per Bay Area YC startup, {{first}} to {{latest}}; {{excluded}} had none. .com status from Verisign RDAP on {{checked}}, matched on the brand’s letters and digits. Who owns each .com, and what was free at launch, is not known.</p>
+    <p>One listed website per YC startup in San Francisco (one lists nearby Emeryville), {{first}} to {{latest}}, from the {{directoryDay}} YC directory snapshot; {{excluded}} listed none. .com status from Verisign RDAP on {{checked}}, matched on the company name’s letters and digits. Who owns each .com, and what was free at launch, is not known.</p>
     <p>Sources: <a href="{{source}}">Directory snapshot</a> · <a href="https://rdap.verisign.com/com/v1/help">Verisign RDAP</a> · <a href="https://publicsuffix.org/list/">Public Suffix List</a> · <a href="https://www.nltk.org/howto/wordnet.html">WordNet</a></p>
   </div></section>
 </main>
