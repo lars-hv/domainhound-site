@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Use Domain Hound in Codex | Domain Hound</title>
+  <meta name="description" content="Connect Domain Hound to the Codex CLI and verify it with an example domain.">
+  <link rel="canonical" href="https://domainhound.dev/docs/codex/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Domain Hound">
+  <meta property="og:url" content="https://domainhound.dev/docs/codex/">
+  <meta property="og:title" content="Use Domain Hound in Codex | Domain Hound">
+  <meta property="og:description" content="Connect Domain Hound to the Codex CLI and verify it with an example domain.">
+  <meta property="og:image" content="https://domainhound.dev/assets/social-preview.png">
+  <meta property="og:image:alt" content="Domain Hound. Name it already.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/brand-b.css">
+  <link rel="stylesheet" href="/assets/guides.css">
+  <link rel="icon" type="image/svg+xml" href="/assets/hound-mark.svg">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Use Domain Hound in Codex",
+  "url": "https://domainhound.dev/docs/codex/"
+}
+  </script>
+</head>
+<body class="install-docs">
+<header class="mast">
+  <div class="wrap mast-inner">
+    <a class="brand" href="/"><span>domainhound.dev</span></a>
+    <nav aria-label="Main"><a href="/#search">Search</a><a href="/watch/">Watch</a></nav>
+  </div>
+</header>
+<main class="guide wrap">
+  <p><a href="/docs/">Install guides</a></p>
+  <h1>Use Domain Hound in Codex</h1>
+  <p>Install Codex and check your sign-in with <code>codex login status</code>. If you’re signed out, run <code>codex login</code> and finish signing in. Then choose one Domain Hound connection below.</p>
+  <section aria-labelledby="hosted">
+    <h2 id="hosted">Connect to the hosted server</h2>
+    <p>This connection needs no Node.js or Domain Hound account. It checks names and domains, and opens the registrar when you choose to buy.</p>
+    <pre aria-label="Hosted install command"><code>codex mcp add domain-hound --url https://mcp.domainhound.dev/mcp</code></pre>
+  </section>
+  <section aria-labelledby="local">
+    <h2 id="local">Run the npm package locally</h2>
+    <p>Use Node.js 20 or later. Choose this setup if you also want the package’s tools for purchases you approve, DNS, or domain renewals.</p>
+    <pre aria-label="Local install command"><code>codex mcp add domain-hound -- npx -y domain-hound</code></pre>
+    <p>If the first launch times out while npm downloads the package, add <code>startup_timeout_sec = 30</code> to the existing <code>[mcp_servers.domain-hound]</code> section in <code>~/.codex/config.toml</code>.</p>
+  </section>
+  <section aria-labelledby="verify">
+    <h2 id="verify">Verify the connection</h2>
+    <pre aria-label="Verification commands"><code>codex mcp list
+codex exec --skip-git-repo-check "Use Domain Hound to check whether example.com is available."</code></pre>
+    <p>The first command lists Domain Hound as enabled. In the second, look for a Domain Hound tool call and a result that says <code>example.com</code> is taken. If Codex returns a 401 before the tool call, check your Codex sign-in.</p>
+    <p>For the <a href="/#install">Codex app setup</a>, choose <strong>Codex app</strong> on the home page.</p>
+  </section>
+</main>
+<footer><div class="wrap foot"><a href="/">domainhound.dev</a><a href="/guides/">Guides</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></footer>
+</body>
+</html>

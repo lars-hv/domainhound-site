@@ -1,3 +1,6 @@
+/* Keep install navigation within the viewport at large text sizes. */
+.install-docs .mast-inner, .install-docs .foot { flex-wrap: wrap; row-gap: 0; }
+
 .guide {
   max-width: calc(62ch + 2 * var(--gutter));
   padding-block: clamp(28px, 5vw, 68px);

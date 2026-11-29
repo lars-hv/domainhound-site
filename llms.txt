@@ -14,10 +14,10 @@ Use Domain Hound on the web, as a custom Claude connector, or through the npm pa
 
 - [Website](https://domainhound.dev/). Search domains and find names in your browser. Buy opens the shop.
 - [Custom Claude connector](https://domainhound.dev/docs/claude/). Connect through Claude settings. Buy opens the shop.
-- [Claude Code and Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/). Install the npm package with Node.js 20 or later. Never buys without your yes. With your Spaceship key and your yes, your agent can buy it and set up DNS.
-  - Claude Code: `claude mcp add domain-hound -- npx -y domain-hound`
-  - Codex: `codex mcp add domain-hound -- npx -y domain-hound`
-  - Other local clients: command `npx`, arguments `-y` and `domain-hound`, transport stdio.
+- [Install guides](https://domainhound.dev/docs/). The local npm package requires Node.js 20 or later. With your Spaceship key and your approval, your agent can buy a domain and set up DNS.
+  - [Claude Code](https://domainhound.dev/docs/claude-code/). Run `claude mcp add domain-hound -- npx -y domain-hound` from your project folder.
+  - [Codex](https://domainhound.dev/docs/codex/). Sign in to Codex, then choose hosted or local setup.
+  - [Other MCP clients](https://domainhound.dev/docs/npm/). Use stdio with command `npx` and arguments `-y` and `domain-hound`.
 
 ## Hosted connector tools
 
