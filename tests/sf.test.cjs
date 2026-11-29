@@ -47,9 +47,42 @@ test('SF rankings and four annual bars render the pooled snapshot', async () => 
       ['Your .com is taken.', 'Here’s what 1,581 SF startups did.']);
     assert.doesNotMatch(await page.content(), /raised|funding|Form D/i);
     assert.equal(await page.locator('[download]').count(), 0);
-    assert.deepEqual(await page.locator('h2').allTextContents(), ['The top 3', 'Why not the .com?',
-      'The top 10 endings', 'Real startups, other endings', '.ai took off', 'Trump wants AI called SI.', 'Behind the dot',
-      'How to choose', 'Check your name', 'Method']);
+    const sections = page.locator('main > section.question');
+    assert.deepEqual(await sections.locator('h2').allTextContents(), [
+      'Almost never.', 'Keep your name. Change the ending.', 'Yes. Add a word.',
+      'No. Here’s what changes.', 'Not yet.'
+    ]);
+    assert.deepEqual(await sections.locator('.question-label').allTextContents(), [
+      '1. Is the .com free?', '2. So what is free?', '3. Can I keep the .com?',
+      '4. Do I need the .com?', '5. Is .si the new .ai?'
+    ]);
+    const linkCounts = [1, 2, 1, 5, 3];
+    for (const [index, section] of (await sections.all()).entries()) {
+      const source = section.locator('.source');
+      assert.equal(await source.locator('a[href]').count(), linkCounts[index]);
+      assert.match(await source.innerText(), /^Source: /);
+      assert.equal(await source.evaluate(node => node.closest('section.question').innerText.endsWith(node.innerText)), true);
+    }
+    assert.equal(await sections.nth(1).locator('#leaders, #ranking, .examples').count(), 3);
+    assert.equal(await sections.nth(2).locator('.modifiers li').count(), 8);
+    assert.equal(await sections.nth(3).locator('ul li').count(), 5);
+    assert.equal(await sections.nth(3).locator('ol li').count(), 4);
+    const cartoon = sections.nth(4).locator('img[src="/sf/b.svg"]');
+    assert.equal(await cartoon.evaluate(img => img.complete && img.naturalWidth === 360), true);
+    assert.equal(require('node:crypto').createHash('sha256').update(
+      await fs.readFile(path.join(__dirname, '../sf/b.svg'))).digest('hex'), 'd9470041cb124324d6609a6238f96882071d45e7cdd2323fdd4bcb8675e894e1');
+    const visible = await page.locator('body').innerText();
+    assert.doesNotMatch(visible, /Method|Behind the dot|Why not the \.com|["'–—]|\p{Extended_Pictographic}/u);
+    // COPY-v14 includes the v13 rankings and v14 annual chart by reference.
+    const numbers = text => text.match(/\d+(?:,\d{3})*(?:\.\d+)?%?/g) || [];
+    const approved = [
+      '2026 1,581', '1 97% 820 848 29 2026',
+      '2 628 848 74% 3 1 733 46% 2 479 30% 3 60 3.8% 10 46% 30% 3.8% 3.5% 2.4% 1.3% 1.2% 1.1% 0.8% 0.7% 27 2026',
+      '3 165 733 23% 31 25 23 20 11 9 7 4 27 2026',
+      '4 54% 1,500 44% 33% 7 200 1 2 3 4 29 2026',
+      '5 1 4 2023 1 3 100% 50% 0% 25% 2023 28% 2024 35% 2025 30% 2026 2026 28 1 1,581 27 2026'
+    ];
+    assert.deepEqual(numbers(visible), numbers(approved.join(' ')));
     assert.equal(await page.locator('footer p').textContent(),
       'Not affiliated with Y Combinator. Data from YC’s public directory. · Privacy');
     const chart = page.locator('.chart-band');
@@ -69,6 +102,8 @@ test('SF rankings and four annual bars render the pooled snapshot', async () => 
       assert.equal(await bar.locator('.ai').innerText(), Math.round(100 * ai / rows.length) + '%');
       assert.equal(await bar.locator('.year-label').textContent(), year === '2026' ? '2026 so far' : year);
     }
+    await page.setViewportSize({ width: 320, height: 720 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
@@ -121,6 +156,8 @@ test('the portable preview works from disk with the network off', async () => {
     context.on('request', req => { if (/^https?:/.test(req.url())) external.push(req.url()); });
     await page.goto(pathToFileURL(path.join(output, 'index.html')).href);
     assert.deepEqual(await page.locator('.stack .ai').allTextContents(), ['25%', '28%', '35%', '30%']);
+    assert.equal(await page.locator('.si-cartoon img').evaluate(img => img.complete && img.naturalWidth === 360), true);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     await page.addStyleTag({ content: ':root {font-size:200%}' });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     assert.deepEqual(external, []);

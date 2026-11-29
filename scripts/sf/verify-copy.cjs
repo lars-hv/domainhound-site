@@ -18,31 +18,33 @@ const exampleText = Object.entries(examples).flatMap(([ending, rows]) => [ending
     const { company, domain } = companies.find(row => row.id === id);
     return [company, domain];
   })]);
-// WebKit reads the masthead's two positioned word strips as one string.
+// COPY-v14 incorporates the earlier ranking labels and annual chart by reference.
+const previous = fs.readFileSync(path.join(path.dirname(copyPath), 'COPY-v13.md'), 'utf8');
+const ranking = previous.match(/^\(bar list, same data: (.+)\)$/m)[1].split(', ');
+const annual = previous.match(/^\(annual chart: (.+)\)$/m)[1].split(', ');
+const leaders = copy.match(/^\(The top 3 block, unchanged: (.+)\)$/m)[1].split(' / ');
 const visible = ['DomainHound'];
-for (const line of lines) {
-  if (!line || /^(# |Numbers: |Share card: |Remove: |\(On the site: )/.test(line)) continue;
-  if (line.startsWith('(bar list, same data: ')) {
-    visible.push(...line.slice('(bar list, same data: '.length, -1).split(', '));
-  } else if (line.startsWith('(keep the five lists exactly as v9: ')) {
-    visible.push(...exampleText);
-  } else if (line.startsWith('(annual chart: ')) {
-    visible.push(...line.slice('(annual chart: '.length, -1).split(', '));
-  } else if (line.startsWith('(Caricature of Trump beside this text,')) {
-    const caption = line.match(/Caption: "([^"]+)"\)$/);
-    assert.ok(caption, 'Missing illustration caption');
-    visible.push('SI', caption[1]);
+for (const line of lines.slice(lines.findIndex(line => line.startsWith('KICKER: ')))) {
+  if (!line || /^(Remove:|\(Share card:|\(Small ranked list,)/.test(line)) continue;
+  if (line.startsWith('(The top 3 block,')) {
+    visible.push('The top 3', ...leaders);
+  } else if (line.startsWith('(The top 10 endings')) {
+    visible.push('The top 10 endings', ...ranking);
+  } else if (line.startsWith('(Real startups,')) {
+    visible.push('Real startups, other endings', ...exampleText);
+  } else if (line.startsWith('(The annual chart')) {
+    visible.push(...annual, line.match(/note: "([^"]+)"\)$/)[1]);
+  } else if (line.startsWith('(Caricature B,')) {
+    visible.push(line.match(/Caption: "([^"]+)"\)$/)[1]);
   } else {
     assert.ok(!line.startsWith('('), `Unrecognized copy instruction: ${line}`);
-    visible.push(line.replace(/^(## |KICKER: |H1: |H: |DEK: |BIG: |BUTTON: |FOOTER: |Sources line, small: )/, '')
-      .replace('Method (small, bottom)', 'Method')
+    visible.push(line.replace(/^(## |KICKER: |H1: |H: |DEK: |BIG: |BUTTON: |FOOTER: |- )/, '')
       .replace('taken. / Here’s', 'taken. Here’s'));
   }
 }
 const normalize = value => value.replace(/\s+/g, ' ').trim();
 const headline = lines.find(line => line.startsWith('H1: ')).slice(4).replace(' / ', ' ');
 const dek = lines.find(line => line.startsWith('DEK: ')).slice(5);
-const leaders = lines.filter(line => /^[123] \./.test(line));
 const metadata = {
   'name="description"': dek,
   'property="og:title"': headline,

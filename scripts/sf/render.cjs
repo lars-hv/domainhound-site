@@ -24,7 +24,7 @@ if (companies.length !== data.websites || directoryDate !== data.source.updated.
 const registered = checks.filter(row => row.registration === 'registered').length;
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const { batches, facts, endings } = data;
+const { batches, endings } = data;
 const count = number => number.toLocaleString('en-US');
 const percentage = (part, total) => {
   const value = 100 * part / total;
@@ -67,10 +67,43 @@ const groups = Object.entries(examples).map(([ending, rows]) => {
     if (row?.ending !== ending) throw new Error('Example outside ending group: ' + id);
     return `<li><b>${escape(row.company)}</b><span>${escape(row.domain)}</span></li>`;
   });
-  return `<section><h3>${ending}</h3><ul>${items.join('')}</ul></section>`;
+  return `<section><h4>${ending}</h4><ul>${items.join('')}</ul></section>`;
 }).join('\n');
 
-const labelLength = row => row.domain.slice(0, -row.ending.length).split('.').at(-1).length;
+// Use the audit's definition of a recognizable addition to the full directory name.
+const prefixes = new Set('get try use join go with hey meet the my we hello visit ask build run'.split(' '));
+const suffixes = new Set(('app hq labs lab ai inc co team io tech run health systems cloud data pro now ' +
+  'online software dev studio os group hub it digital works tools finance').split(' '));
+let exactOther = 0;
+let modifiedCom = 0;
+const additions = new Map();
+for (const { company, domain, ending } of companies) {
+  const label = domain.slice(0, -ending.length).split('.').at(-1);
+  const stem = label.replaceAll('-', '');
+  const name = company.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!name) continue;
+  if (stem === name || company.trim().toLowerCase() === label + ending) {
+    if (ending !== '.com') exactOther++;
+    continue;
+  }
+  if (ending !== '.com') continue;
+  const matches = new Set();
+  for (let i = stem.indexOf(name); i >= 0; i = stem.indexOf(name, i + 1)) {
+    const before = stem.slice(0, i);
+    const after = stem.slice(i + name.length);
+    if ((before && !prefixes.has(before)) || (after && !suffixes.has(after))) continue;
+    if (before) matches.add(before);
+    if (after) matches.add('-' + after);
+  }
+  if (matches.size) modifiedCom++;
+  for (const word of matches) additions.set(word, (additions.get(word) || 0) + 1);
+}
+const modifierExamples = [
+  ['use', 'usepylon.com'], ['-ai', 'berryai.com'], ['try', 'trysalient.com'], ['get', 'getversive.com'],
+  ['with', 'withchima.com'], ['-hq', 'aidyhq.com'], ['-labs', 'nessielabs.com'], ['-app', 'parrotapp.com']
+];
+const modifiers = modifierExamples.map(([word, example]) =>
+  `<li><b>${word}</b> · <span>${additions.get(word) || 0}</span> · ${example}</li>`).join('\n');
 const siCount = endings['.si']?.count ?? 0;
 const checkDate = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles'
@@ -88,20 +121,17 @@ const values = {
   lead, subhead, headline, dek: 'More than half of them aren’t on .com. You don’t need it either.',
   edition: stamp.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
   shareAlt: `${headline} The top 3 ${topThree.map(row => Object.values(row).join(' ')).join(' ')}`,
-  leaders, groups,
+  leaders, groups, modifiers, exactOther, exactShare: percentage(exactOther, nonCom.length),
+  comCount: endings['.com'].count, modifiedCom, modifiedShare: percentage(modifiedCom, endings['.com'].count),
+  nonComShare: percentage(nonCom.length, data.websites),
   ranking: topTen.map(([ending, { count }]) => `<li><b class="ending">${escape(ending)}</b>
       <span class="track" aria-hidden="true"><i style="width:${100 * count / topTen[0][1].count}%"></i></span>
       <span class="share">${percentage(count, data.websites)}</span></li>`).join('\n'),
   registered, nonCom: nonCom.length, takenPct: percentage(registered, nonCom.length),
   siUsage: `${count(siCount)} of ${count(data.websites)} ${siCount === 1 ? 'is' : 'are'}`,
   checked: confirmedDates.join(' / '),
-  checkedShort: confirmedDates.map(date => date.split(',')[0]).join(' / '),
-  directoryDay: stamp.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+  directoryDay: stamp.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }),
   bars: [...years].map(annualBar).join('\n'),
-  compound: data.brand_shapes.Compound.count, prefixed: facts.exact_prefixes.get + facts.exact_prefixes.try,
-  shortestDomain: escape(companies.find(row => labelLength(row) === facts.shortest_label).domain),
-  longestDomain: escape(companies.find(row => labelLength(row) === facts.longest_label).domain),
-  first: batches[0].batch, latest: batches.at(-1).batch, excluded: data.excluded_websites,
   source: escape(data.source.snapshot.replace('raw.githubusercontent.com/yc-oss/api/', 'github.com/yc-oss/api/blob/')),
 };
 
