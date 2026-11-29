@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://domainhound.dev/</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>https://domainhound.dev/</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://domainhound.dev/watch/</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://domainhound.dev/terms/</loc><lastmod>2026-11-26</lastmod></url>
   <url><loc>https://domainhound.dev/privacy/</loc><lastmod>2026-11-26</lastmod></url>
-  <url><loc>https://domainhound.dev/docs/claude/</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>https://domainhound.dev/docs/</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://domainhound.dev/docs/claude/</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://domainhound.dev/docs/claude-code/</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://domainhound.dev/docs/codex/</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://domainhound.dev/docs/npm/</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://domainhound.dev/guides/</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://domainhound.dev/guides/how-to-check-domain-availability/</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://domainhound.dev/guides/find-an-available-startup-name/</loc><lastmod>2026-11-25</lastmod></url>
@@ -14,7 +18,7 @@
   <url><loc>https://domainhound.dev/guides/com-vs-ai-vs-io/</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://domainhound.dev/guides/trademark-check-before-naming/</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://domainhound.dev/guides/buy-a-taken-domain/</loc><lastmod>2026-11-25</lastmod></url>
-  <url><loc>https://domainhound.dev/guides/domain-hound-claude-code-codex/</loc><lastmod>2026-11-25</lastmod></url>
+  <url><loc>https://domainhound.dev/guides/domain-hound-claude-code-codex/</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://domainhound.dev/guides/good-startup-name/</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://domainhound.dev/data/</loc><lastmod>2026-11-25</lastmod></url>
 </urlset>

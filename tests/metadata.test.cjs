@@ -16,3 +16,15 @@ test('every sitemap page provides a social card and parseable structured data', 
     assert.equal(JSON.parse(graph)['@context'], 'https://schema.org', pathname);
   }
 });
+
+test('install documentation is reachable from the home page and indexed', () => {
+  const home = read('../index.html');
+  const docs = read('../docs/index.html');
+  const sitemap = read('../sitemap.xml');
+  assert.match(home, /href="\/docs\/"/);
+  for (const path of ['/docs/', '/docs/claude/', '/docs/claude-code/', '/docs/codex/', '/docs/npm/']) {
+    assert.ok(sitemap.includes(`<loc>https://domainhound.dev${path}</loc>`), path);
+    assert.ok(read(`..${path}index.html`).includes(`rel="canonical" href="https://domainhound.dev${path}"`), path);
+    if (path !== '/docs/') assert.ok(docs.includes(`href="${path}"`), path);
+  }
+});

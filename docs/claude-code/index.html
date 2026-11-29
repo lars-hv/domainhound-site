@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Use Domain Hound in Claude Code | Domain Hound</title>
+  <meta name="description" content="Install Domain Hound in Claude Code from npm and check that it connects.">
+  <link rel="canonical" href="https://domainhound.dev/docs/claude-code/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Domain Hound">
+  <meta property="og:url" content="https://domainhound.dev/docs/claude-code/">
+  <meta property="og:title" content="Use Domain Hound in Claude Code | Domain Hound">
+  <meta property="og:description" content="Install Domain Hound in Claude Code from npm and check that it connects.">
+  <meta property="og:image" content="https://domainhound.dev/assets/social-preview.png">
+  <meta property="og:image:alt" content="Domain Hound. Name it already.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/brand-b.css">
+  <link rel="stylesheet" href="/assets/guides.css">
+  <link rel="icon" type="image/svg+xml" href="/assets/hound-mark.svg">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Use Domain Hound in Claude Code",
+  "url": "https://domainhound.dev/docs/claude-code/"
+}
+  </script>
+</head>
+<body class="install-docs">
+<header class="mast">
+  <div class="wrap mast-inner">
+    <a class="brand" href="/"><span>domainhound.dev</span></a>
+    <nav aria-label="Main"><a href="/#search">Search</a><a href="/watch/">Watch</a></nav>
+  </div>
+</header>
+<main class="guide wrap">
+  <p><a href="/docs/">Install guides</a></p>
+  <h1>Use Domain Hound in Claude Code</h1>
+  <p>Install Claude Code and Node.js 20 or later. Run these commands in the project folder where you want to use Domain Hound.</p>
+  <pre aria-label="Install and connection check"><code>claude mcp add domain-hound -- npx -y domain-hound
+claude mcp list</code></pre>
+  <p>Look for <strong>Connected</strong> next to <code>domain-hound</code>. Claude Code saves this connection for the current project. To make it available in every project, use <code>claude mcp add --scope user domain-hound -- npx -y domain-hound</code> instead.</p>
+  <p>Start a new Claude Code session in that project and ask “Use Domain Hound to check whether example.com is available.” Look for the tool call and a result that says the domain is taken.</p>
+  <p>If the first launch times out while npm downloads the package, start Claude Code with <code>MCP_TIMEOUT=30000 claude</code>. For details, see <a href="https://code.claude.com/docs/en/mcp">Claude Code’s MCP guide</a>.</p>
+  <p>For Claude in a browser or desktop app, use the <a href="/docs/claude/">custom connector instructions</a>.</p>
+</main>
+<footer><div class="wrap foot"><a href="/">domainhound.dev</a><a href="/guides/">Guides</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></footer>
+</body>
+</html>

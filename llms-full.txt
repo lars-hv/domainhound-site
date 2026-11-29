@@ -14,10 +14,10 @@ Use Domain Hound on the web, as a custom Claude connector, or through the npm pa
 
 - [Website](https://domainhound.dev/). Search domains and find names in your browser. Buy opens the shop.
 - [Custom Claude connector](https://domainhound.dev/docs/claude/). Connect through Claude settings. Buy opens the shop.
-- [Claude Code and Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/). Install the npm package with Node.js 20 or later. Never buys without your yes. With your Spaceship key and your yes, your agent can buy it and set up DNS.
-  - Claude Code: `claude mcp add domain-hound -- npx -y domain-hound`
-  - Codex: `codex mcp add domain-hound -- npx -y domain-hound`
-  - Other local clients: command `npx`, arguments `-y` and `domain-hound`, transport stdio.
+- [Install guides](https://domainhound.dev/docs/). The local npm package requires Node.js 20 or later. With your Spaceship key and your approval, your agent can buy a domain and set up DNS.
+  - [Claude Code](https://domainhound.dev/docs/claude-code/). Run `claude mcp add domain-hound -- npx -y domain-hound` from your project folder.
+  - [Codex](https://domainhound.dev/docs/codex/). Sign in to Codex, then choose hosted or local setup.
+  - [Other MCP clients](https://domainhound.dev/docs/npm/). Use stdio with command `npx` and arguments `-y` and `domain-hound`.
 
 ## Hosted connector tools
 
@@ -512,21 +512,9 @@ The hound keeps watch. It won’t place a bid.
 
 https://domainhound.dev/guides/domain-hound-claude-code-codex/
 
-```sh
-claude mcp add domain-hound -- npx -y domain-hound
-```
+Follow the setup guide for [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/). The local npm package requires Node.js 20 or later. Codex also supports a hosted connection.
 
-Domain Hound answered 3 tool calls on 2026-11-25. The command above adds Domain Hound to Claude Code.
-
-For Codex, run this command.
-
-```sh
-codex mcp add domain-hound -- npx -y domain-hound
-```
-
-Use Node.js 20 or later. Open a new session and try a prompt below.
-
-Prompts and results from the published server · Checked 2026-11-25 UTC
+Prompts and results from npm version 0.1.3 · Checked 2026-11-25 UTC
 
 | Ask your assistant | Tool used | Result from our run |
 | --- | --- | --- |
@@ -534,23 +522,23 @@ Prompts and results from the published server · Checked 2026-11-25 UTC
 | Suggest names for a bookkeeping app. | naming_method | Pair a word with a familiar animal or object. |
 | Screen Moss Loom for a bookkeeping app. | triage_names | Check first. Similar US mark: MOSSLOO. |
 
-We sent these 3 tool calls to domain-hound 0.1.3 from npm, over standard input and output. Results are shortened. Your assistant may phrase them differently.
+This table records three calls to the published npm package on November 25, 2026. The current package uses `naming_brief` for new naming rounds and reports exact US trademark matches.
 
 Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25/tables/domain-hound-claude-code-codex.csv) · [Lookup data](https://domainhound.dev/data/2026-11-25/mcp-results.json) · [Domain Hound on npm](https://www.npmjs.com/package/domain-hound/v/0.1.3)
 
 ### How Domain Hound does it
 
-The server runs on your machine. It sends the names you ask about to public sources: registries, price lists, app stores and the USPTO. Version 0.1.6 has nine tools. The check_domains tool takes up to 20 names per call.
+The npm package runs on your machine and uses Domain Hound’s hosted search, which checks public registries, registrar price lists, app stores and the USPTO. The local `check_domains` tool takes up to 20 names per call.
 
 ### FAQ
 
 Do I need an API key?
 
-No. Domain checks and list prices run without a registrar key.
+Domain checks and list prices run without a registrar key. Codex still needs to be signed in.
 
 How can I check the connection?
 
-Ask your assistant to use check_domains on example.com. Look for the tool call and a dated result.
+Ask your assistant to use Domain Hound to check example.com. Look for the tool call and a result that says the domain is taken.
 
 Can my agent buy a domain?
 
@@ -561,7 +549,7 @@ You hold the leash. Direct buying requires your own Spaceship account and your p
 - [How to check if a domain is available](https://domainhound.dev/guides/how-to-check-domain-availability/)
 - [Which domain name MCP server fits?](https://domainhound.dev/guides/best-domain-name-mcp-servers/)
 
-Last updated 25 November 2026.
+Last updated 29 November 2026.
 
 The hound won’t fetch your credit card.
 
