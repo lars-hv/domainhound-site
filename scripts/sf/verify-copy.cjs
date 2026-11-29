@@ -25,13 +25,13 @@ const annual = previous.match(/^\(annual chart: (.+)\)$/m)[1].split(', ');
 const leaders = copy.match(/^\(The top 3 block, unchanged: (.+)\)$/m)[1].split(' / ');
 const visible = ['DomainHound'];
 for (const line of lines.slice(lines.findIndex(line => line.startsWith('KICKER: ')))) {
-  if (!line || /^(Remove:|\(Share card:|\(Small ranked list,)/.test(line)) continue;
+  if (!line || /^(Remove:|Rule \(|\(Share card:|\(Small ranked list,)/.test(line)) continue;
   if (line.startsWith('(The top 3 block,')) {
     visible.push('The top 3', ...leaders);
   } else if (line.startsWith('(The top 10 endings')) {
     visible.push('The top 10 endings', ...ranking);
-  } else if (line.startsWith('(Real startups,')) {
-    visible.push('Real startups, other endings', ...exampleText);
+  } else if (line.startsWith('(The five startup lists ')) {
+    visible.push(line.match(/heading "([^"]+)"\.\)$/)[1], ...exampleText);
   } else if (line.startsWith('(The annual chart')) {
     visible.push(...annual, line.match(/note: "([^"]+)"\)$/)[1]);
   } else if (line.startsWith('(Caricature B,')) {

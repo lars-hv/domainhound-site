@@ -59,11 +59,15 @@ test('SF rankings and four annual bars render the pooled snapshot', async () => 
     const linkCounts = [1, 2, 1, 5, 3];
     for (const [index, section] of (await sections.all()).entries()) {
       const source = section.locator('.source');
+      const sourceText = await source.innerText();
+      const sectionText = await section.innerText();
       assert.equal(await source.locator('a[href]').count(), linkCounts[index]);
-      assert.match(await source.innerText(), /^Source: /);
-      assert.equal(await source.evaluate(node => node.closest('section.question').innerText.endsWith(node.innerText)), true);
+      assert.match(sourceText, /^Source: /);
+      assert.ok(sectionText.endsWith(sourceText));
+      assert.match(sectionText.slice(0, -sourceText.length), /\bYC startups\b/);
     }
     assert.equal(await sections.nth(1).locator('#leaders, #ranking, .examples').count(), 3);
+    assert.equal(await sections.nth(1).getByRole('heading', { name: 'Real YC startups, other endings', exact: true }).count(), 1);
     assert.equal(await sections.nth(2).locator('.modifiers li').count(), 8);
     assert.equal(await sections.nth(3).locator('ul li').count(), 5);
     assert.equal(await sections.nth(3).locator('ol li').count(), 4);
@@ -130,7 +134,7 @@ test('each non-.com startup has one matching registration check and contributes 
   const registered = observations.filter(row => row.registration === 'registered').length;
   const html = require('node:fs').readFileSync(path.join(__dirname, '../sf/index.html'), 'utf8');
   assert.ok(html.includes('>' + Math.round(100 * registered / expected.length) + '%</strong>'));
-  assert.ok(html.includes(`For ${registered} of the ${expected.length} startups on other endings`));
+  assert.ok(html.includes(`For ${registered} of the ${expected.length} YC startups on other endings`));
 });
 
 test('examples identify three listed companies for each requested ending', () => {
