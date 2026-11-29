@@ -3,8 +3,16 @@ header, .intro { background: var(--paper); color: var(--pine); }
 .check-band { background: var(--forest); color: var(--paper); }
 .mast, .ticket-top, footer .frame, .batch-readout { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .mast { height: 86px; border-bottom: 1px solid var(--leaf); }
-.mast .paper-art { width: 6rem; margin: 0; scale: .65; transform-origin: left center; }
-.mast .paper-dog { inset-inline: 0; width: 100%; }
+.mast .paper-art {
+  /* Keep the homepage mark in its original palette on the SF edition. */
+  --pine: #0f2e24;
+  --paper: #f8fbf7;
+  --leaf: #9fdcb6;
+  --mint: #cdebd6;
+  margin: 0;
+  scale: .65;
+  transform-origin: left center;
+}
 footer { font-size: .95rem; font-weight: 850; }
 .spread { display: grid; align-items: center; gap: 2rem; padding-block: 2.6rem 3rem; }
 .eyebrow, .ticket-top, .legend, .year-label, .axis, .season { font: 600 .76rem/1.35 var(--mono); }
