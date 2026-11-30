@@ -240,8 +240,8 @@ async function observeRegistry(row, ascii, signal) {
   }
 }
 
-async function checkName(name, signal) {
-  const query = new URLSearchParams({ name });
+async function checkName(name, signal, playCacheOnly) {
+  const query = new URLSearchParams({ name, ...(playCacheOnly && { play: 'cache' }) });
   const result = await request('/v1/check?' + query, signal);
   const seen = (await Promise.all(result.domains.map(row => observeRegistry(row, result.query?.ascii, signal)))).filter(Boolean);
   if (!seen.length) return result;
@@ -256,8 +256,8 @@ async function checkName(name, signal) {
 
 const checkSections = ({ appStore, googlePlay, trademarks }) => ({ appStore, googlePlay, trademarks });
 
-async function checkEndings(input, signal) {
-  const exact = await checkName(input, signal);
+async function checkEndings(input, signal, playCacheOnly) {
+  const exact = await checkName(input, signal, playCacheOnly);
   // Older replies can omit query metadata. Match the input to a returned
   // domain before treating it as an exact check.
   const typed = input.toLowerCase();
@@ -269,7 +269,7 @@ async function checkEndings(input, signal) {
 
   // The exact check also covers endings outside the standard list.
   try {
-    const bare = await checkName(query.ascii, signal);
+    const bare = await checkName(query.ascii, signal, true);
     const duplicate = bare.domains.find(row => row.domain === query.exactDomain);
     const exactStatus = domainItem(requested)?.status;
     const first = exactStatus && exactStatus !== 'unknown' ? requested : duplicate || requested;
@@ -287,7 +287,7 @@ export async function runSearch(mode, input, signal, cap = Infinity) {
   let data;
   if (mode === 'idea') data = await request('/v1/generate', signal, { ...input, idea: input.idea.replace(/\s+/g, ' ').trim() });
   else if (mode === 'personal') data = await request('/v1/personal', signal, input);
-  else if (mode === 'name') data = await checkEndings(input.name, signal);
+  else if (mode === 'name') data = await checkEndings(input.name, signal, input.playCacheOnly);
   else throw new Error('Unknown search mode');
   if (mode === 'idea') return ideaResult(data);
 
@@ -317,7 +317,7 @@ export function variantLabels({ ascii, name }) {
 }
 
 export async function closeVariant(label, signal) {
-  const response = await runSearch('name', { name: label }, signal);
+  const response = await runSearch('name', { name: label, playCacheOnly: true }, signal);
   return response.best ? { ...response.best, name: label, shareUrl: response.shareUrl,
     endings: response.items.filter(item => item.domain !== response.best.domain), detailsPath: response.detailsPath, firstChecks: response.firstChecks } : null;
 }
