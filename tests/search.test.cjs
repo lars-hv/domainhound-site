@@ -842,7 +842,7 @@ for (const width of [390, 1440]) {
     for (const [i, name] of ['Mapfern', 'Trailfin', 'Mossfold'].entries()) await boxes.nth(i).selectOption(name);
     await results.getByRole('button', { name: 'Find more names' }).click();
     await results.getByRole('heading', { name: 'Flintmap', exact: true }).waitFor();
-    assert.deepEqual(calls.filter(call => call.path === '/v1/generate')[1].body, { idea: ideaText, round: 2, wanted: ['Mapfern', 'Trailfin'], avoid: ['Mossfold'] });
+    assert.deepEqual(calls.filter(call => call.path === '/v1/generate')[1].body, { method: 'site', idea: ideaText, round: 2, wanted: ['Mapfern', 'Trailfin'], avoid: ['Mossfold'] });
   });
 }
 
@@ -1008,7 +1008,7 @@ test('the hint follows typing and one click switches name and idea before, durin
       return { json: bareReply('mytripapp', { com: 'available' }, 'my trip app') };
     }
     assert.equal(call.path, '/v1/generate');
-    assert.deepEqual(call.body, { idea: 'my trip app' });
+    assert.deepEqual(call.body, { method: 'site', idea: 'my trip app' });
     return { json: ideas([['Railnest', 'railnest.com']]) };
   });
   const field = page.getByRole('textbox', { name: 'Or try it here', exact: true });
@@ -1108,7 +1108,7 @@ test('the best domain shows the full two-year payments inline', async t => {
 function takenHandler({ generate, seed = 'Mapfern' } = {}) {
   return call => {
     if (call.path === '/v1/generate') {
-      assert.deepEqual(call.body, { idea: 'names like ' + seed, wanted: [seed] });
+      assert.deepEqual(call.body, { method: 'site', idea: 'names like ' + seed, wanted: [seed] });
       return generate ? generate(call) : { json: ideas([
         ['Mapfern', 'mapfern.si', 'available', 95], ['Getmapfern', 'getmapfern.com', 'available', 90],
         ['Takenfern', 'takenfern.com', 'taken', 99], ['Fernly', 'fernly.com', 'available', 61],
@@ -1202,7 +1202,7 @@ test('taken hyphenated international names get four variants without added separ
   const ascii = new URL('https://' + name + '.com').hostname.split('.')[0];
   const { page, calls } = await openPage(t, call => {
     if (call.path === '/v1/generate') {
-      assert.deepEqual(call.body, { idea: 'names like ' + name, wanted: [name] });
+      assert.deepEqual(call.body, { method: 'site', idea: 'names like ' + name, wanted: [name] });
       return { json: ideas([]) };
     }
     const label = call.query.get('name');
@@ -1713,4 +1713,15 @@ test('one to six domains keep the shared checks below every card', async t => {
     assert.equal(bounds.filter(rect => rect.top === bounds[0].top).length, columns);
     assert.ok(panelTop >= Math.max(...bounds.map(rect => rect.bottom)) - 1);
   }
+});
+
+test('Name ideas opens the website generator and explains when the free generator is unavailable', async t => {
+  const { page, calls } = await openShortlistPage(t, call => {
+    assert.equal(call.path, '/v1/generate');
+    return { json: { ...finalIdeas([]), namingStatus: 'generation-unavailable' } };
+  });
+  await search(page, 'idea', ideaText);
+  await page.getByText('Name ideas are temporarily unavailable. Try again later.', { exact: true }).waitFor();
+  assert.equal(calls[0].body.method, 'site');
+  assert.equal(await page.locator('#search-results article').count(), 0);
 });
