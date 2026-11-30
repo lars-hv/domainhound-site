@@ -244,6 +244,36 @@ for (const outcome of ['taken', 'empty', 'unavailable']) {
   });
 }
 
+test('Google Play shows the listing and developer or a manual search at phone and desktop widths', async t => {
+  const listing = 'https://play.google.com/store/apps/details?id=test.example.mapfern';
+  const manual = 'https://play.google.com/store/search?q=Mapfern&c=apps';
+  const cases = [
+    [{ status: 'taken', label: 'Taken on Google Play', link: listing,
+      match: { title: 'Mapfern: Field Notes', developer: 'Example Studio' } },
+    'Taken on Google Play · Mapfern: Field Notes · Example Studio', listing, 'View on Google Play'],
+    [{ status: 'not-found', link: manual },
+      'No app with this name on Google Play', manual, 'Search Google Play'],
+    [{ status: 'unknown', link: manual }, "Couldn't check Google Play", manual, 'Search Google Play'],
+  ];
+  for (const [googlePlay, text, href, action] of cases) {
+    const reply = checkReply();
+    reply.googlePlay = googlePlay;
+    const { page } = await openPage(t, async () => ({ json: reply }), { width: 390 });
+    await search(page, 'name', 'Mapfern');
+    const row = page.locator('.primary-checks .check-line').filter({ hasText: 'Google Play (Android)' });
+    const link = row.getByRole('link', { name: 'Google Play (Android) · ' + text + ' · ' + action });
+    await link.waitFor();
+    assert.equal(await link.innerText(), text);
+    assert.equal(await link.getAttribute('href'), href);
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.ok(await link.isVisible());
+      if (googlePlay.status === 'taken') await screenshot(page, 'google-play-' + width, row);
+    }
+  }
+});
+
 for (const width of [390, 1440]) {
   test('homepage search and installer at ' + width + 'px', async t => {
     const { page } = await openPage(t, () => assert.fail('Unexpected search'), { width });
@@ -872,7 +902,7 @@ test('details use manual links for unknowns and restrict platform destinations',
     'apps.apple.com');
   assert.equal(await details.locator('a[href*="social.example"]').count(), 0);
   assert.equal(await details.locator('a[href="https://reader.example/profile?name=mapfern"]').count(), 0);
-  assert.equal(await page.getByRole('link', { name: "Google Play (Android) · Couldn't check · Search Google Play" }).getAttribute('href'),
+  assert.equal(await page.getByRole('link', { name: "Google Play (Android) · Couldn't check Google Play · Search Google Play" }).getAttribute('href'),
     'https://play.google.com/store/search?q=mapfern');
   assert.equal(new URL(await details.getByRole('link', { name: "LinkedIn · Couldn't check · Search LinkedIn" }).getAttribute('href')).searchParams.get('keywords'), 'mapfern');
   assert.doesNotMatch(await details.innerText(), /Google Play/);
@@ -895,7 +925,7 @@ test('details show checked store and archive outcomes and every requested platfo
     return { json: details };
   });
   await search(page, 'name', 'Mapfern');
-  await page.getByRole('link', { name: 'Google Play (Android) · Taken · Search Google Play', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Google Play (Android) · Taken on Google Play · Search Google Play', exact: true }).waitFor();
   await page.getByRole('button', { name: /^Name checks for / }).first().click();
   const details = page.locator('.detail-checks');
   for (const label of ['LinkedIn · Found in 2021',
@@ -1344,6 +1374,7 @@ for (const width of [390, 1440]) {
         return { json: reply };
       }
       if (call.path === '/v1/check') {
+        assert.equal(call.query.get('play'), 'cache');
         const stem = call.query.get('name').toLowerCase();
         return { json: { ...bareReply(stem, { com: 'available', dev: 'available', xyz: 'unknown' }), details: detailToken(stem) } };
       }

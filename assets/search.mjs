@@ -312,10 +312,17 @@ function appChecks(data, name, pending) {
   const appleLine = checkLine('App Store (iOS)', outcome(apple),
     match || link('', 'https://apps.apple.com/us/iphone/search?term=' + key));
   if (apple?.source === 'browser') appleLine.dataset.source = 'browser';
+  const listing = play?.status === 'taken' && play.match?.title && play.match?.developer ? play.match : null;
+  const playStatus = {
+    taken: 'Taken on Google Play', 'not-found': 'No app with this name on Google Play',
+    pending: 'Still checking',
+  }[play?.status] ?? (!play && pending ? 'Still checking' : "Couldn't check Google Play");
+  const playText = listing ? [playStatus, listing.title, listing.developer].join(' · ') : playStatus;
+  const playLink = sourceLink('', play?.link, ['play.google.com']);
   return [
     appleLine,
-    checkLine('Google Play (Android)', outcome(play), sourceLink('', play?.link, ['play.google.com']) ||
-      link('', 'https://play.google.com/store/search?c=apps&q=' + key), 'Search Google Play'),
+    checkLine('Google Play (Android)', playText, playLink ||
+      link('', 'https://play.google.com/store/search?c=apps&q=' + key), listing && playLink ? 'View on Google Play' : 'Search Google Play'),
   ];
 }
 
@@ -509,7 +516,7 @@ function attachChecks(card, item, checks, load = true) {
   let panel = checks.panels.get(key);
   if (!panel?.queued) {
     const source = Object.hasOwn(item, 'detailsPath') ? () => item.detailsPath : async api => {
-      const response = await api.runSearch('name', { name: item.name }, checks.signal, item.domain ? 60 : Infinity);
+      const response = await api.runSearch('name', { name: item.name, playCacheOnly: true }, checks.signal, item.domain ? 60 : Infinity);
       if (checks.signal.aborted) return null;
       refreshDomains(card, item, response, panel);
       return card.contains(panel.box) ? response.detailsPath : null;
