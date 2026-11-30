@@ -25,7 +25,8 @@ h2 { font-size: clamp(2rem, 4vw, 3.5rem); letter-spacing: -.025em; font-weight: 
 .ticket-top { border-bottom: 2px solid var(--pine); padding-bottom: .5rem; }
 .ticket-top h2 { font: 900 1.45rem/1.15 Mulish, sans-serif; letter-spacing: -.03em; text-transform: none; }
 .postcard-scene { display: block; width: 100%; height: auto; margin-top: .5rem; }
-.chart-band, .facts-band, .method, .check-band { padding-block: clamp(2.5rem, 5vw, 4.8rem); }
+.chart-band, .check-band { padding-block: clamp(2.5rem, 5vw, 4.8rem); }
+.source { margin-top: .7rem; color: var(--forest); font-size: .85rem; }
 .chart-band { background: var(--paper); }
 .si-band {
   background: var(--mist);
@@ -41,9 +42,9 @@ h2 { font-size: clamp(2rem, 4vw, 3.5rem); letter-spacing: -.025em; font-weight: 
 .si-story h2 { margin-top: .5rem; text-wrap: balance; }
 .si-story h2 ~ p { margin-top: .85rem; }
 .si-cartoon { grid-area: cartoon; align-self: center; margin: 0 0 .75rem; text-align: center; }
-.si-cartoon svg { display: block; width: 100%; height: auto; max-height: 220px; }
-.si-cartoon figcaption, .si-sources { color: var(--forest); font-size: .85rem; }
-.si-sources { grid-area: sources; }
+.si-cartoon img { display: block; width: 100%; height: auto; max-height: 220px; object-fit: contain; }
+.si-cartoon figcaption { color: var(--forest); font-size: .85rem; }
+.si-sources { grid-area: sources; margin-top: 0; }
 @media (min-width: 700px) {
   .si-spread {
     grid-template: "story cartoon" auto "sources cartoon" auto / minmax(0, 1.3fr) minmax(0, 1fr);
@@ -52,7 +53,7 @@ h2 { font-size: clamp(2rem, 4vw, 3.5rem); letter-spacing: -.025em; font-weight: 
   }
   .si-story { align-self: end; }
   .si-cartoon { margin: 0; }
-  .si-cartoon svg { max-height: 20rem; }
+  .si-cartoon img { max-height: 20rem; }
 }
 .deck { margin-block: .65rem 1.25rem; max-width: none; }
 .legend { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; }
@@ -70,28 +71,16 @@ h2 { font-size: clamp(2rem, 4vw, 3.5rem); letter-spacing: -.025em; font-weight: 
 .stack .ai { display: grid; place-items: center; color: var(--pine); font: 700 .9rem/1 var(--mono); }
 .year-label { display: block; text-align: center; text-wrap: balance; padding-top: .45rem; }
 .chart-note { margin-top: 1rem; }
-.facts-band { background: var(--mint); }
-.cards { display: grid; border-block: 2px solid var(--pine); margin: 1.5rem 0 .7rem; }
-.cards article { padding: 1.4rem 0; }
-.cards article + article { border-top: 1px solid var(--forest); }
-.cards strong { display: block; font: 900 4.35rem/1.15 Mulish, sans-serif; letter-spacing: -.03em; }
-.cards p { max-width: 33ch; }
 #check-form { margin-top: 1.35rem; }
 .check-band h2 + p { margin-top: .65rem; }
 .field { display: flex; max-width: 34rem; }
 .field input { min-width: 0; width: 100%; border: 0; border-radius: 0; padding: .65em; color: var(--pine); background: var(--paper); }
 .field button { flex-shrink: 0; padding: .7em 1em; border: 0; border-left: 2px solid var(--pine); border-radius: 0; background: var(--leaf); color: var(--pine); font-weight: 900; }
-.method h2 { font-size: clamp(1.65rem, 3vw, 2.45rem); }
-.method p { max-width: 66ch; margin-block: .7rem; }
 footer { background: var(--mint); color: var(--pine); padding-block: 1rem; }
 @media (min-width: 700px) {
   .frame { width: min(100% - 6rem, 72rem); }
   .spread { grid-template-columns: 1.35fr 1fr; gap: clamp(2rem, 6vw, 6rem); padding-block: 3.8rem 4.4rem; }
   .ticket { padding: 1.3rem 1.65rem .85rem; }
-  .cards { grid-template-columns: repeat(3, 1fr); }
-  .cards article { padding: 1.4rem; }
-  .cards article:first-child { padding-left: 0; }
-  .cards article + article { border-top: 0; border-left: 1px solid var(--forest); }
 }
 h1 span { display: block; }
 .intro { border-bottom: 2px solid var(--pine); }
@@ -122,8 +111,6 @@ h1 span { display: block; }
 .examples h3 { margin: 0 0 .5rem; font-size: 1.65rem; letter-spacing: -.03em; }
 .examples li { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding-block: .3rem; overflow-wrap: anywhere; }
 .examples li span { color: var(--forest); }
-.cards strong { font-size: clamp(2.9rem, 4.8vw, 4.35rem); }
-.cards p { overflow-wrap: anywhere; }
 .choice ol { list-style: none; padding: 0; }
 .choice li { display: grid; grid-template-columns: 2em 1fr; gap: .75rem; padding: .75rem 0; border-top: 1px solid var(--forest); }
 .choice .step { font: 600 1rem/1.6 var(--mono); }
@@ -141,7 +128,6 @@ footer p { font-weight: 650; }
   .spread { padding-block: 1.9rem 2.15rem; gap: 1.6rem; }
   .ticket .postcard-scene { max-height: 5rem; }
   .choice { gap: 1.2rem; }
-  .cards article { padding-block: 1rem; }
 }
 @media (max-width: 370px) {
   .frame { width: calc(100% - 32px); }

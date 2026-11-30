@@ -24,7 +24,7 @@ if (companies.length !== data.websites || directoryDate !== data.source.updated.
 const registered = checks.filter(row => row.registration === 'registered').length;
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const { batches, facts, endings } = data;
+const { batches, endings } = data;
 const count = number => number.toLocaleString('en-US');
 const percentage = (part, total) => {
   const value = 100 * part / total;
@@ -70,7 +70,6 @@ const groups = Object.entries(examples).map(([ending, rows]) => {
   return `<section><h3>${ending}</h3><ul>${items.join('')}</ul></section>`;
 }).join('\n');
 
-const labelLength = row => row.domain.slice(0, -row.ending.length).split('.').at(-1).length;
 const siCount = endings['.si']?.count ?? 0;
 const checkDate = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles'
@@ -96,12 +95,8 @@ const values = {
   siUsage: `${count(siCount)} of ${count(data.websites)} ${siCount === 1 ? 'is' : 'are'}`,
   checked: confirmedDates.join(' / '),
   checkedShort: confirmedDates.map(date => date.split(',')[0]).join(' / '),
-  directoryDay: stamp.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+  directoryDay: stamp.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }),
   bars: [...years].map(annualBar).join('\n'),
-  compound: data.brand_shapes.Compound.count, prefixed: facts.exact_prefixes.get + facts.exact_prefixes.try,
-  shortestDomain: escape(companies.find(row => labelLength(row) === facts.shortest_label).domain),
-  longestDomain: escape(companies.find(row => labelLength(row) === facts.longest_label).domain),
-  first: batches[0].batch, latest: batches.at(-1).batch, excluded: data.excluded_websites,
   source: escape(data.source.snapshot.replace('raw.githubusercontent.com/yc-oss/api/', 'github.com/yc-oss/api/blob/')),
 };
 

@@ -48,8 +48,25 @@ test('SF rankings and four annual bars render the pooled snapshot', async () => 
     assert.doesNotMatch(await page.content(), /raised|funding|Form D/i);
     assert.equal(await page.locator('[download]').count(), 0);
     assert.deepEqual(await page.locator('h2').allTextContents(), ['The top 3', 'Why not the .com?',
-      'The top 10 endings', 'Real startups, other endings', '.ai took off', 'Trump wants AI called SI.', 'Behind the dot',
-      'How to choose', 'Check your name', 'Method']);
+      'The top 10 endings', 'Real YC startups, other endings', '.ai took off among YC startups', 'Trump wants AI called SI.',
+      'How to choose', 'Check your name']);
+    assert.equal(await page.locator('.si-story p').last().textContent(),
+      'SF YC startups haven’t caught on: 1 of 1,581 is on .si, Slovenia’s ending (Runtime, runtime.si).');
+    const directory = 'Source: YC directory, Nov 27, 2026';
+    const suffixes = `${directory} · Public Suffix List`;
+    for (const [selector, copy] of [
+      ['.ticket .source', suffixes],
+      ['.reason .source', 'Source: Verisign registry, checked Nov 29, 2026'],
+      ['#ranking + .source', suffixes],
+      ['.examples-band .source', suffixes],
+      ['.chart-band .source', directory],
+      ['.si-band .source', `${directory} · White House fact sheet · The Hill`],
+    ]) {
+      const source = page.locator(selector);
+      assert.equal(await source.count(), 1, selector);
+      assert.equal(await source.textContent(), copy, selector);
+    }
+    assert.equal(await page.locator('.source').count(), 6);
     assert.equal(await page.locator('footer p').textContent(),
       'Not affiliated with Y Combinator. Data from YC’s public directory. · Privacy');
     const chart = page.locator('.chart-band');
@@ -95,7 +112,7 @@ test('each non-.com startup has one matching registration check and contributes 
   const registered = observations.filter(row => row.registration === 'registered').length;
   const html = require('node:fs').readFileSync(path.join(__dirname, '../sf/index.html'), 'utf8');
   assert.ok(html.includes('>' + Math.round(100 * registered / expected.length) + '%</strong>'));
-  assert.ok(html.includes(`For ${registered} of the ${expected.length} startups on other endings`));
+  assert.ok(html.includes(`For ${registered} of the ${expected.length} YC startups on other endings`));
 });
 
 test('examples identify three listed companies for each requested ending', () => {
@@ -120,6 +137,9 @@ test('the portable preview works from disk with the network off', async () => {
     const external = [];
     context.on('request', req => { if (/^https?:/.test(req.url())) external.push(req.url()); });
     await page.goto(pathToFileURL(path.join(output, 'index.html')).href);
+    const cartoon = page.getByRole('img', { name: 'Cartoon of Donald Trump holding a sign that says SI.' });
+    assert.equal(await cartoon.getAttribute('src'), 'sf/b.svg');
+    assert.equal(await cartoon.evaluate(img => img.naturalWidth), 360);
     assert.deepEqual(await page.locator('.stack .ai').allTextContents(), ['25%', '28%', '35%', '30%']);
     await page.addStyleTag({ content: ':root {font-size:200%}' });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
