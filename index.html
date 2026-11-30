@@ -23,6 +23,7 @@
   <link rel="icon" href="assets/hound-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/search.css">
   <link rel="stylesheet" href="assets/home.css">
+  <link rel="stylesheet" href="assets/results.css">
   <meta name="domain-hound-api" content="https://domainhound-mcp.domainhound.workers.dev">
   <noscript><style>#main-search, .clients, .hunt-form { display: none; }</style></noscript>
   <script type="application/ld+json">
@@ -179,6 +180,16 @@
           </form>
           <noscript><p>Turn on JavaScript to search here, or <a href="#install">open the agent setup</a>.</p></noscript>
         </div>
+        <a class="search-again" href="#name">Search again</a>
+        <div class="ai-entry">
+          <span>Use it in your AI chat</span>
+          <nav aria-label="AI chat setup" class="ai-choices">
+            <a href="/docs/claude/">Claude</a>
+            <button type="button" data-setup-dialog="setup-chatgpt">ChatGPT</button>
+            <a href="/docs/codex/">Codex</a>
+            <button type="button" data-setup-dialog="setup-more">More</button>
+          </nav>
+        </div>
       </div>
       <div id="real-search" class="stage">
         <div class="phone" role="group" aria-label="Reconstruction of the Tripfixer name hunt">
@@ -229,7 +240,7 @@
         <p id="watch-stamp" hidden></p>
         <h2 id="watch-title">Want a taken domain?</h2>
         <p class="watch-line">Get an email when it frees up.</p>
-        <p class="watch-extra">Your agent can also find owner details and draft an offer.</p>
+        <p class="watch-extra">Your agent can also <a href="#install">find owner details and draft an offer</a>.</p>
       </div>
       <form id="watch" novalidate aria-labelledby="watch-title" autocomplete="off">
         <div class="fields">
@@ -259,6 +270,25 @@
     <small>Independent of the shops and platforms named.</small>
   </div>
 </footer>
+<dialog id="setup-chatgpt" class="setup-dialog" aria-labelledby="setup-chatgpt-title">
+  <h2 id="setup-chatgpt-title">ChatGPT setup</h2>
+  <p>In ChatGPT Plugins, choose Add custom MCP server. Enter Domain Hound and paste the server address under Connection. Choose No authentication and review the tools.</p>
+  <p><a href="https://chatgpt.com/plugins">Open ChatGPT Plugins</a></p>
+  <button type="button" data-copy-server>Copy server address</button>
+  <p role="status"></p>
+  <button type="button" data-close>Close</button>
+</dialog>
+<dialog id="setup-more" class="setup-dialog" aria-labelledby="setup-more-title">
+  <h2 id="setup-more-title">More AI setups</h2>
+  <p><a href="/docs/claude-code/">Claude Code</a></p>
+  <details>
+    <summary>Codex app</summary>
+    <p>If you already use Domain Hound in the terminal, restart Codex and open a new local chat. For a new setup, follow the Codex installation guide, then restart the app.</p>
+    <a href="/docs/codex/">Codex installation guide</a>
+  </details>
+  <p><a href="/docs/npm/">Other MCP clients</a></p>
+  <button type="button" data-close>Close</button>
+</dialog>
 <script type="module" src="assets/site.js"></script>
 <script type="module" src="assets/watch.js"></script>
 <script type="module" src="assets/search.mjs"></script>

@@ -40,9 +40,12 @@ function cancelSearch() {
 
 function clearResults() {
   document.dispatchEvent(new CustomEvent('watch-suggestion'));
+  document.querySelector('.watch-other-endings')?.remove();
   document.getElementById('real-search').hidden = false;
   region.hidden = true;
   pages.replaceChildren();
+  // The compact header stays put while the person edits; the form stays open.
+  if (document.body.classList.contains('showing-results')) document.body.classList.add('search-open');
   announcement.textContent = '';
 }
 
@@ -69,6 +72,8 @@ function trackBuy(anchor, shop, domain) {
     if (event.button === 1) count();
   });
 }
+
+const shopCount = count => 'Compare ' + count + (count === 1 ? ' shop' : ' shops');
 
 function shopComparison(item, canBuy, budget) {
   const table = el('table', 'shop-table');
@@ -107,8 +112,9 @@ function shopComparison(item, canBuy, budget) {
     }
   }
   const comparison = el('details', 'shop-comparison');
-  const toggle = el('summary', '', 'Compare shops');
-  toggle.setAttribute('aria-label', 'Compare shops for ' + item.domain);
+  const label = shopCount(item.quotes.length);
+  const toggle = el('summary', '', label);
+  toggle.setAttribute('aria-label', label + ' for ' + item.domain);
   toggle.addEventListener('click', () => {
     if (!comparison.open) recordUsage('more_shops');
   });
@@ -119,20 +125,48 @@ function shopComparison(item, canBuy, budget) {
   return comparison;
 }
 
-function domainCard(item, best, requested) {
-  const card = el('section', best ? 'offer-row best-domain' : 'offer-row');
+// The first payment is the full minimum term: a two-year minimum shows both years upfront.
+function priceLines(offer) {
+  if (offer.minimumYears > 1) {
+    const renews = offer.renewalUsd > 0 && offer.renewalPaymentUsd > offer.renewalUsd
+      ? 'Renewal payment ' + usd.format(offer.renewalPaymentUsd) + ' for ' +
+        Math.round(offer.renewalPaymentUsd / offer.renewalUsd) + ' years.'
+      : 'then ' + usd.format(offer.renewalUsd) + '/yr';
+    return [el('p', 'first-price', usd.format(offer.firstPaymentUsd) + ' upfront for ' + offer.minimumYears + ' years.'),
+      el('p', 'renewal', renews)];
+  }
+  const first = el('p', 'first-price');
+  first.append(el('strong', '', usd.format(offer.firstYearUsd)), ' first year');
+  return [first, el('p', 'renewal', 'then ' + usd.format(offer.renewalUsd) + '/yr')];
+}
+
+const upfrontValue = (offer, joiner = ' for ') => offer.minimumYears > 1
+  ? usd.format(offer.firstPaymentUsd) + joiner + offer.minimumYears + ' yrs' : usd.format(offer.firstYearUsd);
+
+function rowValue(item, compact) {
+  const offer = item.quotes[0];
+  return offer ? upfrontValue(offer, compact ? ' / ' : ' for ') : item.premium || 'No standard price listed';
+}
+
+function quoteDay(offer, fallback) {
+  const value = [offer.checkedAt, offer.snapshotDate, fallback].find(date => Number.isFinite(Date.parse(date)));
+  return value ? priceDay.format(new Date(value)) : null;
+}
+
+function domainCard(item, best, { head = true, priceDate, mark = true } = {}) {
+  const card = el('section', best && mark ? 'offer-row best-domain' : 'offer-row');
   card.dataset.domain = item.domain;
-  const head = el('div', 'offer-head');
-  head.append(el('h4', 'domain-title', item.domain), el('span', 'verdict', 'Available'));
-  card.append(head);
-  const labels = [requested && 'You asked for this', best && 'Hound’s pick'].filter(Boolean);
-  if (labels.length) card.append(el('b', 'pick-label', labels.join(' · ')));
+  if (head) {
+    const top = el('div', 'offer-head');
+    top.append(el('h4', 'domain-title', item.domain), el('span', 'verdict', 'Available'));
+    card.append(top);
+  }
   // Quotes are ordered by three year cost, then by first year cost for ties.
   const offer = item.quotes[0];
   if (offer) {
-    const first = el('p', 'first-price');
-    first.append(el('strong', '', usd.format(offer.firstYearUsd)), ' first year');
-    card.append(first, el('p', 'renewal', 'then ' + usd.format(offer.renewalUsd) + '/yr'));
+    const price = el('div', 'price');
+    price.append(...priceLines(offer));
+    card.append(price);
   } else if (!item.premium) {
     card.append(el('p', 'offer-condition', 'No standard price listed.'));
   }
@@ -140,122 +174,185 @@ function domainCard(item, best, requested) {
   const condition = item.eligibility?.note || item.eligibility?.need;
   const requirement = typeof condition === 'string' && condition.trim();
   if (item.eligibility) card.append(el('p', 'offer-condition', requirement || 'Check who can buy this domain.'));
+  if (offer?.needsCloudflareDns) card.append(el('p', 'offer-condition', 'Cloudflare DNS required'));
   const canBuy = !item.eligibility || Boolean(requirement);
-  card.append(el('div', 'primary-checks'));
+  const buyline = el('div', 'buyline');
   if (canBuy && offer?.buyUrl && offer.threeYearUsd <= item.cap) {
     const buy = link('Buy at ' + offer.shop, offer.buyUrl, 'action');
     buy.setAttribute('aria-label', 'Buy ' + item.domain + ' at ' + offer.shop);
     trackBuy(buy, offer.shop, item.domain);
-    card.append(buy);
+    buyline.append(buy);
   } else if (offer) {
-    card.append(el('p', 'offer-condition', offer.shop));
+    buyline.append(el('p', 'offer-condition', offer.shop));
   }
-  if (offer) card.append(shopComparison(item, canBuy, best?.pickBudget));
-  const toggle = el('button', 'checks-toggle', 'Name checks');
-  toggle.type = 'button';
-  toggle.setAttribute('aria-label', 'Name checks for ' + item.domain);
-  toggle.setAttribute('aria-expanded', 'false');
-  card.append(toggle);
+  const day = offer && quoteDay(offer, priceDate);
+  if (day) buyline.append(el('small', 'quote-caption', 'Price checked ' + day));
+  if (buyline.childElementCount) card.append(buyline);
+  if (offer) {
+    const drawer = el('div', 'drawer');
+    drawer.append(shopComparison(item, canBuy, best?.pickBudget));
+    card.append(drawer);
+  }
   return card;
 }
 
-function dateOf(value) {
-  return Number.isFinite(Date.parse(value)) ? new Date(value).toISOString().slice(0, 10) : 'unknown';
+function rowList(className, title, note) {
+  const list = el('section', 'list ' + className);
+  const heading = el('h3', '', title + ' ');
+  if (note) heading.append(el('small', '', note));
+  list.setAttribute('aria-label', title);
+  list.append(heading);
+  return list;
 }
 
-function updateFootnote() {
-  const note = pages.querySelector('.quote-caption');
-  if (!note) return;
-  const dates = new Set();
-  let unknown = 0;
-  for (const group of pages.querySelectorAll('.hunt-card')) {
-    for (const date of (group.dataset.priceDates || '').split(' ').filter(Boolean)) dates.add(date);
-    unknown += Number(group.dataset.unknown || 0);
-  }
-  const parts = [];
-  if (dates.size) {
-    const missing = dates.delete('unknown');
-    const dated = [...dates].sort().map(date => priceDay.format(new Date(date)));
-    if (dated.length) parts.push('Prices checked ' + dated.join(' and ') + '.');
-    if (missing) parts.push(dated.length ? 'Some prices are undated.' : 'Price date unknown.');
-  }
-  const coverage = pages.querySelector('.ending-coverage');
-  coverage.textContent = unknown ? unknown + (unknown === 1 ? ' ending' : ' endings') + ' couldn’t be checked.' : '';
-  note.textContent = parts.join(' ');
+function watchLink(domain, label) {
+  const watch = link(label, '/watch/?domain=' + encodeURIComponent(domain));
+  watch.setAttribute('aria-label', 'Watch ' + domain);
+  return watch;
 }
 
-function nameCard(name, items, best, { suggestion, priceDate, requested, showName = Boolean(suggestion) } = {}) {
+// One line per ending. Available rows open the full offer; the others say what the registry answered.
+function endingRow(item, best, priceDate, full = false) {
+  const label = full ? item.domain : endingOf(item.domain);
+  if (item.status === 'available') {
+    const row = el('details', full ? 'item alt' : 'item');
+    const summary = el('summary', 'rowhead');
+    summary.title = 'Full offer for ' + label;
+    summary.append(el('b', '', label), el('span', '', 'Available'), el('span', 'rowvalue', rowValue(item, full)));
+    const inside = el('div', 'inside');
+    inside.append(domainCard(item, item.domain === best?.domain ? best : null, { head: !full, priceDate }));
+    row.append(summary, inside);
+    return row;
+  }
+  const row = el('div', 'item');
+  const head = el('div', 'rowhead');
+  const verdict = { taken: 'Taken', reserved: 'Reserved by the registry' }[item.status] ?? 'Couldn’t check';
+  head.append(el('b', '', label), el('span', '', verdict.replace('’', "'")));
+  if (item.status === 'taken') {
+    const value = el('span', 'rowvalue');
+    value.append(watchLink(item.domain, 'Watch'));
+    head.append(value);
+  }
+  row.append(head);
+  return row;
+}
+
+function orderEndings(items) {
+  const byStatus = status => items.filter(item => item.status === status);
+  const taken = byStatus('taken');
+  const priority = topEndings.flatMap(ending => taken.filter(item => endingOf(item.domain) === ending));
+  return [...byStatus('available'), ...priority, ...taken.filter(item => !priority.includes(item)),
+    ...byStatus('reserved'), ...items.filter(item => !['available', 'taken', 'reserved'].includes(item.status))];
+}
+
+const verdicts = { available: 'Available', taken: 'Taken', reserved: 'Reserved by the registry', unknown: 'Couldn’t confirm' };
+
+// The name search answer: one card for the requested or picked domain, or the verdict and alternatives.
+function answerCard(name, response, requested) {
+  const { items, best, priceDate } = response;
+  // An exact domain missing from the reply is unconfirmed; never headline another domain instead.
+  const exact = response.query?.exactDomain;
+  if (exact && !requested) requested = { domain: exact, status: 'unknown' };
+  const available = items.filter(item => item.status === 'available');
+  const answer = requested?.status === 'available' ? requested : requested ? null
+    : available.find(item => item.domain === best?.domain) ?? available[0];
+  const card = el('article', 'hunt-card receipt');
+  card.setAttribute('aria-label', name);
+  const head = el('header', 'results-head topline');
+  const target = answer || requested;
+  const heading = el('h2', target ? 'domain-title' : '', target ? target.domain : name);
+  heading.tabIndex = -1;
+  head.append(heading);
+  const status = answer ? 'available' : requested?.status;
+  if (status) head.append(el('span', status === 'available' ? 'verdict' : 'verdict taken', verdicts[status] || verdicts.unknown));
+  card.append(head);
+  let others = [];
+  let alternatives = null;
+  if (answer) {
+    // The answer card itself carries the pick marker.
+    if (answer.domain === best?.domain) card.classList.add('best-domain');
+    card.append(domainCard(answer, answer.domain === best?.domain ? best : null, { head: false, priceDate, mark: false }));
+    others = items.filter(item => item !== answer && item !== requested);
+  } else if (requested) {
+    alternatives = rowList('alternatives', 'Alternatives', 'Due upfront');
+    const rest = available.filter(item => item !== requested);
+    const ordered = [...rest.filter(item => item.domain === best?.domain), ...rest.filter(item => item.domain !== best?.domain)];
+    for (const item of ordered.slice(0, 5)) alternatives.append(endingRow(item, best, priceDate, true));
+    alternatives.hidden = !ordered.length;
+    card.append(alternatives);
+  } else {
+    card.append(el('p', 'ending-summary', items.length && items.every(item => item.status === 'taken')
+      ? 'All checked endings are taken.' : 'No available endings confirmed.'));
+    others = items;
+  }
+  card.append(el('div', 'checks-slot'));
+  return { card, heading, others, alternatives, best, priceDate };
+}
+
+function endingsList(answer, others, best, priceDate) {
+  const list = rowList('endings', answer ? 'Other endings' : 'Endings', answer ? 'Due upfront' : null);
+  for (const item of orderEndings(others)) list.append(endingRow(item, best, priceDate));
+  return list;
+}
+
+function nameCard(name, items, best, { suggestion, priceDate, showName = Boolean(suggestion) } = {}) {
   const card = el('article', 'hunt-card');
   card.setAttribute('aria-label', name);
-  if (showName) card.append(el('h3', '', name));
+  if (showName && !suggestion) card.append(el('h3', '', name));
+  if (suggestion?.reasons?.length) {
+    const reasons = el('ul', 'reason-list');
+    for (const reason of suggestion.reasons) {
+      const text = reason
+        .replace(/(\.[a-z]+) is free\b/gi, '$1 is available').replace(/\bFree (\.[a-z]+)\b/gi, 'Available $1');
+      if (/\bscore\b/i.test(text)) continue;
+      reasons.append(el('li', '', text));
+    }
+    if (reasons.childElementCount) card.append(reasons);
+  }
   const available = items.filter(item => item.status === 'available');
-  const dates = available.filter(item => item.quotes.length).map(item =>
-    dateOf(priceDate || item.quotes[0].checkedAt || item.quotes[0].snapshotDate));
-  card.dataset.priceDates = [...new Set(dates)].join(' ');
-  card.dataset.unknown = items.filter(item => item.status === 'unknown').length;
-  const first = requested?.status === 'available' ? requested : requested ? null
-    : available.find(item => item.domain === best?.domain) ?? available[0];
+  const first = available.find(item => item.domain === best?.domain) ?? available[0];
   if (!first) {
-    if (!requested) card.append(el('p', 'ending-summary', items.length && items.every(item => item.status === 'taken')
+    card.append(el('p', 'ending-summary', items.length && items.every(item => item.status === 'taken')
       ? 'All checked endings are taken.' : 'No available endings confirmed.'));
-    card.append(el('div', 'primary-checks'));
   }
   if (available.length) {
     const offers = el('div', 'ending-list');
-    const ordered = first ? [first, ...available.filter(item => item !== first)] : available;
-    for (const item of ordered) offers.append(domainCard(item, item.domain === best?.domain ? best : null, item === requested));
-    if (!first) card.append(el('h3', 'alternatives-title', 'Available instead'));
+    for (const item of [first, ...available.filter(item => item !== first)]) {
+      offers.append(domainCard(item, item.domain === best?.domain ? best : null, { priceDate }));
+    }
     card.append(offers);
   }
-  const taken = items.filter(item => item.status === 'taken' && item !== requested);
+  const taken = orderEndings(items.filter(item => item.status === 'taken'));
   if (taken.length) {
-    const priority = topEndings.flatMap(ending => taken.filter(item => endingOf(item.domain) === ending));
-    const sorted = [...priority, ...taken.filter(item => !priority.includes(item))];
-    const group = el('div', 'taken-group');
     const line = el('p', 'taken-list');
     line.append(el('b', '', 'Taken'));
-    for (const item of sorted) {
-      const watch = link(endingOf(item.domain), '/watch/?domain=' + encodeURIComponent(item.domain));
-      watch.setAttribute('aria-label', 'Watch ' + item.domain);
-      line.append(' ', watch);
-    }
-    const next = el('span', 'taken-next', 'Watch an ending, ');
-    next.append(link('ask your agent to draft an offer', '#install'), ', or ', link('hunt for another name', '#name'), '.');
-    line.append(' ', next);
-    group.append(line);
-    card.append(group);
+    for (const item of taken) line.append(' ', watchLink(item.domain, endingOf(item.domain)));
+    card.append(line);
   }
   const reserved = items.filter(item => item.status === 'reserved');
   if (reserved.length) card.append(el('p', 'taken-list', 'Reserved by the registry · ' + reserved.map(item => endingOf(item.domain)).join(', ')));
-  if (suggestion) {
-    if (Number.isFinite(suggestion.score)) {
-      const badge = el('span', 'name-score', 'Name score ' + suggestion.score + '/100');
-      card.querySelector('h3').after(badge);
-    }
-    const foot = el('div', 'suggestion-foot');
-    const why = el('details');
-    why.append(el('summary', '', 'Why this name?'));
-    if (suggestion.band) why.append(el('p', 'score-band', suggestion.band));
-    const reasons = el('ul', 'reason-list');
-    for (const reason of suggestion.reasons || []) {
-      const text = reason.replace(/^Not checked: /i, 'Score excludes ')
-        .replace(/(\.[a-z]+) is free\b/gi, '$1 is available').replace(/\bFree (\.[a-z]+)\b/gi, 'Available $1');
-      reasons.append(el('li', '', text));
-    }
-    if (reasons.childElementCount) why.append(reasons);
-    if (why.childElementCount > 1) foot.append(why);
-    if (suggestion.shareUrl) {
-      foot.append(link('Share', suggestion.shareUrl));
-      currentSearch?.track.share(suggestion.shareUrl);
-    }
-    if (foot.childElementCount) card.append(foot);
+  card.append(el('div', 'checks-slot'));
+  if (suggestion?.shareUrl) {
+    card.append(link('View domain offers', suggestion.shareUrl, 'receipt-link'));
+    currentSearch?.track.share(suggestion.shareUrl);
   }
   return card;
+}
+
+function ideaSummary(item) {
+  const summary = el('summary');
+  summary.title = 'Reason for ' + item.name;
+  summary.append(el('b', '', item.name), el('span', 'rowvalue', item.domain));
+  return summary;
 }
 
 function ideaCard(item) {
   const row = el('li');
-  row.append(nameCard(item.name, [item, ...(item.endings || [])], item, { suggestion: item }));
+  const details = el('details', 'item idea');
+  const inside = el('div', 'inside');
+  inside.append(nameCard(item.name, [item, ...(item.endings || [])], item, { suggestion: item }));
+  details.append(ideaSummary(item), inside);
+  row.append(details);
   return row;
 }
 
@@ -272,12 +369,16 @@ function sourceLink(label, href, hosts) {
   }
 }
 
+// Mock order: the top handles first, then the rest.
 const platforms = [
-  ['LinkedIn', 'www.linkedin.com/company/'], ['X', 'x.com/'], ['Instagram', 'www.instagram.com/'],
-  ['Threads', 'www.threads.com/@'], ['TikTok', 'www.tiktok.com/@'], ['YouTube', 'www.youtube.com/@'],
-  ['GitHub', 'github.com/'], ['Facebook', 'www.facebook.com/'], ['Twitch', 'www.twitch.tv/'],
+  ['LinkedIn', 'www.linkedin.com/company/'], ['Instagram', 'www.instagram.com/'], ['X', 'x.com/'],
+  ['TikTok', 'www.tiktok.com/@'], ['YouTube', 'www.youtube.com/@'], ['GitHub', 'github.com/'],
+  ['Threads', 'www.threads.com/@'], ['Facebook', 'www.facebook.com/'], ['Twitch', 'www.twitch.tv/'],
   ['Reddit', 'www.reddit.com/user/']
 ];
+const topHandles = platforms.slice(0, 6).map(([title]) => title);
+// Shown only when the Worker returns them.
+const extraPlatforms = [['npm', 'www.npmjs.com/~', ['npmjs.com']], ['Bluesky', 'bsky.app/profile/', ['bsky.app']]];
 
 function checkLine(title, outcome, target, linkLabel) {
   const line = el('div', 'check-line');
@@ -315,96 +416,135 @@ function appChecks(data, name, pending) {
   ];
 }
 
-function handleChecks(data, name) {
+// The Worker marks platforms it can only link to; say so instead of a failed check.
+const linkOnly = row => row?.state === 'check' || (row?.state === 'unknown' && /\bonly\b|\brequires\b/i.test(row?.why ?? ''));
+const findHandle = (rows, title) => rows.find(item => String(item?.platform).trim().toLowerCase() === title.toLowerCase());
+
+function handleOutcome(row, title, pending, short) {
+  if (row?.state === 'taken') return Number.isInteger(row.seenYear) ? 'Found in ' + row.seenYear : 'Taken';
+  if (row?.state === 'not-found') return 'No profile found';
+  if (row?.state === 'not-seen') return short ? 'No archived page' : 'No page found in public archives';
+  if (linkOnly(row)) return 'Check on ' + title;
+  return !row && pending ? 'Still checking' : "Couldn't check";
+}
+
+function handleChecks(data, name, pending) {
   const handle = encodeURIComponent(name.toLowerCase().replace(/\s+/g, ''));
-  const handles = el('div');
-  handles.append(el('h5', '', 'Handles'));
   const list = el('div', 'handle-list');
   const rows = Array.isArray(data.handles) ? data.handles : [];
-  const outcomes = { taken: 'Taken', 'not-found': 'No profile found', 'not-seen': 'No page found in public archives' };
-  for (const [title, base] of platforms) {
-    const row = rows.find(item => String(item?.platform).trim().toLowerCase() === title.toLowerCase());
-    const hosts = [base.split('/')[0].replace(/^www\./, '')];
+  const extra = extraPlatforms.filter(([title]) => findHandle(rows, title));
+  for (const [title, base, allowed] of [...platforms, ...extra]) {
+    const row = findHandle(rows, title);
+    const hosts = allowed || [base.split('/')[0].replace(/^www\./, '')];
     if (title === 'X') hosts.push('twitter.com');
     if (title === 'Threads') hosts.push('threads.net');
-    const linkedInSearch = title === 'LinkedIn' && !outcomes[row?.state];
+    const known = ['taken', 'not-found', 'not-seen'].includes(row?.state);
+    const linkedInSearch = title === 'LinkedIn' && !known;
     const fallback = linkedInSearch
       ? 'https://www.linkedin.com/search/results/companies/?' + new URLSearchParams({ keywords: name })
       : 'https://' + base + handle;
     const target = sourceLink('', row?.link, hosts) || link('', fallback);
-    const archived = row?.state === 'taken' && Number.isInteger(row.seenYear);
-    const outcome = archived ? 'Found in ' + row.seenYear : outcomes[row?.state] ?? "Couldn't check";
-    const search = linkedInSearch || row?.state === 'not-seen';
-    list.append(checkLine(title, outcome, target, search ? 'Search ' + title : undefined));
+    const search = (linkedInSearch && !linkOnly(row)) || row?.state === 'not-seen';
+    list.append(checkLine(title, handleOutcome(row, title, pending && !rows.length), target, search ? 'Search ' + title : undefined));
   }
-  handles.append(list);
-  return handles;
+  return list;
 }
 
-function trademarkNotice(us, name) {
-  const notice = el('aside', 'trademark-warning');
-  const marks = Array.isArray(us.marks) && us.marks.length ? us.marks : [{ mark: name }];
-  for (const mark of marks) {
-    if (!mark) continue;
-    const line = el('p', '', 'Heads-up: ');
-    line.append(el('strong', '', mark.mark || name), ' has an exact live US trademark match',
-      mark.owner ? ' (' + mark.owner + '). ' : '. ');
-    line.append(sourceLink('Read the filing', mark.url, ['tsdr.uspto.gov']) ||
-      link('Search US trademarks', 'https://tmsearch.uspto.gov/'));
-    notice.append(line);
-  }
-  notice.append(el('p', '', 'Search aid, not legal advice.'));
-  return notice;
+const markRegions = { us: 'US', eu: 'EU' };
+
+function markOutcome(row, pending) {
+  if (row?.status === 'exact_match_found') return 'Exact match';
+  if (row?.status === 'no_exact_match_found') return 'No exact match';
+  return row?.status === 'pending' || (!row && pending) ? 'Still checking' : "Couldn't check";
 }
 
-let panelNumber = 0;
-let selectedDomain;
-
-function syncChecks() {
-  const buttons = [...pages.querySelectorAll('.checks-toggle')];
-  const active = buttons.find(button => button.parentElement.dataset.domain === selectedDomain);
-  if (active) selectedDomain = active.parentElement.dataset.domain;
-  for (const panel of pages.querySelectorAll('.detail-checks')) {
-    panel.hidden = !active || !panel.parentElement.contains(active);
-    for (const button of panel.parentElement.querySelectorAll('.checks-toggle')) {
-      button.setAttribute('aria-expanded', String(button === active));
-      button.setAttribute('aria-controls', panel.id);
-    }
-  }
+function markLine(region, row, pending) {
+  const line = el('p', region === 'us' ? 'mark-result' : 'mark-result eu-mark');
+  const text = {
+    exact_match_found: 'Exact live match', no_exact_match_found: 'No exact live match', pending: 'Still checking'
+  }[row?.status] ?? (!row && pending ? 'Still checking' : "Couldn't check");
+  const search = region === 'us'
+    ? sourceLink('Search US trademarks', row?.searchUrl, ['tmsearch.uspto.gov', 'uspto.gov']) || link('Search US trademarks', 'https://tmsearch.uspto.gov/')
+    : sourceLink('Search EUIPO', row?.searchUrl, ['euipo.europa.eu']) || link('Search TMview', 'https://www.tmdn.org/tmview/');
+  line.append(markRegions[region] + ' trademark · ' + (region === 'eu' && row?.status === 'exact_match_found' ? 'Exact match' : text) + ' · ', search);
+  return line;
 }
 
-pages.addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (button?.matches('.checks-toggle')) {
-    const domain = button.parentElement.dataset.domain;
-    selectedDomain = selectedDomain === domain ? null : domain;
-    syncChecks();
-    if (selectedDomain) document.getElementById(button.getAttribute('aria-controls'))?.scrollIntoView({ block: 'nearest' });
+// Group neighbours with equal outcomes, "Instagram, X, TikTok · No profile found", keeping the order.
+function grouped(entries) {
+  const groups = [];
+  for (const [label, outcome] of entries) {
+    const last = groups.at(-1);
+    if (last?.outcome === outcome) last.labels.push(label);
+    else groups.push({ outcome, labels: [label] });
   }
-});
+  return groups.map(({ outcome, labels }) => el('span', 'group', labels.join(', ') + ' · ' + outcome));
+}
 
-function checksPanel(name, source, signal, firstChecks = {}, appleName = name) {
-  const box = el('section', 'detail-checks');
-  box.hidden = true;
-  box.id = 'name-checks-' + ++panelNumber;
-  box.setAttribute('aria-label', 'Name checks for ' + name);
-  const list = el('div', 'check-grid');
+function filingRows(region, row) {
+  const marks = Array.isArray(row?.marks) ? row.marks.filter(Boolean) : [];
+  const hosts = region === 'us' ? ['tsdr.uspto.gov'] : ['euipo.europa.eu'];
+  return marks.map(mark => {
+    const id = region === 'us' ? mark.serial || mark.serialNumber : { registered: 'live', applied: 'pending', dead: 'inactive' }[mark.status];
+    const text = [mark.owner || mark.mark, id].filter(Boolean).join(' · ') || 'Filing';
+    return sourceLink(text, mark.url, hosts) || el('span', '', text);
+  });
+}
+
+// separate: the taken layout puts the filings in their own disclosure after the checks.
+function checksPanel(name, source, signal, firstChecks = {}, appleName = name, separate = false) {
+  const box = el('div', 'name-checks');
+  const signals = el('details', 'signals');
+  signals.setAttribute('aria-label', 'Name checks for ' + name);
+  const summary = el('summary');
+  summary.title = 'View check results and sources';
+  const body = el('div', 'check-details');
   const status = statusLine();
   const retry = el('button', 'hint-switch', 'Retry checks');
   retry.type = 'button';
   retry.hidden = true;
-  box.append(el('h4', '', 'Name checks for “' + name + '”'), list, status, retry);
+  signals.append(summary, body);
+  const filings = el(separate ? 'details' : 'div', 'filings');
+  filings.hidden = true;
+  box.append(signals);
+  if (separate) box.append(filings);
   let host;
   let path;
   let data = firstChecks;
   let pending = Boolean(source);
   let browserApple;
   let checkingApple = false;
-  list.append(handleChecks(data, name));
+
+  function showFilings(us, eu) {
+    const found = [['us', us], ['eu', eu]].filter(([, row]) => row?.status === 'exact_match_found');
+    filings.hidden = !found.length;
+    if (!found.length) return;
+    const links = found.flatMap(([region, row]) => filingRows(region, row));
+    const regions = found.map(([region]) => markRegions[region]).join(' and ');
+    const count = links.length;
+    const open = filings.open;
+    const list = el('ul');
+    for (const item of links) {
+      const li = el('li');
+      li.append(item);
+      list.append(li);
+    }
+    if (!count) {
+      const li = el('li');
+      li.append(link('Search US trademarks', 'https://tmsearch.uspto.gov/'));
+      list.append(li);
+    }
+    const label = count > 1 ? count + ' exact ' + regions + ' trademark matches. Review before choosing.'
+      : 'Exact ' + regions + ' trademark match. Review before choosing.';
+    filings.replaceChildren(el(separate ? 'summary' : 'p', separate ? '' : 'filings-title', label), list,
+      el('p', '', 'Exact ' + (found.length === 1 && found[0][0] === 'us' ? 'live US' : regions) + ' word marks for ' + name +
+        '. Review the filings for your goods and services.'),
+      el('p', '', 'Search aid, not legal advice.'));
+    filings.open = open;
+  }
 
   function showChecks() {
-    const slot = host?.querySelector('.primary-checks');
-    if (!slot) return;
+    if (!host) return;
     const workerApple = data.appStore;
     if (workerApple?.status === 'unknown' && browserApple === undefined && !checkingApple && !signal.aborted) {
       checkingApple = true;
@@ -417,26 +557,36 @@ function checksPanel(name, source, signal, firstChecks = {}, appleName = name) {
     const appStore = !workerApple || ['unknown', 'pending'].includes(workerApple.status)
       ? browserApple ?? (checkingApple ? { status: 'pending' } : workerApple) : workerApple;
     const us = data.trademarks?.us;
-    slot.replaceChildren(...appChecks({ ...data, appStore }, name, pending));
+    const eu = data.trademarks?.eu;
+    const app = row => ['taken', 'exact_match_found'].includes(row?.status) ? 'Taken'
+      : ['no_match_found', 'not-found'].includes(row?.status) ? 'No match'
+        : row?.status === 'pending' || (!row && pending) ? 'Still checking' : "Couldn't check";
+    const lines = [el('span', 'apps')];
+    lines[0].append(...grouped([['App Store', app(appStore)], ['Google Play', app(data.googlePlay)]]));
+    const rows = Array.isArray(data.handles) ? data.handles : [];
+    const handles = el('span', 'handles');
+    handles.append(...grouped(topHandles.map(title =>
+      [title, handleOutcome(findHandle(rows, title), title, pending && !rows.length, true)])));
+    lines.push(handles);
+    const marks = el('span', 'marks');
+    marks.append(el('span', 'group', 'US trademark · ' + markOutcome(us, pending)),
+      el('span', 'group', 'EU trademark · ' + markOutcome(eu, false)));
+    if (!separate || ![us, eu].some(row => row?.status === 'exact_match_found')) lines.push(marks);
+    summary.replaceChildren(...lines);
+    body.replaceChildren(...appChecks({ ...data, appStore }, name, pending),
+      handleChecks(data, name, pending), markLine('us', us, pending), markLine('eu', eu, false),
+      ...(separate ? [] : [filings]), status, retry);
+    showFilings(us, eu);
     const track = currentSearch?.controller.signal === signal && currentSearch.track;
-    if (['taken', 'exact_match_found'].some(status =>
-      status === appStore?.status || status === data.googlePlay?.status)) track?.outcome('app_taken');
-    if (us?.status === 'exact_match_found') {
-      slot.append(trademarkNotice(us, name));
-      track?.outcome('trademark');
-    }
-    else if (us?.status === 'pending' || (!us && pending)) slot.append(el('p', 'trademark-pending', 'Trademark check still running.'));
-    else if (us?.status === 'no_exact_match_found') slot.append(el('p', 'mark-result', 'US trademark: no exact live match found.'));
-    else slot.append(el('p', 'trademark-pending', 'US trademark: couldn’t check.'));
+    if (['taken', 'exact_match_found'].some(value =>
+      value === appStore?.status || value === data.googlePlay?.status)) track?.outcome('app_taken');
+    if (us?.status === 'exact_match_found') track?.outcome('trademark');
   }
 
   function mount(card) {
     host = card;
-    if (card.querySelector('.ending-list') && !card.contains(box)) {
-      const foot = card.querySelector('.suggestion-foot');
-      if (foot) foot.before(box);
-      else card.append(box);
-    }
+    const slot = card.querySelector('.checks-slot');
+    if (slot && !slot.contains(box)) slot.replaceChildren(box);
     showChecks();
   }
   async function load() {
@@ -453,7 +603,6 @@ function checksPanel(name, source, signal, firstChecks = {}, appleName = name) {
         const details = await api.loadDetails(path, signal);
         if (signal.aborted) return;
         data = api.mergeChecks(data, details);
-        list.replaceChildren(handleChecks(data, name));
         retry.hidden = data.complete !== false;
       }
       status.textContent = retry.hidden ? '' : 'Some checks are still pending.';
@@ -464,7 +613,7 @@ function checksPanel(name, source, signal, firstChecks = {}, appleName = name) {
       retry.hidden = [400, 410].includes(error.status);
     } finally {
       pending = false;
-      for (const row of [data.appStore, data.googlePlay, data.trademarks?.us]) {
+      for (const row of [data.appStore, data.googlePlay, data.trademarks?.us, data.trademarks?.eu]) {
         if (row?.status === 'pending') row.status = 'unknown';
       }
       if (!signal.aborted) showChecks();
@@ -495,8 +644,6 @@ function refreshDomains(card, item, response, panel) {
   refreshCard(card, fresh);
   panel.mount(card);
   panel.update(response.firstChecks, response.query?.name);
-  syncChecks();
-  updateFootnote();
   restoreControl(card, focused);
 }
 
@@ -534,7 +681,6 @@ function drainChecks(checks) {
     });
   }
 }
-
 function steering(items, idea) {
   const form = el('form', 'steer-form');
   const choices = el('div', 'steer-choices');
@@ -587,13 +733,14 @@ function restoreControl(container, focused) {
 }
 
 function refreshCard(old, fresh) {
-  if (old.querySelector('.suggestion-foot details[open]')) fresh.querySelector('.suggestion-foot details')?.setAttribute('open', '');
   for (const row of old.querySelectorAll('.offer-row:has(.shop-comparison[open])')) {
     fresh.querySelector(`.offer-row[data-domain="${CSS.escape(row.dataset.domain)}"] .shop-comparison`)?.setAttribute('open', '');
   }
   Object.assign(old.dataset, fresh.dataset);
   old.replaceChildren(...fresh.childNodes);
 }
+
+const rowCard = row => row.querySelector('.hunt-card');
 
 function updateIdeaCards(list, items, settling, checks, loadChecks) {
   const existing = new Map([...list.children].map(row => [row.dataset.name, row]));
@@ -609,17 +756,16 @@ function updateIdeaCards(list, items, settling, checks, loadChecks) {
     const row = existing.get(key) || card;
     existing.delete(key);
     row.dataset.name = key;
-    if (row !== card) refreshCard(row.firstElementChild, card.firstElementChild);
+    if (row !== card) {
+      refreshCard(rowCard(row), rowCard(card));
+      row.querySelector('summary').replaceChildren(...card.querySelector('summary').childNodes);
+    }
     if (row === next) next = next.nextElementSibling;
     else list.insertBefore(row, next);
-    attachChecks(row.firstElementChild, item, checks, loadChecks);
+    attachChecks(rowCard(row), item, checks, loadChecks);
   });
   for (const row of existing.values()) row.remove();
   list.hidden = !list.childElementCount;
-  if (list.isConnected) {
-    syncChecks();
-    updateFootnote();
-  }
   if (focusedRow && list.contains(focusedRow)) restoreControl(focusedRow, focused);
   const nudge = value => Math.max(-8, Math.min(8, value));
   for (const [row, start] of before) {
@@ -693,6 +839,33 @@ async function recover(query, signal, box, seenDomains) {
   status.textContent = [...new Set(notes)].join(' ');
 }
 
+// A taken exact domain with fewer than three priced alternatives tops up from the
+// same-name variants (get, try, hq, app). Only registry-confirmed, priced picks count.
+async function topUpAlternatives(query, signal, list, seenDomains) {
+  const api = await import('./search-api.mjs');
+  if (signal.aborted) return;
+  const status = statusLine();
+  list.append(status);
+  list.hidden = false;
+  status.textContent = 'Checking similar names…';
+  const results = await Promise.allSettled(api.variantLabels(query).map(label => api.closeVariant(label, signal)));
+  if (signal.aborted) return;
+  const room = 5 - list.querySelectorAll(':scope > .item').length;
+  const found = uniqueIdeas(results.map(result => result.value).filter(Boolean), seenDomains, [query.ascii, query.name]);
+  for (const item of found.slice(0, Math.max(0, room))) {
+    const row = endingRow(item, item, null, true);
+    if (item.shareUrl) {
+      row.querySelector('.inside').append(link('View domain offers', item.shareUrl, 'receipt-link'));
+      currentSearch?.track.share(item.shareUrl);
+    }
+    status.before(row);
+  }
+  const failed = results.filter(result => result.status === 'rejected');
+  status.textContent = failed.length && failed.length === results.length
+    ? (failed[0].reason?.status === 429 ? rateLimit : 'Couldn’t check similar spellings.') : '';
+  list.hidden = !list.querySelector(':scope > .item') && !status.textContent;
+}
+
 function uniqueIdeas(items, excludedDomains = [], excludedNames = []) {
   const domains = new Set(excludedDomains);
   const names = new Set(excludedNames.map(nameKey));
@@ -706,11 +879,14 @@ function uniqueIdeas(items, excludedDomains = [], excludedNames = []) {
 }
 
 function renderName(page, response, name, requested, signal) {
-  const card = nameCard(name, response.items, response.best, { priceDate: response.priceDate, requested });
+  const { card, heading, others, alternatives } = answerCard(name, response, requested);
   page.append(card);
-  const panel = checksPanel(name, response.detailsPath && (() => response.detailsPath), signal, response.firstChecks, response.query?.name);
+  const panel = checksPanel(name, response.detailsPath && (() => response.detailsPath), signal, response.firstChecks,
+    response.query?.name, !card.querySelector(':scope > .offer-row'));
   panel.mount(card);
   panel.load();
+  const answered = card.querySelector(':scope > .offer-row');
+  if (others.length) page.append(endingsList(answered, others, response.best, response.priceDate));
   if (!response.items.some(item => item.status === 'available') && response.query?.exactDomain && !response.endingsError) {
     const taken = response.complete && requested?.status === 'taken' && response.items.every(item => item.status === 'taken');
     const line = el('p', 'ending-summary', taken ? 'All checked endings are taken.' : 'No available endings confirmed.');
@@ -719,10 +895,14 @@ function renderName(page, response, name, requested, signal) {
     ideas.setAttribute('form', 'main-search');
     ideas.dataset.seed = response.query.name;
     line.append(' ', ideas);
-    card.querySelector('.primary-checks')?.after(line);
+    card.querySelector('.checks-slot').before(line);
   }
   if (response.endingsError) {
-    page.append(el('p', 'hunt-status', response.endingsError === 'rate-limited' ? rateLimit : 'Couldn’t check other endings.'));
+    card.after(el('p', 'hunt-status', response.endingsError === 'rate-limited' ? rateLimit : 'Couldn’t check other endings.'));
+  }
+  if (alternatives && requested?.status === 'taken' && !response.endingsError && response.query &&
+      alternatives.querySelectorAll(':scope > .item').length < 3) {
+    topUpAlternatives(response.query, signal, alternatives, new Set(response.items.map(item => item.domain))).catch(() => {});
   }
   if (response.leadingTaken && !response.query.exactDomain) {
     const recovery = el('section', 'recovery');
@@ -731,28 +911,92 @@ function renderName(page, response, name, requested, signal) {
     page.append(recovery);
     recover(response.query, signal, recovery, new Set(response.items.map(item => item.domain))).catch(() => {});
   }
+  return heading;
+}
+
+async function copyText(text, status) {
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = 'Copied.';
+    recordUsage('copy_confirmed');
+  } catch {
+    status.textContent = text;
+    const range = document.createRange();
+    range.selectNodeContents(status);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+  }
+}
+
+// Share results on the ideas page: every name's receipt link, copyable together.
+function shortlistShare(sharing) {
+  const dialog = el('dialog', 'share-dialog');
+  dialog.id = 'share-shortlist';
+  const title = el('h2', '', 'Share the shortlist');
+  title.id = 'share-shortlist-title';
+  dialog.setAttribute('aria-labelledby', title.id);
+  const list = el('ul');
+  const copy = el('button', '', 'Copy shortlist');
+  copy.type = 'button';
+  const status = el('p');
+  status.setAttribute('role', 'status');
+  const close = el('button', '', 'Close');
+  close.type = 'button';
+  close.dataset.close = '';
+  dialog.append(title, list, copy, status, close);
+  const open = el('button', 'share-open', 'Share results');
+  open.type = 'button';
+  open.setAttribute('aria-haspopup', 'dialog');
+  open.addEventListener('click', () => {
+    status.textContent = '';
+    dialog.showModal();
+  });
+  copy.addEventListener('click', () => copyText([...list.querySelectorAll('a')].map(node => node.textContent + ' ' + node.href).join('\n'), status));
+  close.addEventListener('click', () => dialog.close());
+  return {
+    update(items, fallback) {
+      const shared = items.filter(item => item.shareUrl);
+      list.replaceChildren(...shared.map(item => {
+        const row = el('li');
+        row.append(link(item.name, item.shareUrl));
+        return row;
+      }));
+      sharing.querySelector('.share-link')?.remove();
+      if (shared.length) {
+        if (!sharing.contains(open)) sharing.prepend(open, dialog);
+      } else {
+        open.remove();
+        dialog.remove();
+        if (fallback) sharing.prepend(link('Share results', fallback, 'share-link'));
+      }
+      if (fallback) currentSearch?.track.share(fallback);
+    }
+  };
 }
 
 function renderIdeas(page, sharing, input, response, signal) {
-  const list = el('ul', 'hunt-list idea-list');
+  const card = el('article', 'receipt ideas');
+  const head = el('header', 'results-head topline');
+  const heading = el('h2', '', input.round === 2 ? 'More name ideas' : 'Name ideas');
+  heading.tabIndex = -1;
+  head.append(heading);
+  card.append(head);
+  if (input.idea) card.append(el('p', 'context', input.idea));
+  const list = el('ul', 'hunt-list idea-list list');
   const status = statusLine();
   status.classList.add('idea-progress');
   const followUp = el('div');
   const pending = !!response.generationDetails;
+  const share = shortlistShare(sharing);
 
   const checks = checkQueue(signal);
-  page.append(list, status, followUp);
+  card.append(list, status);
+  page.append(card, followUp);
 
   function render(result, settled, error) {
-    const items = uniqueIdeas(result.items).map(item => item.shareUrl && item.shareUrl === result.shareUrl
-      ? { ...item, shareUrl: null } : item);
+    const items = uniqueIdeas(result.items);
     updateIdeaCards(list, items, settled && pending && !error, checks, settled);
-    const share = sharing.querySelector('a');
-    if (result.shareUrl) {
-      currentSearch?.track.share(result.shareUrl);
-      if (share) share.href = result.shareUrl;
-      else sharing.append(link('Share results', result.shareUrl));
-    } else share?.remove();
+    share.update(items, result.shareUrl);
     if (!settled) {
       status.textContent = !items.length && result.suggestions?.length
         ? 'Checking domains for ' + result.suggestions.join(', ') + '…' : moreNames;
@@ -768,10 +1012,10 @@ function renderIdeas(page, sharing, input, response, signal) {
   }
 
   render(response, !pending);
-  if (!pending) return null;
+  if (!pending) return { heading, finish: null };
   const clearProgress = () => { status.textContent = ''; };
   signal.addEventListener('abort', clearProgress, { once: true });
-  return async function finish(loadFinal) {
+  return { heading, finish: async function finish(loadFinal) {
     try {
       const final = await loadFinal(response, signal);
       if (!signal.aborted) render(final, true);
@@ -780,46 +1024,55 @@ function renderIdeas(page, sharing, input, response, signal) {
     } finally {
       signal.removeEventListener('abort', clearProgress);
     }
-  };
+  } };
+}
+
+function showResults() {
+  document.body.classList.add('showing-results');
+  document.body.classList.remove('search-open');
 }
 
 function renderPage(mode, input, response, signal) {
   const items = response.items;
-  const head = el('header', 'results-head');
-  const titles = { idea: input.round === 2 ? 'More name ideas' : 'Name ideas', name: input.name, personal: 'Domains for ' + input.fullName };
   const exact = response.query?.exactDomain;
   const requested = exact && items.find(item => item.domain === exact);
-  const taken = requested?.status === 'taken';
-  const heading = el('h2', '', taken ? exact + ' is taken.' : titles[mode]);
-  heading.tabIndex = -1;
-  head.append(heading);
-  const sharing = el('div', 'result-sharing');
-  if (response.shareUrl) {
-    sharing.append(link('Share results', response.shareUrl));
-    currentSearch?.track.share(response.shareUrl);
-  }
+  const sharing = el('nav', 'result-sharing minor');
+  sharing.setAttribute('aria-label', 'Result sharing');
   const page = document.createDocumentFragment();
-  page.append(head);
-  if (taken) {
-    const suggestWatch = () => document.dispatchEvent(new CustomEvent('watch-suggestion', { detail: exact }));
-    suggestWatch();
-    const watch = link('Watch it', '#watch-domain');
-    watch.addEventListener('click', suggestWatch);
-    watch.setAttribute('aria-label', 'Watch ' + exact);
-    const actions = el('p', 'requested-actions');
-    actions.append(watch, ' or ', link('ask your agent to draft an offer', '#install'), '.');
-    head.append(actions);
-  } else if (exact && requested?.status === 'reserved') {
-    page.append(el('p', 'hunt-status', exact + ' is reserved by the registry.'));
-  } else if (exact && requested?.status !== 'available') {
-    page.append(el('p', 'hunt-status', 'Couldn’t confirm ' + exact + '.'));
-  }
+  let heading;
   let finish = null;
   if (mode === 'idea') {
-    finish = renderIdeas(page, sharing, input, response, signal);
+    ({ heading, finish } = renderIdeas(page, sharing, input, response, signal));
   } else if (mode === 'name') {
-    renderName(page, response, response.query?.ascii || input.name.split('.')[0], requested, signal);
+    heading = renderName(page, response, response.query?.ascii || input.name.split('.')[0], requested, signal);
+    if (response.shareUrl) {
+      sharing.append(link('Share results', response.shareUrl));
+      currentSearch?.track.share(response.shareUrl);
+    }
+    if (requested?.status === 'taken') {
+      const suggestWatch = () => document.dispatchEvent(new CustomEvent('watch-suggestion', { detail: exact }));
+      suggestWatch();
+      const watch = link('Watch ' + exact, '#watch-domain');
+      // The watch form stays tucked away on results until Watch is chosen.
+      watch.addEventListener('click', () => {
+        suggestWatch();
+        setTimeout(() => document.getElementById('watch-domain')?.focus());
+      });
+      watch.setAttribute('aria-label', 'Watch ' + exact);
+      sharing.append(watch);
+      const takenEndings = items.filter(item => item.status === 'taken' && item !== requested);
+      if (takenEndings.length) {
+        const otherWatches = el('p', 'watch-other-endings', 'Watch another ending ');
+        for (const item of takenEndings) otherWatches.append(' ', watchLink(item.domain, endingOf(item.domain)));
+        document.getElementById('watch').append(otherWatches);
+      }
+    }
   } else {
+    const head = el('header', 'results-head');
+    heading = el('h2', '', 'Domains for ' + input.fullName);
+    heading.tabIndex = -1;
+    head.append(heading);
+    page.append(head);
     const groups = new Map();
     const checks = checkQueue(signal);
     for (const item of items) {
@@ -835,17 +1088,16 @@ function renderPage(mode, input, response, signal) {
       page.append(card);
       if (endings.some(item => item.status === 'available')) attachChecks(card, { name, endings }, checks);
     }
+    if (response.shareUrl) {
+      sharing.append(link('Share results', response.shareUrl));
+      currentSearch?.track.share(response.shareUrl);
+    }
   }
-  const notes = el('small', 'result-notes');
-  notes.append(el('span', 'quote-caption'), el('span', 'ending-coverage'));
-  sharing.prepend(notes);
   page.append(sharing);
   pages.replaceChildren(page);
-  selectedDomain = null;
-  syncChecks();
-  updateFootnote();
   region.hidden = false;
   document.getElementById('real-search').hidden = true;
+  showResults();
 
   return { heading, finish };
 }
@@ -921,7 +1173,7 @@ async function search(mode, input, status, submit) {
     status.textContent = '';
     const firstCard = pages.querySelector('.hunt-card:not([hidden])');
     const offer = firstCard?.querySelector('.offer-row');
-    const watch = firstCard?.querySelector('.taken-list a');
+    const watch = pages.querySelector('a[aria-label^="Watch "]');
     if (response.query?.exactDomain) {
       const exact = response.items.find(item => item.domain === response.query.exactDomain);
       const verdict = { available: 'Available', taken: 'Taken', reserved: 'Reserved by the registry' }[exact?.status] || 'Couldn’t confirm';
@@ -930,7 +1182,7 @@ async function search(mode, input, status, submit) {
     else if (watch) announcement.textContent = watch.getAttribute('aria-label').slice(6) + ': Taken.';
     if (focusResult) {
       heading.focus({ preventScroll: true });
-      scrollToAnswer(heading);
+      scrollToAnswer(input.round === 2 ? heading : document.getElementById('top'));
     }
     // An initial ideas card is already visible, even if its check settles later.
     const picked = () => Boolean(pages.querySelector('.best-domain'));
@@ -1095,6 +1347,17 @@ for (const path of paths) {
     path.focus();
   });
 }
+
+// The result header shows Search again; it opens the same search form.
+const searchAgain = document.querySelector('.search-again');
+searchAgain?.addEventListener('click', event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  document.body.classList.add('search-open');
+  const field = document.getElementById('name');
+  field.focus();
+  field.select();
+});
 
 function openLinkedPath() {
   const path = paths.find(link => link.hash === location.hash);

@@ -59,3 +59,32 @@ byId('chatgpt-copy').addEventListener('click', async () => {
 byId('other-copy').addEventListener('click', async () => {
   byId('other-status').textContent = await copyCode(byId('other-config')) ? 'Config copied.' : manual;
 });
+
+// Result header: ChatGPT and More open the setup dialogs; Claude and Codex link to their guides.
+for (const opener of document.querySelectorAll('[data-setup-dialog]')) {
+  opener.addEventListener('click', () => {
+    const dialog = byId(opener.dataset.setupDialog);
+    const status = dialog.querySelector('[role=status]');
+    if (status) status.textContent = '';
+    dialog.showModal();
+  });
+}
+for (const dialog of document.querySelectorAll('.setup-dialog')) {
+  dialog.addEventListener('click', async event => {
+    if (event.target.closest('[data-close]')) return dialog.close();
+    if (!event.target.closest('[data-copy-server]')) return;
+    const status = dialog.querySelector('[role=status]');
+    const url = byId('chatgpt-url').textContent.trim();
+    try {
+      await navigator.clipboard.writeText(url);
+      recordUsage('copy_confirmed');
+      status.textContent = 'Copied.';
+    } catch {
+      status.textContent = url;
+      const range = document.createRange();
+      range.selectNodeContents(status);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    }
+  });
+}

@@ -164,10 +164,17 @@ async function openShortlistPage(t, handler, options) {
   }, options);
 }
 
+// After a result, the header shows Search again; it opens the same form.
+async function openSearch(page) {
+  const again = page.locator('.hero').getByRole('link', { name: 'Search again', exact: true });
+  if (await again.isVisible()) await again.click();
+}
+
 async function search(page, mode, value) {
   if (mode === 'personal') {
     const field = page.getByRole('textbox', { name: 'What’s your full name?', exact: true });
     if (!await field.isVisible()) {
+      await openSearch(page);
       await page.locator('#name').focus();
       await page.getByText('Use my own name', { exact: true }).click();
     }
@@ -175,12 +182,25 @@ async function search(page, mode, value) {
     await page.getByRole('button', { name: 'Find my domain', exact: true }).click();
     return;
   }
+  await openSearch(page);
   await page.getByRole('textbox', { name: 'Or try it here', exact: true }).fill(value);
   const wanted = mode === 'name' ? 'Name search' : 'Name ideas';
   if (await page.locator('#search-hint-text').textContent() !== wanted) {
     await page.getByRole('button', { name: mode === 'name' ? 'Search as a name' : 'Search as an idea' }).click();
   }
   await page.getByRole('button', { name: 'Check', exact: true }).click();
+}
+
+// Each idea or similar name is one row: its name in the summary.
+const rowNames = scope => scope.locator('.item > summary > b');
+const nameRow = (scope, name) => scope.locator('.item > summary > b', { hasText: new RegExp('^' + name + '$') });
+
+// Name checks sit in one disclosure per name.
+async function openChecks(scope) {
+  const box = scope.locator('details.signals').first();
+  await box.waitFor({ state: 'attached' });
+  if (!await box.evaluate(node => node.open)) await box.locator(':scope > summary').click();
+  return box;
 }
 
 async function screenshot(page, filename, target = page) {
@@ -223,7 +243,7 @@ for (const outcome of ['taken', 'empty', 'unavailable']) {
         ] } });
     } });
     await search(page, 'name', 'Mapfern');
-    const row = page.locator('.primary-checks .check-line').filter({ hasText: 'App Store (iOS)' });
+    const row = (await openChecks(page)).locator('.check-line').filter({ hasText: 'App Store (iOS)' });
     await row.getByRole('link', { name: 'App Store (iOS) · Still checking' }).waitFor();
     releaseApple();
     const linkLabel = { taken: 'Taken', empty: 'No matching app found', unavailable: "Couldn't check" }[outcome];
@@ -237,7 +257,7 @@ for (const outcome of ['taken', 'empty', 'unavailable']) {
     if (outcome === 'taken') {
       assert.equal(await link.getAttribute('href'), 'https://apps.apple.com/us/app/id12345');
       releaseDetails();
-      await page.getByText('US trademark: no exact live match found.').waitFor();
+      await page.getByText('US trademark · No exact live match').waitFor();
       assert.equal(await row.getAttribute('data-source'), 'browser');
       assert.equal(requests.length, 1);
     }
@@ -260,7 +280,7 @@ test('Google Play shows the listing and developer or a manual search at phone an
     reply.googlePlay = googlePlay;
     const { page } = await openPage(t, async () => ({ json: reply }), { width: 390 });
     await search(page, 'name', 'Mapfern');
-    const row = page.locator('.primary-checks .check-line').filter({ hasText: 'Google Play (Android)' });
+    const row = (await openChecks(page)).locator('.check-line').filter({ hasText: 'Google Play (Android)' });
     const link = row.getByRole('link', { name: 'Google Play (Android) · ' + text + ' · ' + action });
     await link.waitFor();
     assert.equal(await link.innerText(), text);
@@ -326,13 +346,19 @@ for (const width of [390, 1440]) {
     await best.getByRole('link', { name: /Buy .* at Gandi/ }).waitFor();
     assert.equal((await best.locator('.domain-title').innerText()).replace(/\s+/g, ' '), 'mapfern.com');
     assert.match(await best.innerText(), /\$14\.00 first year.*then \$9\.00\/yr/s);
-    await results.locator('.taken-list b').waitFor();
+    await results.locator('.endings').getByRole('link', { name: 'Watch mapfern.dev' }).waitFor();
     await results.evaluate(el => el.scrollIntoView({ block: 'start' }));
     await screenshot(page, 'name-' + width);
-    const installLink = results.locator('.taken-group a[href="#install"]');
-    await installLink.click();
-    const setup = page.locator('#install');
-    await setup.getByRole('button', { name: 'Codex (terminal)', exact: true }).waitFor();
+    // Agent setup moved from the result cards to the AI entry in the header.
+    const entry = page.locator('.hero').getByRole('navigation', { name: 'AI chat setup' });
+    await entry.getByRole('button', { name: 'More' }).click();
+    const more = page.getByRole('dialog', { name: 'More AI setups' });
+    assert.equal(await more.getByRole('link', { name: 'Claude Code' }).getAttribute('href'), '/docs/claude-code/');
+    await more.getByRole('button', { name: 'Close' }).click();
+    assert.equal(await page.locator('#close').isVisible(), false);
+    await page.getByRole('link', { name: 'Domain Hound home' }).click();
+    await page.locator('#close a').click();
+    await page.locator('#install').getByRole('button', { name: 'Codex (terminal)', exact: true }).waitFor();
     assert.equal(new URL(page.url()).hash, '#install');
   });
 }
@@ -367,6 +393,8 @@ test('browser RDAP recovers the Hound’s pick ten times at 390px', async t => {
     const seen = call.query.get('seen');
     assert.ok(seen === null || seen === 'dev:available');
     const body = bareReply(name, { dev: seen ? 'available' : 'unknown' });
+    // Client registry evidence is never re-encoded into a receipt; the server's own receipt stays.
+    body.share = seen ? null : { url: receipt(name, name + '.com') };
     const row = body.domains.find(row => row.domain === domain);
     Object.assign(row, seen ? { evidence: 'client-rdap-404', checkedFrom: 'browser' }
       : { reason: 'rate-limited', rdapUrl: url });
@@ -382,6 +410,8 @@ test('browser RDAP recovers the Hound’s pick ten times at 390px', async t => {
     const best = page.locator('.best-domain');
     await best.getByRole('link', { name: /Buy .* at Gandi/ }).waitFor();
     assert.equal(await best.locator('.domain-title').innerText(), domain);
+    assert.equal(await page.locator('.result-sharing').getByRole('link', { name: 'Share results' }).getAttribute('href'),
+      receipt(name, name + '.com'));
     assert.equal(calls.length, 2 * (i + 1));
   }
   assert.equal(registryRequests, 10);
@@ -401,10 +431,10 @@ test('the requested available domain comes first, even when another ending is th
     return { json: bareReply(name, { com: 'available', dev: 'available', so: 'available' }) };
   });
   await search(page, 'name', 'Mapfern.dev');
-  await page.getByText('You asked for this', { exact: true }).waitFor();
+  // The requested domain is the answer card; the pick is the first other ending.
+  await page.locator('.receipt').getByRole('heading', { name: 'mapfern.dev', exact: true }).waitFor();
   assert.deepEqual(await page.locator('.domain-title').allTextContents(), ['mapfern.dev', 'mapfern.com', 'mapfern.so']);
-  assert.match(await page.locator('.offer-row').first().innerText(), /You asked for this/);
-  assert.equal(await page.locator('.best-domain .domain-title').innerText(), 'mapfern.com');
+  assert.equal(await page.locator('.best-domain .domain-title').textContent(), 'mapfern.com');
   assert.deepEqual(calls.map(call => call.query.get('name')), ['Mapfern.dev', 'mapfern']);
 });
 
@@ -420,11 +450,11 @@ test('confirmed endings remain usable when automatic details have expired', asyn
   const book = page.getByRole('link', { name: /Buy .* at Gandi/i });
   await book.waitFor();
   assert.equal(await book.getAttribute('href'), 'https://shop.gandi.net/en/domain/suggest?search=mapfern.com');
-  assert.equal(await page.locator('.ending-list').getByText('mapfern.com', { exact: true }).count(), 1);
+  assert.equal(await page.locator('.receipt').getByText('mapfern.com', { exact: true }).count(), 1);
   assert.equal(await page.getByRole('link', { name: /^Buy /i }).count(), 1);
   await page.getByRole('link', { name: 'Watch mapfern.dev' }).waitFor();
   assert.equal(await page.getByText('mapfern.app', { exact: true }).count(), 0);
-  await page.getByRole('button', { name: /^Name checks for / }).first().click();
+  await openChecks(page);
   await page.getByText(/checks expired/).waitFor();
   assert.equal(calls[1].query.get('id'), 'mapfern');
   assert.equal(await book.isVisible(), true);
@@ -598,11 +628,12 @@ test('a stale name response cannot replace a newly selected search', async t => 
   assert.match(await page.locator('main').innerText(), /checking|searching|looking/i);
   await search(page, 'idea', ideaText);
   const results = page.locator('#search-results');
-  await results.getByRole('heading', { name: 'Trailfin', exact: true }).waitFor();
+  await nameRow(results, 'Trailfin').waitFor();
   release();
   await page.waitForLoadState('networkidle');
-  assert.equal(await results.getByRole('article').count(), 1);
-  assert.ok(await results.getByRole('heading', { name: 'Trailfin', exact: true }).isVisible());
+  assert.equal(await results.locator('.idea-list > li').count(), 1);
+  assert.equal(await results.locator('.receipt[aria-label="mapfern"]').count(), 0);
+  assert.ok(await nameRow(results, 'Trailfin').isVisible());
 });
 
 test('two-year bookings use the full upfront charge and premium results withhold checkout', async t => {
@@ -688,7 +719,7 @@ for (const width of [390, 1440]) {
     const firstPoll = page.waitForResponse(reply => reply.url() === api + '/v1/generate/details' && reply.status() === 202);
     await search(page, 'idea', ideaText);
     const results = page.locator('#search-results');
-    const cardNames = results.locator('article h3');
+    const cardNames = rowNames(results);
     const progress = results.getByRole('status').filter({ hasText: collectingNames });
     await progress.waitFor();
     assert.deepEqual(await cardNames.allTextContents(), ['Trailfin', 'Mapfern']);
@@ -701,7 +732,7 @@ for (const width of [390, 1440]) {
     await screenshot(page, 'initial-' + width, results);
     assert.equal(await previewRow.evaluate(row => row.offsetTop), position);
     assert.equal(await progress.isVisible(), true);
-    const control = previewRow.getByRole('button', { name: /^Name checks for / });
+    const control = previewRow.locator('.item > summary');
     await control.focus();
     await page.evaluate(() => {
       const animate = Element.prototype.animate;
@@ -712,15 +743,16 @@ for (const width of [390, 1440]) {
       };
     });
     releaseFinal();
-    await results.getByRole('heading', { name: 'Cedarink', exact: true }).waitFor();
-    assert.deepEqual(await cardNames.allTextContents(), ['Cedarink', 'Mapfern', 'Driftpen', 'Paperclip', 'Trailfin', 'Mossfold']);
+    await nameRow(results, 'Cedarink').waitFor();
+    // Response order, never re-sorted by score.
+    assert.deepEqual(await cardNames.allTextContents(), ['Trailfin', 'Mapfern', 'Mossfold', 'Cedarink', 'Paperclip', 'Driftpen']);
     assert.equal(await results.locator('.idea-progress').textContent(), '');
     assert.doesNotMatch(await results.innerText(), /Some domains couldn’t be checked/);
-    assert.equal(await results.getByText('Name score 63/100', { exact: false }).count(), 1);
+    assert.doesNotMatch(await results.innerText(), /score|\/100/i);
     assert.equal(await before.evaluate(row => row.contains(document.activeElement)), true);
     const animations = await page.evaluate(() => Number(document.documentElement.dataset.cardAnimations));
-    if (width === 390) assert.equal(animations, 0);
-    else assert.ok(animations >= 1 && animations <= 2, 'Only the two existing preview cards can animate');
+    // The two preview rows keep their places, so nothing moves.
+    assert.equal(animations, 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await screenshot(page, 'final-' + width, results);
     await page.waitForLoadState('networkidle');
@@ -757,7 +789,7 @@ test('a failed continuation keeps the first cards and ends polling', async t => 
   await search(page, 'idea', ideaText);
   const results = page.locator('#search-results');
   await results.getByText('Couldn’t load more names.', { exact: true }).waitFor();
-  assert.deepEqual(await results.locator('article h3').allTextContents(), ['Mapfern']);
+  assert.deepEqual(await rowNames(results).allTextContents(), ['Mapfern']);
   await results.getByText('Refine these ideas').click();
   assert.equal(await results.getByRole('combobox').count(), 3);
   await page.waitForLoadState('networkidle');
@@ -802,11 +834,12 @@ test('editing the main field stops a pending second shortlist', async t => {
   await page.getByRole('button', { name: 'Find more names' }).click();
   const results = page.locator('#search-results');
   await results.getByText(collectingNames, { exact: true }).waitFor();
+  await openSearch(page);
   await page.getByRole('textbox', { name: 'Or try it here', exact: true }).fill('Cedar');
   assert.equal(await results.getByText(collectingNames, { exact: true }).count(), 0);
   release();
   await page.waitForLoadState('networkidle');
-  assert.deepEqual(await results.locator('article h3').allTextContents(), ['Trailfin']);
+  assert.deepEqual(await rowNames(results).allTextContents(), ['Trailfin']);
 });
 
 for (const width of [390, 1440]) {
@@ -818,19 +851,19 @@ for (const width of [390, 1440]) {
     }, { width });
     await search(page, 'idea', ideaText);
     const results = page.locator('#search-results');
-    const cards = results.getByRole('article');
+    const cards = results.locator('.idea-list > li');
     await cards.first().waitFor();
     assert.equal(await cards.count(), 3);
-    const card = cards.first();
-    assert.ok(await card.locator('.name-score').isVisible());
+    assert.deepEqual(await rowNames(results).allTextContents(), ['Mossfold', 'Trailfin', 'Mapfern']);
+    const card = cards.filter({ has: nameRow(page, 'Mapfern') });
     assert.equal(await card.locator('.reason-list').isVisible(), false);
-    assert.ok(await card.getByRole('link', { name: 'Share', exact: true }).isVisible());
-    await card.getByText('Why this name?').click();
+    await card.locator('.item > summary').click();
     const content = await card.innerText();
-    for (const pattern of [/74\/100/, /Workable/, /mapfern.com/, /\$14\.00 first year/, /then \$9\.00\/yr/,
+    for (const pattern of [/mapfern.com/, /\$14\.00 first year/, /then \$9\.00\/yr/,
       /US trademarks not checked/]) assert.match(content, pattern);
-    assert.equal(await card.locator('li').count(), 3);
-    assert.equal(await card.getByRole('link', { name: 'Share', exact: true }).getAttribute('href'),
+    assert.doesNotMatch(content, /74\/100|Workable/);
+    assert.equal(await card.locator('.reason-list li').count(), 3);
+    assert.equal(await card.getByRole('link', { name: 'View domain offers', exact: true }).getAttribute('href'),
       receipt('Mapfern', 'mapfern.com'));
     assert.equal(calls[0].body.idea, ideaText);
     assert.doesNotMatch(await results.innerText(), /takenname|unverified/i);
@@ -842,7 +875,7 @@ for (const width of [390, 1440]) {
     const boxes = results.getByRole('combobox');
     for (const [i, name] of ['Mapfern', 'Trailfin', 'Mossfold'].entries()) await boxes.nth(i).selectOption(name);
     await results.getByRole('button', { name: 'Find more names' }).click();
-    await results.getByRole('heading', { name: 'Flintmap', exact: true }).waitFor();
+    await nameRow(results, 'Flintmap').waitFor();
     assert.deepEqual(calls.filter(call => call.path === '/v1/generate')[1].body, { idea: ideaText, round: 2, wanted: ['Mapfern', 'Trailfin'], avoid: ['Mossfold'] });
   });
 }
@@ -894,11 +927,10 @@ test('details use manual links for unknowns and restrict platform destinations',
     } };
   }, { apple: route => route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' } }) });
   await search(page, 'name', 'Mapfern');
-  const panelToggle = page.getByRole('button', { name: /^Name checks for / }).first();
-  await panelToggle.click();
+  await openChecks(page);
   await page.getByRole('link', { name: /No profile found/ }).waitFor();
-  const details = page.locator('.detail-checks');
-  await page.getByText('US trademark: no exact live match found.').waitFor();
+  const details = page.locator('.signals .handle-list');
+  await page.getByText('US trademark · No exact live match').waitFor();
   assert.equal(new URL(await page.getByRole('link', { name: "App Store (iOS) · Couldn't check" }).getAttribute('href')).hostname,
     'apps.apple.com');
   assert.equal(await details.locator('a[href*="social.example"]').count(), 0);
@@ -908,7 +940,8 @@ test('details use manual links for unknowns and restrict platform destinations',
   assert.equal(new URL(await details.getByRole('link', { name: "LinkedIn · Couldn't check · Search LinkedIn" }).getAttribute('href')).searchParams.get('keywords'), 'mapfern');
   assert.doesNotMatch(await details.innerText(), /Google Play/);
   assert.match(await details.innerText(), /LinkedIn\s+Couldn't check/);
-  assert.equal(await details.getByRole('link', { name: "Instagram · Couldn't check" }).getAttribute('href'),
+  // A link-only platform says so instead of reporting a failed check.
+  assert.equal(await details.getByRole('link', { name: 'Instagram · Check on Instagram' }).getAttribute('href'),
     'https://www.instagram.com/mapfern');
 });
 
@@ -926,12 +959,12 @@ test('details show checked store and archive outcomes and every requested platfo
     return { json: details };
   });
   await search(page, 'name', 'Mapfern');
+  await openChecks(page);
   await page.getByRole('link', { name: 'Google Play (Android) · Taken on Google Play · Search Google Play', exact: true }).waitFor();
-  await page.getByRole('button', { name: /^Name checks for / }).first().click();
-  const details = page.locator('.detail-checks');
+  const details = page.locator('.signals .handle-list');
   for (const label of ['LinkedIn · Found in 2021',
     'Reddit · No page found in public archives · Search Reddit', 'Twitch · No profile found', 'Threads · Taken',
-    "Facebook · Couldn't check"]) {
+    'Facebook · Check on Facebook']) {
     await details.getByRole('link', { name: label, exact: true }).waitFor();
   }
   assert.doesNotMatch(await details.innerText(), /Check yourself/i);
@@ -975,9 +1008,11 @@ test('single-offer API replies show the actual purchase and renewal prices on id
   });
   for (const [mode, input] of [['idea', ideaText], ['personal', 'Alex Sample']]) {
     await search(page, mode, input);
-    await page.getByRole('article').getByText(/\$14\.00 first year/).waitFor();
+    const results = page.locator('#search-results');
+    if (mode === 'idea') await results.locator('.item > summary').first().click();
+    await results.getByText(/\$14\.00 first year/).waitFor();
     await page.getByRole('link', { name: /Buy .* at Gandi/ }).waitFor();
-    await page.getByRole('article').getByText(/then \$9\.00\/yr/).waitFor();
+    await results.getByText(/then \$9\.00\/yr/).waitFor();
   }
 });
 
@@ -1039,21 +1074,24 @@ test('the hint follows typing and one click switches name and idea before, durin
   await sniff.click();
   await page.getByText('Checking domains and prices…').waitFor();
   await toIdea.click();
-  await results.getByRole('heading', { name: 'Railnest', exact: true }).waitFor();
+  await nameRow(results, 'Railnest').waitFor();
   release();
   await page.waitForLoadState('networkidle');
   assert.equal(await results.locator('.best-domain').getByText('mytripapp.com', { exact: true }).count(), 0);
   assert.equal(await results.getByRole('heading', { name: 'my trip app', exact: true }).count(), 0);
 
   // A new submission on the same text keeps the chosen route.
+  await openSearch(page);
   await sniff.click();
   await page.waitForFunction(() => document.querySelector('.hunt-submit').getAttribute('aria-disabled') === null);
   assert.equal(calls.filter(call => call.path === '/v1/generate').length, 2);
 
   // After an answer, one click runs the name check and replaces the shortlist.
+  await openSearch(page);
   await toName.click();
   await results.locator('.best-domain').getByText('mytripapp.com', { exact: true }).waitFor();
-  assert.equal(await results.getByRole('heading', { name: 'Railnest', exact: true }).count(), 0);
+  assert.equal(await nameRow(results, 'Railnest').count(), 0);
+  await openSearch(page);
   assert.equal(checks, 2);
   await field.press('End');
   await field.press('s');
@@ -1074,11 +1112,11 @@ test('the best domain shows only a server pick that matches a confirmed row and 
   const { page } = await openPage(t, call => ({ json: replies.shift() }));
   await search(page, 'name', 'Mapfern');
   await page.locator('.best-domain').getByRole('link', { name: /Buy .* at Gandi/ }).waitFor();
-  await page.locator('.best-domain summary').click();
+  await page.locator('.best-domain .shop-comparison summary').click();
   assert.match(await page.locator('.best-domain').innerText(), /Preferred ending at \$60\.00 or less over 3 years/);
   for (let i = 0; i < tampered.length; i++) {
     await search(page, 'name', 'Mapfern');
-    await page.getByRole('heading', { name: 'Mapfern', exact: true }).waitFor();
+    await page.locator('.receipt .results-head h2').waitFor();
     assert.equal(await page.locator('.best-domain').count(), 0, 'tampered pick ' + i);
   }
   assert.equal(replies.length, 0);
@@ -1098,9 +1136,11 @@ test('the best domain shows the full two-year payments inside Compare shops', as
   await search(page, 'name', 'mapfern.ai');
   const best = page.locator('.best-domain');
   await best.getByRole('link', { name: /Buy .* at Cloudflare/ }).waitFor();
-  assert.doesNotMatch(await best.innerText(), /DNS|upfront|payment/);
-  await best.getByText('Compare shops').click();
-  const text = await best.innerText();
+  // The answer card shows the real first payment for the two-year minimum and its renewal payment.
+  assert.match(await best.locator('.price').innerText(), /\$130\.00 upfront for 2 years.*Renewal payment \$140\.00 for 2 years/s);
+  assert.match(await best.innerText(), /Cloudflare DNS required/);
+  await best.getByText('Compare 1 shop').click();
+  const text = await best.locator('.shop-comparison').innerText();
   assert.match(text, /\$130\.00 upfront for 2 years/);
   assert.match(text, /Renewal payment \$140\.00/);
   assert.match(await best.locator('tbody').innerText(), /Cloudflare DNS required/);
@@ -1150,11 +1190,12 @@ test('a taken name shows the idea preview while close variants are still being c
   await search(page, 'name', 'Mapfern');
   const recovery = page.getByRole('region', { name: 'Similar names' });
   await recovery.getByText(collectingNames, { exact: true }).waitFor();
-  assert.deepEqual(await recovery.locator('article h3').allTextContents(), ['Fernly']);
+  assert.deepEqual(await rowNames(recovery).allTextContents(), ['Fernly']);
   release();
-  await recovery.getByRole('heading', { name: 'Mapwise', exact: true }).waitFor();
-  assert.deepEqual(await recovery.locator('article h3').allTextContents(),
-    ['getmapfern', 'mapfernhq', 'Mapwise', 'Fernly']);
+  await nameRow(recovery, 'Mapwise').waitFor();
+  // Generated names keep the response order.
+  assert.deepEqual(await rowNames(recovery).allTextContents(),
+    ['getmapfern', 'mapfernhq', 'Fernly', 'Mapwise']);
   assert.equal(await recovery.locator(':scope > [role=status]').textContent(), '');
 });
 
@@ -1165,23 +1206,24 @@ for (const width of [390, 1440]) {
     const results = page.locator('#search-results');
     const recovery = results.getByRole('region', { name: 'Similar names' });
     await recovery.getByRole('heading', { name: 'Similar names', exact: true }).waitFor();
-    await recovery.getByRole('heading', { name: 'Fernhaus', exact: true }).waitFor();
+    await nameRow(recovery, 'Fernhaus').waitFor();
     await page.waitForLoadState('networkidle');
     await results.locator('.best-domain').getByText('mapfern.xyz', { exact: true }).waitFor();
-    assert.deepEqual(await recovery.locator('article h3').allTextContents(),
-      ['getmapfern', 'mapfernhq', 'Mapwise', 'Mossmap', 'Fernly', 'Fernpath', 'Trailfern', 'Fernhaus']);
-    assert.equal(await recovery.getByRole('link', { name: /Buy .* at Gandi/ }).count(), 8);
-    assert.equal(await recovery.getByText('getmapfern.com', { exact: true }).count(), 1);
+    assert.deepEqual(await rowNames(recovery).allTextContents(),
+      ['getmapfern', 'mapfernhq', 'Fernly', 'Mapwise', 'Fernpath', 'Mossmap', 'Trailfern', 'Fernhaus']);
+    assert.equal(await recovery.locator('a[aria-label^="Buy "][aria-label$=" at Gandi"]').count(), 8);
+    assert.equal(await recovery.locator('.item > summary .rowvalue', { hasText: /^getmapfern\.com$/ }).count(), 1);
     assert.equal(await recovery.locator(':scope > [role=status]').textContent(), '');
-    const owner = results.locator(':scope > .wrap > article').getByRole('link', { name: 'ask your agent to draft an offer' });
-    assert.equal(await owner.getAttribute('href'), '#install');
+    assert.equal(await results.getByRole('link', { name: 'ask your agent to draft an offer' }).count(), 0);
     // The ending rows stay, including the low-tier endings that can be booked.
-    await results.locator('.ending-list').getByText('mapfern.tech', { exact: true }).waitFor();
-    assert.equal(await results.locator(':scope article[aria-label="mapfern"] .ending-list').getByRole('link', { name: /^Buy / }).count(), 2);
+    await results.locator('.endings').getByText('.tech', { exact: true }).waitFor();
+    assert.equal(await results.locator('.receipt, .endings').locator('a[aria-label^="Buy "]').count(), 2);
     const checked = calls.filter(call => call.path === '/v1/check').map(call => call.query.get('name'));
     assert.deepEqual(checked.map(name => name.toLowerCase()).sort(),
       ['mapfern', 'getmapfern', 'mapfernapp', 'mapfernhq', 'trymapfern', 'mapwise', 'mossmap', 'fernly', 'fernpath', 'trailfern', 'fernhaus'].sort());
-    await recovery.getByRole('button', { name: 'Name checks for mapwise.dev' }).click();
+    const mapwise = recovery.locator('.idea-list > li').filter({ has: nameRow(page, 'Mapwise') });
+    await mapwise.locator('.item > summary').click();
+    await openChecks(mapwise);
     await recovery.locator('a[href="https://www.instagram.com/mapwise"]').waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await recovery.evaluate(el => el.scrollIntoView({ block: 'start' }));
@@ -1215,7 +1257,7 @@ test('taken hyphenated international names get four variants without added separ
   });
   await search(page, 'name', name);
   const recovery = page.getByRole('region', { name: 'Similar names' });
-  await recovery.locator('article').nth(3).waitFor();
+  await rowNames(recovery).nth(3).waitFor();
   assert.deepEqual(calls.filter(call => call.path === '/v1/check').map(call => call.query.get('name')).sort(),
     [name, 'getblåfuru', 'tryblåfuru', 'blåfuruhq', 'blåfuruapp'].sort());
 });
@@ -1223,27 +1265,36 @@ test('taken hyphenated international names get four variants without added separ
 test('a taken exact domain leads with watch and offer actions, then normal alternative cards', async t => {
   const { page, calls } = await openPage(t, call => {
     if (call.path === '/v1/check/details') return { json: profileChecks('mapfern') };
-    if (call.query.get('name') === 'mapfern.ai') return { json: exactReply('mapfern.ai', 'taken') };
-    assert.equal(call.query.get('name'), 'mapfern');
+    const name = call.query.get('name');
+    if (name === 'mapfern.ai') return { json: exactReply('mapfern.ai', 'taken') };
+    // Two priced endings: the close variants top the alternatives up to three.
+    if (name === 'getmapfern') return { json: bareReply(name, { com: 'available' }) };
+    if (['trymapfern', 'mapfernhq', 'mapfernapp'].includes(name)) return { json: bareReply(name) };
+    assert.equal(name, 'mapfern');
     return { json: { ...bareReply('mapfern', { ai: 'available', dev: 'available', so: 'available' }),
       details: detailToken('mapfern') } };
   });
   await search(page, 'name', 'mapfern.ai');
   const results = page.locator('#search-results');
-  await results.getByRole('heading', { name: 'mapfern.ai is taken.' }).waitFor();
+  await results.locator('.receipt').getByRole('heading', { name: 'mapfern.ai', exact: true }).waitFor();
+  assert.equal(await results.locator('.receipt .verdict').innerText(), 'Taken');
   const watch = results.getByRole('link', { name: 'Watch mapfern.ai' });
-  assert.equal(await watch.innerText(), 'Watch it');
-  assert.equal(await results.locator('header').getByRole('link', { name: 'ask your agent to draft an offer' }).getAttribute('href'), '#install');
+  assert.equal(await watch.innerText(), 'Watch mapfern.ai');
+  assert.equal(await results.getByRole('link', { name: 'ask your agent to draft an offer' }).count(), 0);
   assert.equal(await page.locator('#watch-domain').inputValue(), 'mapfern.ai');
   assert.equal(await watch.getAttribute('href'), '#watch-domain');
-  await results.getByRole('heading', { name: 'Available instead' }).waitFor();
-  assert.equal(await results.locator('.taken-list').getByText('.ai', { exact: true }).count(), 0);
-  assert.deepEqual(await results.locator('.domain-title').allTextContents(), ['mapfern.dev', 'mapfern.so']);
-  assert.equal(await results.locator('.best-domain .domain-title').innerText(), 'mapfern.dev');
-  assert.equal(await results.locator('.offer-row .shop-table').count(), 2);
-  await results.getByRole('button', { name: 'Name checks for mapfern.so' }).click();
-  await results.getByText('US trademark: no exact live match found.').waitFor();
-  assert.equal(calls.length, 3);
+  const alternatives = results.locator('.alternatives');
+  await nameRow(alternatives, 'getmapfern\\.com').waitFor();
+  assert.deepEqual(await rowNames(alternatives).allTextContents(), ['mapfern.dev', 'mapfern.so', 'getmapfern.com']);
+  assert.equal(await alternatives.locator('[role=status]').textContent(), '');
+  assert.equal(await results.locator('.best-domain .domain-title').count(), 0);
+  assert.equal(await results.locator('.offer-row .shop-table').count(), 3);
+  await openChecks(results);
+  await results.getByText('US trademark · No exact live match').waitFor();
+  assert.equal(calls.length, 7);
+  await watch.click();
+  await page.locator('#watch-domain').waitFor();
+  assert.ok(await page.locator('#watch-domain').evaluate(node => node === document.activeElement));
 });
 
 test('when all checked endings are taken, Find new names runs an idea search for the same word', async t => {
@@ -1252,15 +1303,19 @@ test('when all checked endings are taken, Find new names runs an idea search for
       assert.equal(call.body.idea, 'names like mapfern');
       return { json: ideas([['Fernpath', 'fernpath.dev', 'available', 80]]) };
     }
-    if (call.query.get('name') === 'mapfern.org') return { json: exactReply('mapfern.org', 'taken') };
-    assert.equal(call.query.get('name'), 'mapfern');
+    const name = call.query.get('name');
+    if (name === 'mapfern.org') return { json: exactReply('mapfern.org', 'taken') };
+    if (name !== 'mapfern') return { json: bareReply(name) };
     return { json: bareReply('mapfern') };
   });
   await search(page, 'name', 'mapfern.org');
   await page.getByText(/^All checked endings are taken\./).waitFor();
-  assert.equal(calls.length, 2);
+  await page.waitForLoadState('networkidle');
+  // The exact check, the endings, then the four close variants, all taken.
+  assert.equal(calls.length, 6);
+  assert.equal(await page.locator('.alternatives').isVisible(), false);
   await page.getByRole('button', { name: 'Find new names' }).click();
-  await page.locator('.domain-title').getByText('fernpath.dev').waitFor();
+  await nameRow(page.locator('#search-results'), 'Fernpath').waitFor();
   assert.equal(await page.locator('#search-hint-text').innerText(), 'Name ideas');
 });
 
@@ -1297,6 +1352,7 @@ test('editing a taken name aborts its close-name lookups before the next search'
   await search(page, 'name', 'Mapfern');
   await started;
   const results = page.locator('#search-results');
+  await openSearch(page);
   await page.getByRole('textbox', { name: 'Or try it here' }).fill('Trail');
   await results.waitFor({ state: 'hidden' });
   await search(page, 'name', 'Trailfin');
@@ -1304,7 +1360,7 @@ test('editing a taken name aborts its close-name lookups before the next search'
   release();
   await page.waitForLoadState('networkidle');
   assert.equal(await results.getByText('Similar names').count(), 0);
-  assert.equal(await results.getByRole('heading', { name: 'Mapwise', exact: true }).count(), 0);
+  assert.equal(await nameRow(results, 'Mapwise').count(), 0);
 });
 
 for (const width of [390, 1440]) {
@@ -1332,25 +1388,24 @@ for (const width of [390, 1440]) {
       const top = document.querySelector('.offer-row').getBoundingClientRect();
       return top.top < innerHeight && top.bottom > 0;
     });
-    const details = results.locator('.detail-checks');
-    assert.equal(await details.isVisible(), false);
-    await best.getByRole('button', { name: /^Name checks for / }).click();
+    const details = results.locator('.signals');
+    assert.equal(await details.evaluate(box => box.open), false);
+    await openChecks(best);
     await details.getByRole('status').filter({ hasText: /check|load/i }).waitFor();
     assert.equal(await results.getByText('mapfern.xyz', { exact: true }).count(), 0);
-    const taken = results.locator('.taken-group');
+    const taken = results.locator('.endings');
     assert.deepEqual(await taken.locator('a[href^="/watch/"]').evaluateAll(nodes =>
       nodes.map(node => new URL(node.href).searchParams.get('domain')).sort()), ['mapfern.app', 'mapfern.net']);
+    assert.match(await taken.innerText(), /\.xyz\s+Couldn't check/);
     assert.equal(await page.locator('#real-search').isVisible(), false);
     const order = await results.locator('.domain-title').allTextContents();
     assert.deepEqual(order.slice(0, 3), ['mapfern.dev', 'mapfern.com', 'mapfern.io']);
-    assert.match(await taken.innerText(), /draft an offer/);
-    assert.ok(await taken.locator('a[href="#install"]').isVisible());
     release();
     await details.getByRole('link', { name: /No profile found/ }).waitFor();
     assert.equal(await details.locator('a[href*="social.example"]').count(), 0);
-    assert.deepEqual(await details.locator('.check-line b').allTextContents(),
-      ['LinkedIn', 'X', 'Instagram', 'Threads', 'TikTok', 'YouTube', 'GitHub', 'Facebook', 'Twitch', 'Reddit']);
-    assert.ok(await details.evaluate(box => box.previousElementSibling.matches('.taken-group')));
+    assert.deepEqual(await details.locator('.handle-list .check-line b').allTextContents(),
+      ['LinkedIn', 'Instagram', 'X', 'TikTok', 'YouTube', 'GitHub', 'Threads', 'Facebook', 'Twitch', 'Reddit']);
+    assert.ok(await details.evaluate(box => box.closest('.receipt') !== null));
     assert.equal(await details.locator('a[href="https://www.instagram.com/mapfern"]').count(), 1);
     assert.match(await details.innerText(), /No profile found/i);
     assert.doesNotMatch(await details.innerText(), /\bfree\b|\bavailable\b/i);
@@ -1386,13 +1441,13 @@ for (const width of [390, 1440]) {
     }, { width });
     await search(page, 'idea', ideaText);
     const results = page.locator('#search-results');
-    const cards = results.locator('.idea-list article');
+    const cards = results.locator('.idea-list > li');
     for (let i = 0; i < 5; i++) {
       const card = cards.nth(i);
       const stem = names[i].toLowerCase();
-      const toggle = card.getByRole('button', { name: 'Name checks for ' + stem + '.com' });
-      if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
-      await card.getByRole('link', { name: /No profile found/ }).waitFor();
+      await card.locator('.item > summary').click();
+      await openChecks(card);
+      await card.getByRole('link', { name: /No profile found/ }).first().waitFor();
       assert.match(await card.innerText(), new RegExp(stem + '\\.dev|\\.dev\\b'));
       assert.doesNotMatch(await card.innerText(), /\.xyz\b/);
     }
@@ -1404,7 +1459,7 @@ for (const width of [390, 1440]) {
       await page.setViewportSize({ width: 320, height: 700 });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
-    await cards.nth(4).getByRole('link', { name: /No profile found/ }).waitFor();
+    await cards.nth(4).getByRole('link', { name: /No profile found/ }).first().waitFor();
     assert.equal(queried().length, 5);
   });
 }
@@ -1415,15 +1470,15 @@ test('available domains stay in the order returned by the API', async t => {
   await search(page, 'name', 'Mapfern');
   await page.locator('.best-domain').waitFor();
   assert.deepEqual(await page.locator('#search-results .domain-title').allTextContents(), ['mapfern.dev', 'mapfern.com', 'mapfern.io']);
-  assert.equal(await page.locator('.taken-group').isVisible(), false);
+  assert.equal(await page.getByRole('link', { name: /^Watch / }).count(), 0);
 });
 
 test('all taken endings have watch links and no checkout', async t => {
   const domains = ['com', 'dev', 'app'].map(ending => domainRow('mapfern.' + ending, 'taken'));
   const { page } = await openPage(t, () => ({ json: { domains, choice: null } }));
   await search(page, 'name', 'Mapfern');
-  const taken = page.locator('article');
-  await taken.locator('.taken-list b').waitFor();
+  const taken = page.locator('#search-results');
+  await taken.locator('.endings').getByText('Taken', { exact: true }).first().waitFor();
   assert.deepEqual(await taken.locator('a[href^="/watch/"]').evaluateAll(links =>
     links.map(link => new URL(link.href).searchParams.get('domain')).sort()), domains.map(row => row.domain).sort());
   assert.equal(await page.getByRole('link', { name: /^Buy / }).count(), 0);
@@ -1437,8 +1492,7 @@ test('rate-limited name checks can be retried without rechecking domains', async
     return ++attempts === 1 ? { status: 429, json: { error: 'rate-limited' } } : { json: profileChecks('mapfern') };
   });
   await search(page, 'name', 'Mapfern');
-  const details = page.locator('.detail-checks');
-  await page.getByRole('button', { name: /^Name checks for / }).first().click();
+  const details = await openChecks(page);
   await details.getByText(breather, { exact: true }).waitFor();
   assert.ok(await page.locator('.best-domain a.action').isVisible());
   await details.getByRole('button', { name: /retry/i }).click();
@@ -1463,8 +1517,8 @@ test('a late handle response cannot attach itself to the next name', async t => 
   await search(page, 'name', 'Mapfern');
   await started;
   await search(page, 'name', 'Trailfin');
-  await page.getByRole('button', { name: 'Name checks for trailfin.com' }).click();
-  const details = page.locator('.detail-checks');
+  await page.locator('.receipt').getByRole('heading', { name: 'trailfin.com', exact: true }).waitFor();
+  const details = await openChecks(page);
   await details.locator('a[href="https://www.instagram.com/trailfin"]').waitFor();
   release();
   await page.waitForLoadState('networkidle');
@@ -1472,20 +1526,61 @@ test('a late handle response cannot attach itself to the next name', async t => 
   assert.ok(await page.locator('.best-domain').getByText('trailfin.com', { exact: true }).isVisible());
 });
 
-test('an all-taken name ignores a details token even when the API supplies one', async t => {
-  const { page, calls } = await openPage(t, call => ({
-    json: call.path === '/v1/check' ? {
-      domains: [domainRow('mapfern.io', 'taken')], details: detailToken('mapfern')
-    } : profileChecks('mapfern')
-  }));
+test('a bare all-taken name ignores a details token; a taken exact domain still loads its handles', async t => {
+  const { page, calls } = await openPage(t, call => {
+    if (call.path === '/v1/check/details') return { json: profileChecks('mapfern') };
+    const name = call.query.get('name');
+    if (call.path === '/v1/generate') return { json: ideas([]) };
+    if (name === 'mapfern.io') return { json: { ...exactReply('mapfern.io', 'taken'), details: detailToken('mapfern') } };
+    return { json: { ...bareReply(name.toLowerCase()), details: detailToken(name.toLowerCase()) } };
+  });
   await page.locator('#name').fill('mapfern.io');
   await page.locator('#name').press('Enter');
   await page.getByRole('link', { name: 'Watch mapfern.io' }).waitFor();
   await page.waitForLoadState('networkidle');
-  assert.deepEqual(calls.map(call => [call.path, call.query.get('name')]), [
-    ['/v1/check', 'mapfern.io'], ['/v1/check', 'mapfern']
-  ]);
-  assert.equal(await page.locator('.detail-checks').count(), 0);
+  assert.deepEqual(calls.map(call => call.path + ' ' + (call.query.get('name') ?? call.query.get('id'))).sort(), [
+    '/v1/check mapfern.io', '/v1/check mapfern', '/v1/check/details mapfern',
+    '/v1/check getmapfern', '/v1/check trymapfern', '/v1/check mapfernhq', '/v1/check mapfernapp'
+  ].sort());
+  assert.match(await page.locator('.signals > summary').innerText(), /YouTube · Taken/);
+  calls.length = 0;
+  await search(page, 'name', 'Mapfern');
+  await page.locator('.receipt').getByRole('heading', { name: 'mapfern', exact: true }).waitFor();
+  await page.waitForLoadState('networkidle');
+  assert.equal(calls.filter(call => call.path === '/v1/check/details').length, 0);
+  // Without a details token, the handles say so plainly instead of loading.
+  assert.match(await page.locator('.signals > summary').innerText(), /GitHub · Couldn't check/);
+});
+
+test('an exact domain missing from the reply is unconfirmed and never headlines another ending', async t => {
+  const { page } = await openPage(t, call => {
+    const name = call.query.get('name');
+    if (name === 'mapfern.org') return { json: { query: { name: 'mapfern', ascii: 'mapfern', exactDomain: 'mapfern.org' }, domains: [] } };
+    return { json: bareReply('mapfern', { dev: 'available' }) };
+  });
+  await search(page, 'name', 'mapfern.org');
+  const card = page.locator('.receipt');
+  await card.getByRole('heading', { name: 'mapfern.org', exact: true }).waitFor();
+  assert.equal(await card.locator('.verdict').innerText(), 'Couldn’t confirm');
+  assert.deepEqual(await rowNames(card.locator('.alternatives')).allTextContents(), ['mapfern.dev']);
+});
+
+test('EU trademark answers survive the details merge and list their filings', async t => {
+  const reply = checkReply(true);
+  reply.trademarks = { us: { status: 'pending' }, eu: { status: 'pending' } };
+  const details = simpleDetails('mapfern', { trademarks: {
+    us: { status: 'no_exact_match_found', marks: [] },
+    eu: { status: 'exact_match_found', marks: [{ mark: 'MAPFERN', owner: 'Example GmbH', status: 'registered',
+      url: 'https://euipo.europa.eu/eSearch/#details/trademarks/000000001' }] } } });
+  const { page } = await openPage(t, call => ({ json: call.path === '/v1/check' ? reply : details }));
+  await search(page, 'name', 'Mapfern');
+  const summary = page.locator('.signals > summary');
+  await summary.getByText('EU trademark · Exact match').waitFor();
+  assert.match(await summary.innerText(), /US trademark · No exact match/);
+  await openChecks(page);
+  assert.equal(await page.locator('.signals .filings a').getAttribute('href'),
+    'https://euipo.europa.eu/eSearch/#details/trademarks/000000001');
+  assert.match(await page.locator('.signals .filings').innerText(), /Example GmbH · live/);
 });
 
 test('a suggested name uses the refreshed domain variations before loading its apps and handles', async t => {
@@ -1499,10 +1594,11 @@ test('a suggested name uses the refreshed domain variations before loading its a
   await search(page, 'idea', ideaText);
   await page.waitForLoadState('networkidle');
   const open = page.locator('article[aria-label="Mapfern"]');
+  await open.locator('.taken-list').waitFor({ state: 'attached' });
   assert.deepEqual((await open.locator('.taken-list > a').allTextContents()).slice(0, 3), ['.com', '.ai', '.io']);
-  assert.equal(await open.getByRole('link', { name: 'Buy mapfern.app at Gandi' }).count(), 1);
+  assert.equal(await open.locator('a[aria-label="Buy mapfern.app at Gandi"]').count(), 1);
   const taken = page.locator('article[aria-label="Trailfin"]');
-  assert.equal(await taken.locator('.detail-checks, .offer-row').count(), 0);
+  assert.equal(await taken.locator('.offer-row').count(), 0);
   assert.deepEqual(calls.filter(call => call.path === '/v1/check/details').map(call => call.query.get('id')), ['mapfern']);
 });
 
@@ -1536,16 +1632,18 @@ for (const reducedMotion of ['reduce', 'no-preference']) {
     await page.locator('.best-domain a.action').waitFor();
     await page.waitForFunction(() => {
       const rect = document.querySelector('.best-domain').getBoundingClientRect();
-      return rect.top >= 0 && rect.bottom <= innerHeight;
+      const setup = document.querySelector('.ai-entry').getBoundingClientRect();
+      return setup.top >= 0 && rect.top >= setup.bottom && rect.bottom <= innerHeight;
     });
     assert.equal(await page.locator('.results-head h2').evaluate(node => node === document.activeElement), true);
     assert.match(await page.locator('#result-announcement').textContent(), /mapfern.com.*available/i);
-    assert.match(await page.locator('.offer-row').filter({ hasText: 'mapfern.ai' }).innerText(), /Local registration required/);
-    const restricted = page.locator('.offer-row').filter({ hasText: 'mapfern.net' });
-    assert.equal(await restricted.getByRole('link', { name: /^Buy / }).count(), 0);
-    assert.match(await restricted.innerText(), /Check who can buy this domain/);
-    assert.equal(await page.locator('.quote-caption').count(), 1);
-    assert.match(await page.locator('.quote-caption').innerText(), /Prices checked Nov 24 and Nov 25/);
+    assert.match(await page.locator('.offer-row[data-domain="mapfern.ai"]').textContent(), /Local registration required/);
+    const restricted = page.locator('.offer-row[data-domain="mapfern.net"]');
+    assert.equal(await restricted.locator('a[aria-label^="Buy "]').count(), 0);
+    assert.match(await restricted.textContent(), /Check who can buy this domain/);
+    // Each offer dates its own winning quote beside Buy.
+    assert.equal(await page.locator('.receipt .buyline .quote-caption').innerText(), 'Price checked Nov 25');
+    assert.equal(await page.locator('.offer-row[data-domain="mapfern.dev"] .quote-caption').textContent(), 'Price checked Nov 24');
   });
 }
 
@@ -1558,7 +1656,7 @@ test('a taken exact domain lands with its watch link and a failed retry keeps th
   await field.press('Enter');
   const watch = page.getByRole('link', { name: 'Watch ' + domain });
   await watch.waitFor();
-  assert.equal(await watch.innerText(), 'Watch it');
+  assert.equal(await watch.innerText(), 'Watch ' + domain);
   await page.getByText('Couldn’t check other endings.', { exact: true }).waitFor();
   const inView = node => {
     const rect = node.getBoundingClientRect();
@@ -1566,6 +1664,8 @@ test('a taken exact domain lands with its watch link and a failed retry keeps th
   };
   assert.ok(await watch.evaluate(inView));
   assert.match(await page.locator('#result-announcement').innerText(), /mapfern.org: Taken/);
+  await openSearch(page);
+  assert.ok(await field.evaluate(node => node === document.activeElement));
   await field.press('Enter');
   const error = page.getByRole('status').filter({ hasText: 'Couldn’t finish the search.' });
   await error.waitFor();
@@ -1628,26 +1728,29 @@ for (const width of [390, 1440]) {
     }, { width });
     await search(page, 'name', 'Mapfern');
     const results = page.locator('#result-pages');
-    const toggles = results.getByRole('button', { name: /^Name checks for / });
-    await toggles.first().waitFor();
-    assert.equal(await results.getByRole('link', { name: /^Buy / }).count(), 1);
-    const filing = results.getByRole('link', { name: /filing/i });
+    const summary = results.locator('.signals > summary');
+    await summary.waitFor();
+    assert.equal(await results.locator('a[aria-label^="Buy "]').count(), 1);
+    const filing = results.locator('.signals .filings a[href^="https://tsdr"]');
     if (late) {
-      await results.getByText('Trademark check still running.').waitFor();
-      assert.equal(await results.getByText('Still checking', { exact: true }).count(), 2);
+      await summary.getByText('US trademark · Still checking').waitFor();
+      assert.match(await summary.innerText(), /App Store, Google Play · Still checking/);
     } else {
-      await filing.waitFor();
-      await results.getByText('Search aid, not legal advice.').waitFor();
+      await summary.getByText('US trademark · Exact match').waitFor();
     }
     release();
+    await summary.getByText('US trademark · Exact match').waitFor();
+    // The available card has one checks entry; its filings sit inside it.
+    assert.equal(await results.locator('details.filings').count(), 0);
+    await openChecks(results);
     await filing.waitFor();
-    assert.match(await results.innerText(), /Example Company/);
+    await results.getByText('Search aid, not legal advice.').waitFor();
+    assert.match(await filing.innerText(), /Example Company/);
     assert.match(await filing.getAttribute('href'), /^https:\/\/tsdr\.uspto\.gov\//);
-    const buy = results.getByRole('link', { name: 'Buy mapfern.io at Porkbun' });
-    assert.ok(await buy.evaluate(node => Boolean(document.querySelector('.trademark-warning').compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)));
     assert.deepEqual(await results.locator('.domain-title').allTextContents(), ['mapfern.com', 'mapfern.io']);
     const card = results.locator('.best-domain');
-    assert.match(await card.innerText(), /Hound’s pick.*App Store \(iOS\).*No matching app found.*Google Play \(Android\).*Taken.*Example Company/s);
+    assert.ok(await card.evaluate(node => Boolean(node.querySelector('.drawer').compareDocumentPosition(node.querySelector('.signals')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    assert.match(await summary.innerText(), /App Store · No match.*Google Play · Taken.*US trademark · Exact match/s);
     assert.equal(await card.getByRole('link', { name: /^Buy / }).count(), 0, 'winning quote has no checkout URL');
     assert.equal(await card.locator('.first-price').innerText(), '$2.00 first year');
     assert.equal(await card.locator('.renewal').innerText(), 'then $5.00/yr');
@@ -1664,24 +1767,18 @@ for (const width of [390, 1440]) {
     assert.doesNotMatch(await card.innerText(), /DNS/);
     const otherCard = results.locator('[data-domain="mapfern.io"]');
     assert.equal(await otherCard.locator('.action').getAttribute('href'), other.prices[1].buyUrl);
+    await results.locator('.endings .item > summary', { hasText: '.io' }).click();
     await otherCard.locator('.shop-comparison summary').click();
     for (const quote of other.prices) {
       assert.equal(await otherCard.getByRole('link', { name: quote.shop, exact: true }).getAttribute('href'), quote.buyUrl);
     }
     assert.equal(await otherCard.getByText('Price only').count(), 0);
-    const panel = results.locator('.detail-checks');
-    assert.equal(await panel.isVisible(), false);
-    assert.equal(await toggles.first().getAttribute('aria-expanded'), 'false');
-    await toggles.first().click();
-    assert.ok((await panel.boundingBox()).y >= (await card.boundingBox()).y + (await card.boundingBox()).height - 1);
-    assert.equal(await toggles.first().getAttribute('aria-expanded'), 'true');
-    await toggles.nth(1).click();
-    assert.equal(await toggles.first().getAttribute('aria-expanded'), 'false');
-    assert.equal(await toggles.nth(1).getAttribute('aria-expanded'), 'true');
-    await toggles.nth(1).click();
-    assert.equal(await results.locator('.detail-checks:visible').count(), 0);
-    assert.equal((await results.innerText()).match(/Prices checked/g).length, 1);
-    assert.match(await results.innerText(), /1 ending couldn’t be checked/);
+    // One checks entry per name, in the answer card only.
+    assert.equal(await results.locator('.signals').count(), 1);
+    assert.ok(await card.locator('.signals').evaluate(node => node.open));
+    await card.locator('.signals > summary').click();
+    assert.equal(await results.locator('.handle-list:visible').count(), 0);
+    assert.match(await results.locator('.endings').innerText(), /\.app\s+Couldn't check/);
   });
 }
 
@@ -1727,16 +1824,17 @@ test('one to six domains keep the shared checks below every card', async t => {
   } }), { width: 1440 });
   for (; count <= endings.length; count++) {
     await search(page, 'name', 'Mapfern');
-    const cards = page.locator('.ending-list .offer-row');
-    await cards.nth(count - 1).waitFor();
-    await cards.first().getByRole('button', { name: /^Name checks for / }).click();
-    const { bounds, panelTop } = await cards.evaluateAll(nodes => ({
-      bounds: nodes.map(node => node.getBoundingClientRect().toJSON()),
-      panelTop: document.querySelector('.detail-checks').getBoundingClientRect().top
+    // One answer card with the shared checks, then one row per other ending below it.
+    await page.locator('.receipt').getByRole('heading', { name: 'mapfern.com', exact: true }).waitFor();
+    const rows = page.locator('.endings > .item');
+    assert.equal(await rows.count(), count - 1);
+    await openChecks(page);
+    const { checksBottom, rowTops } = await page.evaluate(() => ({
+      checksBottom: document.querySelector('.receipt .signals').getBoundingClientRect().bottom,
+      rowTops: [...document.querySelectorAll('.endings > .item')].map(node => node.getBoundingClientRect().top)
     }));
-    const columns = count === 4 ? 2 : Math.min(count, 3);
-    assert.equal(bounds.filter(rect => rect.top === bounds[0].top).length, columns);
-    assert.ok(panelTop >= Math.max(...bounds.map(rect => rect.bottom)) - 1);
+    assert.ok(rowTops.every(top => top >= checksBottom - 1));
+    assert.ok(rowTops.every((top, i) => i === 0 || top > rowTops[i - 1]));
   }
 });
 
@@ -1761,12 +1859,199 @@ for (const width of [320, 390, 1440]) {
     assert.equal(await card.locator('.first-price').innerText(), '$5.60 first year');
     assert.equal(await card.locator('.renewal').innerText(), 'then $12.50/yr');
     assert.equal(await card.locator('.action').innerText(), 'Buy at Dynadot');
-    assert.doesNotMatch(await card.innerText(), /Cloudflare|DNS|Nov|3 years/);
-    assert.equal(await page.locator('.quote-caption').innerText(), 'Prices checked Nov 30.');
-    await card.getByText('Compare shops', { exact: true }).click();
+    assert.doesNotMatch(await card.innerText(), /Cloudflare|DNS|3 years/);
+    assert.equal(await card.locator('.buyline .quote-caption').innerText(), 'Price checked Nov 30');
+    await card.getByText('Compare 2 shops', { exact: true }).click();
     assert.match(await card.locator('tbody tr').nth(1).innerText(), /Cloudflare DNS required/);
-    await card.getByText('Compare shops', { exact: true }).click();
+    await card.getByText('Compare 2 shops', { exact: true }).click();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await screenshot(page, 'simple-price-' + width, card);
   });
 }
+
+// Approved simplified result screens (v2 mocks, 2026-11-30).
+function simpleDetails(name, overrides = {}) {
+  return {
+    complete: true, name, appStore: { status: 'no_match_found', matches: [] },
+    googlePlay: { status: 'not-found', link: 'https://play.google.com/store/search?q=' + name },
+    trademarks: { us: { status: 'no_exact_match_found', marks: [], searchUrl: 'https://tmsearch.uspto.gov/' } },
+    handles: [
+      { platform: 'LinkedIn', state: 'unknown', why: 'link only',
+        link: 'https://www.linkedin.com/search/results/companies/?keywords=' + name },
+      ...['Instagram', 'X', 'TikTok', 'YouTube', 'GitHub'].map(platform => ({ platform, state: 'not-found',
+        link: { Instagram: 'https://www.instagram.com/', X: 'https://x.com/', TikTok: 'https://www.tiktok.com/@',
+          YouTube: 'https://www.youtube.com/@', GitHub: 'https://github.com/' }[platform] + name }))
+    ],
+    ...overrides
+  };
+}
+
+function simpleHandler(bare, details) {
+  return call => {
+    if (call.path === '/v1/check/details') return { json: details };
+    assert.equal(call.path, '/v1/check');
+    const name = call.query.get('name');
+    if (name.includes('.')) {
+      const row = bare.domains.find(item => item.domain === name);
+      return { json: { query: { name: bare.query.name, ascii: bare.query.ascii, exactDomain: name }, domains: [row] } };
+    }
+    return { json: bare };
+  };
+}
+
+for (const width of [390, 1440]) {
+  test('available state: one answer card, ordered checks, other endings one row each and the AI entry at ' + width + 'px', async t => {
+    const com = domainRow('mapfern.com');
+    const ai = domainRow('mapfern.ai');
+    ai.prices = [price(ai.domain, { minimumYears: 2, firstYearUsd: 79.98, firstPaymentUsd: 159.96, renewalUsd: 79.98,
+      renewalPaymentUsd: 159.96, threeYearUsd: 319.92, renewalJump: false })];
+    const io = domainRow('mapfern.io');
+    const bare = { query: { name: 'mapfern', ascii: 'mapfern', exactDomain: null }, checkedAt, complete: true,
+      domains: [com, ai, io, domainRow('mapfern.dev', 'taken'), domainRow('mapfern.app', 'unknown')],
+      choice: choiceFor(com), share: { url: receipt('mapfern', com.domain) }, details: detailToken('mapfern') };
+    const { page } = await openPage(t, simpleHandler(bare, simpleDetails('mapfern')), { width });
+    await search(page, 'name', 'mapfern.com');
+    const results = page.locator('#search-results');
+    const card = results.locator('.receipt');
+    await card.getByRole('heading', { name: 'mapfern.com', exact: true }).waitFor();
+    assert.equal(await card.locator('.verdict').innerText(), 'Available');
+    assert.equal(await card.locator('.first-price').innerText(), '$14.00 first year');
+    assert.equal(await card.locator('.renewal').innerText(), 'then $9.00/yr');
+    assert.equal(await card.getByRole('link', { name: /^Buy / }).innerText(), 'Buy at Gandi');
+    assert.equal(await card.locator('.buyline .quote-caption').innerText(), 'Price checked Nov 25');
+    assert.equal(await card.locator('.shop-comparison summary').innerText(), 'Compare 3 shops');
+    const summary = card.locator('.signals summary');
+    await summary.getByText(/No profile found/).waitFor();
+    const text = (await summary.innerText()).replace(/\s+/g, ' ');
+    const order = ['App Store', 'Google Play', 'LinkedIn', 'Instagram', 'US trademark', 'EU trademark'].map(word => text.indexOf(word));
+    assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), text);
+    assert.match(text, /LinkedIn · Check on LinkedIn/);
+    assert.match(text, /EU trademark · Couldn't check/);
+    assert.doesNotMatch(await results.innerText(), /still need|Name score|Unchecked/i);
+    await summary.click();
+    assert.equal(await card.getByRole('link', { name: /LinkedIn · Check on LinkedIn/ }).getAttribute('href'),
+      'https://www.linkedin.com/search/results/companies/?keywords=mapfern');
+    const endings = results.locator('.endings');
+    assert.match(await endings.locator('h3').innerText(), /Other endings\s*Due upfront/);
+    const rows = endings.locator(':scope > .item');
+    assert.equal(await rows.count(), 4);
+    assert.deepEqual((await rows.locator('.rowhead').allInnerTexts()).map(row => row.replace(/\s+/g, ' ').trim()), [
+      '.ai Available $159.96 for 2 yrs', '.io Available $14.00', '.dev Taken Watch', ".app Couldn't check"]);
+    await rows.first().locator(':scope > summary').click();
+    await rows.first().getByRole('link', { name: 'Buy mapfern.ai at Spaceship' }).waitFor();
+    assert.match(await rows.first().innerText(), /\$159\.96 upfront for 2 years/);
+    const chat = results.getByRole('navigation', { name: 'AI chat setup' });
+    assert.ok(await page.locator('.hero').getByRole('navigation', { name: 'AI chat setup' }).isVisible());
+    const entry = page.locator('.hero nav[aria-label="AI chat setup"]');
+    assert.deepEqual(await entry.locator('a, button').allInnerTexts(), ['Claude', 'ChatGPT', 'Codex', 'More']);
+    assert.equal(await entry.getByRole('link', { name: 'Claude' }).getAttribute('href'), '/docs/claude/');
+    assert.equal(await entry.getByRole('link', { name: 'Codex' }).getAttribute('href'), '/docs/codex/');
+    const again = page.locator('.hero').getByRole('link', { name: 'Search again', exact: true });
+    assert.equal(await page.locator('#main-search').isVisible(), false);
+    const form = await again.boundingBox();
+    const box = await entry.boundingBox();
+    if (width === 1440) assert.ok(box.x >= form.x + form.width - 1 && box.y < form.y + form.height, 'beside search');
+    else assert.ok(box.y >= form.y + form.height - 1, 'below search');
+    assert.equal(await page.locator('.hero h1').isVisible(), false);
+    assert.equal(await chat.count(), 0);
+    await entry.getByRole('button', { name: 'More' }).click();
+    const more = page.getByRole('dialog', { name: 'More AI setups' });
+    await more.waitFor();
+    for (const label of ['Claude Code', 'Codex app', 'Other MCP clients']) await more.getByText(label, { exact: true }).first().waitFor();
+    await more.getByRole('button', { name: 'Close' }).click();
+    await entry.getByRole('button', { name: 'ChatGPT' }).click();
+    await page.getByRole('dialog', { name: 'ChatGPT setup' }).getByText('Add custom MCP server').waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await results.locator('.result-sharing').getByRole('link', { name: 'Share results' }).getAttribute('href'),
+      receipt('mapfern', com.domain));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await screenshot(page, 'state-available-' + width);
+    await again.click();
+    assert.ok(await page.locator('#name').evaluate(node => node === document.activeElement));
+    assert.ok(await page.locator('#main-search').isVisible());
+  });
+}
+
+test('taken state: verdict, live alternatives, checks, one trademark line with every filing, plain Watch and Share', async t => {
+  const bare = bareReply('mapfern', { ai: 'available', dev: 'available', so: 'available', me: 'available' });
+  bare.share = { url: receipt('mapfern', 'mapfern.dev') };
+  bare.details = detailToken('mapfern');
+  const marks = ['12345678', '23456789', '34567890'].map((serial, i) => ({ mark: 'MAPFERN', owner: 'Owner ' + (i + 1),
+    serial, url: 'https://tsdr.uspto.gov/#caseNumber=' + serial }));
+  const details = simpleDetails('mapfern', {
+    appStore: { status: 'taken', matches: [{ url: 'https://apps.apple.com/us/app/id123' }] },
+    trademarks: { us: { status: 'exact_match_found', marks } }
+  });
+  const { page } = await openPage(t, simpleHandler(bare, details));
+  await search(page, 'name', 'mapfern.com');
+  const results = page.locator('#search-results');
+  const card = results.locator('.receipt');
+  await card.getByRole('heading', { name: 'mapfern.com', exact: true }).waitFor();
+  assert.equal(await card.locator('.verdict').innerText(), 'Taken');
+  const alternatives = card.locator('.alternatives');
+  assert.match(await alternatives.locator('h3').innerText(), /Alternatives\s*Due upfront/);
+  const rows = alternatives.locator(':scope > .item');
+  assert.deepEqual(await rows.locator(':scope > summary b').allInnerTexts(), ['mapfern.dev', 'mapfern.ai', 'mapfern.so', 'mapfern.me']);
+  assert.equal(await rows.locator(':scope > summary .rowvalue').first().innerText(), '$14.00');
+  await rows.first().locator(':scope > summary').click();
+  await rows.first().getByRole('link', { name: 'Buy mapfern.dev at Gandi' }).waitFor();
+  const filings = card.locator('details.filings');
+  await filings.waitFor();
+  assert.equal(await filings.locator('summary').innerText(), '3 exact US trademark matches. Review before choosing.');
+  await filings.locator('summary').click();
+  assert.deepEqual(await filings.getByRole('link').evaluateAll(nodes => nodes.map(node => node.href)),
+    marks.map(mark => mark.url));
+  assert.match(await filings.innerText(), /Owner 1 · 12345678/);
+  const placed = await card.evaluate(node => [...node.querySelectorAll('.alternatives, .signals, .filings')].map(el => el.className));
+  assert.deepEqual(placed.map(name => name.split(' ').find(word => ['alternatives', 'signals', 'filings'].includes(word))),
+    ['alternatives', 'signals', 'filings']);
+  assert.match((await card.locator('.signals summary').innerText()).replace(/\s+/g, ' '), /App Store · Taken.*LinkedIn · Check on LinkedIn/);
+  await screenshot(page, 'state-taken-390');
+  const minor = results.locator('.result-sharing');
+  const watch = minor.getByRole('link', { name: 'Watch mapfern.com' });
+  assert.equal(await watch.innerText(), 'Watch mapfern.com');
+  assert.equal(await minor.getByRole('link', { name: 'Share results' }).getAttribute('href'), bare.share.url);
+  assert.equal(await minor.locator('.action, button').count(), 0);
+  assert.equal(await results.getByText(/Similar names|Name score/).count(), 0);
+  await watch.click();
+  assert.equal(await page.locator('#watch-domain').inputValue(), 'mapfern.com');
+  const otherWatch = page.getByRole('link', { name: 'Watch mapfern.io', exact: true });
+  assert.ok(await otherWatch.isVisible());
+  assert.equal(await otherWatch.getAttribute('href'), '/watch/?domain=mapfern.io');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
+test('ideas state: every qualified name in response order, one row with its domain, reasons and receipt on tap, shortlist sharing', async t => {
+  const reply = ideas([['Trailfin', 'trailfin.com', 'available', 40], ['Mapfern', 'mapfern.com', 'available', 90],
+    ['Takenname', 'takenname.dev', 'taken', 99], ['Mossfold', 'mossfold.app', 'available', 70]]);
+  const { page } = await openShortlistPage(t, () => ({ json: reply }));
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText(text) { window.copiedList = text; return Promise.resolve(); } }
+  }));
+  await search(page, 'idea', ideaText);
+  const results = page.locator('#search-results');
+  const rows = results.locator('.idea-list > li');
+  await rows.nth(2).waitFor();
+  assert.equal(await rows.count(), 3);
+  assert.deepEqual((await rows.locator('.item > summary').allInnerTexts()).map(row => row.replace(/\s+/g, ' ').trim()),
+    ['Trailfin trailfin.com', 'Mapfern mapfern.com', 'Mossfold mossfold.app']);
+  assert.doesNotMatch(await results.innerText(), /score|\/100/i);
+  const first = rows.first();
+  assert.equal(await first.getByRole('link', { name: /^Buy / }).isVisible(), false);
+  await first.locator('.item > summary').click();
+  await first.getByText('The GitHub handle is taken.').waitFor();
+  await first.getByRole('link', { name: 'Buy trailfin.com at Gandi' }).waitFor();
+  assert.equal(await first.getByRole('link', { name: 'View domain offers' }).getAttribute('href'), receipt('Trailfin', 'trailfin.com'));
+  await screenshot(page, 'state-ideas-390');
+  await results.locator('.result-sharing').getByRole('button', { name: 'Share results' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Share the shortlist' });
+  assert.deepEqual(await dialog.getByRole('link').evaluateAll(nodes => nodes.map(node => [node.textContent, node.href])), [
+    ['Trailfin', receipt('Trailfin', 'trailfin.com')], ['Mapfern', receipt('Mapfern', 'mapfern.com')],
+    ['Mossfold', receipt('Mossfold', 'mossfold.app')]]);
+  await dialog.getByRole('button', { name: 'Copy shortlist' }).click();
+  await dialog.getByText('Copied.').waitFor();
+  assert.equal(await page.evaluate(() => window.copiedList), [
+    'Trailfin ' + receipt('Trailfin', 'trailfin.com'), 'Mapfern ' + receipt('Mapfern', 'mapfern.com'),
+    'Mossfold ' + receipt('Mossfold', 'mossfold.app')].join('\n'));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
