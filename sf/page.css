@@ -114,8 +114,7 @@ h1 span { display: block; }
 footer .frame { flex-wrap: wrap; }
 footer p { font-weight: 650; }
 @media (min-width: 700px) {
-  .ranking-spread { grid-template-columns: 1fr 1.45fr; gap: clamp(2rem, 7vw, 6rem); }
-  .ranking-spread > section { grid-column: 2; }
+  .ranking-spread { grid-template-columns: 1fr; gap: clamp(2rem, 7vw, 6rem); }
   .choice { grid-template-columns: 1fr 1.4fr; }
   .examples { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .examples li { display: block; margin: .35rem 0; }
