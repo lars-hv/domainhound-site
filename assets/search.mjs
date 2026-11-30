@@ -785,6 +785,12 @@ function renderName(page, response, name, requested, signal) {
   }
 }
 
+function ideasEmptyStatus(result) {
+  return result.namingUnavailable
+    ? 'Name ideas are temporarily unavailable. Try again later.'
+    : 'No available names confirmed at $60 or less for 3 years. Try another description.';
+}
+
 function renderIdeas(page, sharing, input, response, signal) {
   const list = el('ul', 'hunt-list idea-list');
   const status = statusLine();
@@ -816,7 +822,7 @@ function renderIdeas(page, sharing, input, response, signal) {
       refine.append(el('summary', '', 'Refine these ideas'), steering(items, input.idea));
       followUp.append(refine);
     }
-    if (!items.length && !error) status.textContent = 'No available names confirmed at $60 or less for 3 years. Try another description.';
+    if (!items.length && !error) status.textContent = ideasEmptyStatus(result);
   }
 
   render(response, !pending);
@@ -959,7 +965,7 @@ async function search(mode, input, status, submit) {
       if (controller.signal.aborted) return;
     }
     if (!response.suggestions?.length && !response.query?.exactDomain && !response.items.some(item => item.status !== 'unknown')) {
-      if (mode === 'idea') status.textContent = 'No available names confirmed at $60 or less for 3 years. Try another description.';
+      if (mode === 'idea') status.textContent = ideasEmptyStatus(response);
       else if (mode === 'personal' && response.complete !== false && !response.items.length) {
         status.textContent = 'No domains found for this spelling. Try another spelling.';
       } else status.textContent = 'Couldn’t confirm any domains. Try again.';
