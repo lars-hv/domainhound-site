@@ -13,10 +13,12 @@ if (!copyPath || !artifactDirectory) {
 
 const copy = fs.readFileSync(copyPath, 'utf8');
 const lines = copy.trim().split(/\r?\n/);
-const exampleText = Object.entries(examples).flatMap(([ending, rows]) => [ending,
-  ...rows.flatMap(({ id }) => {
+const exampleText = withTeamSizes => Object.entries(examples).flatMap(([ending, rows]) => [ending,
+  ...rows.flatMap(({ id, team_size }) => {
     const { company, domain } = companies.find(row => row.id === id);
-    return [company, domain];
+    const lines = [company, domain];
+    if (withTeamSizes && team_size != null) lines.push(`${team_size.toLocaleString('en-US')} people`);
+    return lines;
   })]);
 // WebKit reads the masthead's two positioned word strips as one string.
 const visible = ['DomainHound'];
@@ -25,7 +27,9 @@ for (const line of lines) {
   if (line.startsWith('(bar list, same data: ')) {
     visible.push(...line.slice('(bar list, same data: '.length, -1).split(', '));
   } else if (line.startsWith('(keep the five lists exactly as v9: ')) {
-    visible.push(...exampleText);
+    visible.push(...exampleText(false));
+  } else if (line === '(five lists with YC team sizes)') {
+    visible.push(...exampleText(true));
   } else if (line.startsWith('(annual chart: ')) {
     visible.push(...line.slice('(annual chart: '.length, -1).split(', '));
   } else if (line.startsWith('(Caricature of Trump beside this text,')) {

@@ -21,7 +21,6 @@ if (companies.length !== data.websites || directoryDate !== data.source.updated.
         row.com === startup.company.toLowerCase().replace(/[^a-z0-9]/g, '') + '.com' &&
         ['registered', 'unregistered'].includes(row.registration);
     })) throw new Error('Incomplete or inconsistent directory and registry snapshots');
-const registered = checks.filter(row => row.registration === 'registered').length;
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const { batches, endings } = data;
@@ -62,22 +61,16 @@ const topThree = topTen.slice(0, 3).map(([ending, value], i) => ({
 }));
 
 const groups = Object.entries(examples).map(([ending, rows]) => {
-  const items = rows.map(({ id }) => {
+  const items = rows.map(({ id, team_size }) => {
     const row = byId.get(id);
     if (row?.ending !== ending) throw new Error('Example outside ending group: ' + id);
-    return `<li><b>${escape(row.company)}</b><span>${escape(row.domain)}</span></li>`;
+    const team = team_size == null ? '' : `<span class="team-size">${count(team_size)} people</span>`;
+    return `<li><b>${escape(row.company)}</b><span class="example-details"><span>${escape(row.domain)}</span>${team}</span></li>`;
   });
   return `<section><h3>${ending}</h3><ul>${items.join('')}</ul></section>`;
 }).join('\n');
 
 const siCount = endings['.si']?.count ?? 0;
-const checkDate = new Intl.DateTimeFormat('en-US', {
-  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles'
-});
-const dates = [...new Set(checks.map(row => checkDate.format(new Date(row.checked_utc))))];
-// The Nov 29 audit reconfirmed every result in the original Nov 27 snapshot.
-const confirmedDates = directoryDate === '2026-11-27' && dates.length === 1 && dates[0] === 'Nov 27, 2026'
-  ? ['Nov 29, 2026'] : dates;
 const lead = 'Your .com is taken.';
 const subhead = `Here’s what ${count(data.websites)} SF startups did.`;
 const headline = `${lead} ${subhead}`;
@@ -91,10 +84,7 @@ const values = {
   ranking: topTen.map(([ending, { count }]) => `<li><b class="ending">${escape(ending)}</b>
       <span class="track" aria-hidden="true"><i style="width:${100 * count / topTen[0][1].count}%"></i></span>
       <span class="share">${percentage(count, data.websites)}</span></li>`).join('\n'),
-  registered, nonCom: nonCom.length, takenPct: percentage(registered, nonCom.length),
   siUsage: `${count(siCount)} of ${count(data.websites)} ${siCount === 1 ? 'is' : 'are'}`,
-  checked: confirmedDates.join(' / '),
-  checkedShort: confirmedDates.map(date => date.split(',')[0]).join(' / '),
   directoryDay: stamp.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }),
   bars: [...years].map(annualBar).join('\n'),
   source: escape(data.source.snapshot.replace('raw.githubusercontent.com/yc-oss/api/', 'github.com/yc-oss/api/blob/')),

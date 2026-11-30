@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const { webkit } = require('playwright-core');
 const data = require('../data/sf/endings.json');
 const { companies } = require('../data/sf/companies.json');
+const examples = require('../data/sf/examples.json');
 
 test('SF counts reconcile across cohorts, endings, and brand shapes', () => {
   assert.equal(data.websites + data.excluded_websites, data.eligible_companies);
@@ -47,18 +48,25 @@ test('SF rankings and four annual bars render the pooled snapshot', async () => 
       ['Your .com is taken.', 'Here’s what 1,581 SF startups did.']);
     assert.doesNotMatch(await page.content(), /raised|funding|Form D/i);
     assert.equal(await page.locator('[download]').count(), 0);
-    assert.deepEqual(await page.locator('h2').allTextContents(), ['The top 3', 'Why not the .com?',
-      'The top 10 endings', 'Real YC startups, other endings', '.ai took off among YC startups', 'Trump wants AI called SI.',
+    assert.deepEqual(await page.locator('h2').allTextContents(), ['The top 3', 'The top 10 endings',
+      'Real YC startups, other endings', '.ai took off among YC startups', 'Trump wants AI called SI.',
       'How to choose', 'Check your name']);
+    assert.equal(await page.locator('.reason').count(), 0);
+    const byId = new Map(companies.map(row => [row.id, row]));
+    const expectedExamples = Object.values(examples).flat().map(({ id, team_size }) => {
+      const { company, domain } = byId.get(id);
+      return team_size == null ? [company, domain] : [company, domain, `${team_size.toLocaleString('en-US')} people`];
+    });
+    assert.deepEqual(await page.locator('.examples li').evaluateAll(items => items.map(item =>
+      [...item.querySelectorAll('b, .example-details > span')].map(line => line.textContent))), expectedExamples);
     assert.equal(await page.locator('.si-story p').last().textContent(),
       'SF YC startups haven’t caught on: 1 of 1,581 is on .si, Slovenia’s ending (Runtime, runtime.si).');
     const directory = 'Source: YC directory, Nov 27, 2026';
     const suffixes = `${directory} · Public Suffix List`;
     for (const [selector, copy] of [
       ['.ticket .source', suffixes],
-      ['.reason .source', 'Source: Verisign registry, checked Nov 29, 2026'],
       ['#ranking + .source', suffixes],
-      ['.examples-band .source', suffixes],
+      ['.examples-band .source', `${suffixes} · team size from YC profiles`],
       ['.chart-band .source', directory],
       ['.si-band .source', `${directory} · White House fact sheet · The Hill`],
     ]) {
@@ -66,7 +74,7 @@ test('SF rankings and four annual bars render the pooled snapshot', async () => 
       assert.equal(await source.count(), 1, selector);
       assert.equal(await source.textContent(), copy, selector);
     }
-    assert.equal(await page.locator('.source').count(), 6);
+    assert.equal(await page.locator('.source').count(), 5);
     assert.equal(await page.locator('footer p').textContent(),
       'Not affiliated with Y Combinator. Data from YC’s public directory. · Privacy');
     const chart = page.locator('.chart-band');
@@ -109,14 +117,9 @@ test('each non-.com startup has one matching registration check and contributes 
       assert.ok(row.probes.some(probe => probe.result === 'redirect' && probe.target === startup.domain));
     }
   }
-  const registered = observations.filter(row => row.registration === 'registered').length;
-  const html = require('node:fs').readFileSync(path.join(__dirname, '../sf/index.html'), 'utf8');
-  assert.ok(html.includes('>' + Math.round(100 * registered / expected.length) + '%</strong>'));
-  assert.ok(html.includes(`For ${registered} of the ${expected.length} YC startups on other endings`));
 });
 
 test('examples identify three listed companies for each requested ending', () => {
-  const examples = require('../data/sf/examples.json');
   const byId = new Map(companies.map(row => [row.id, row]));
   assert.deepEqual(Object.keys(examples), ['.ai', '.io', '.dev', '.co', '.so']);
   for (const [ending, rows] of Object.entries(examples)) {
