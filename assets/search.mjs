@@ -2,7 +2,7 @@ import { guessMode, normalize, validDomainForm } from './search-mode.mjs';
 import { recordUsage } from './usage.mjs';
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const priceDay = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
+const priceDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const rateLimit = 'Too many searches. Try again in a few minutes.';
 const moreNames = 'Sniffing out more names…';
 const region = document.getElementById('search-results');
@@ -57,7 +57,6 @@ function showPath(selected) {
 const topEndings = ['.com', '.ai', '.io'];
 const endingOf = domain => domain.slice(domain.indexOf('.'));
 
-const visibleShops = 3;
 const trackedShops = new Set(['Spaceship', 'Porkbun', 'Namecheap', 'Dynadot', 'Gandi', 'Cloudflare']);
 
 function trackBuy(anchor, shop, domain) {
@@ -71,7 +70,7 @@ function trackBuy(anchor, shop, domain) {
   });
 }
 
-function shopTable(item, canBuy) {
+function shopComparison(item, canBuy, budget) {
   const table = el('table', 'shop-table');
   table.setAttribute('aria-label', 'Shop prices for ' + item.domain);
   const header = table.createTHead().insertRow();
@@ -80,12 +79,8 @@ function shopTable(item, canBuy) {
     cell.scope = 'col';
     header.append(cell);
   }
-  let body = table.createTBody();
-  for (const [index, quote] of item.quotes.entries()) {
-    if (index === visibleShops) {
-      body = table.createTBody();
-      body.hidden = true;
-    }
+  const body = table.createTBody();
+  for (const quote of item.quotes) {
     const row = body.insertRow();
     const shop = el('th');
     shop.scope = 'row';
@@ -96,27 +91,31 @@ function shopTable(item, canBuy) {
       trackBuy(name, quote.shop, item.domain);
     }
     shop.append(name);
-    if (quote.threeYearUsd === item.quotes[0].threeYearUsd) shop.append(el('small', 'lowest', 'Lowest 3-year total'));
+    if (quote.threeYearUsd === item.quotes[0].threeYearUsd) shop.append(el('small', 'lowest', 'Lowest over 3 years'));
     if (!quote.buyUrl) shop.append(el('small', '', 'Price only'));
+    if (quote.needsCloudflareDns) shop.append(el('small', '', 'Cloudflare DNS required'));
+    if (quote.minimumYears > 1) shop.append(el('small', '',
+      usd.format(quote.firstPaymentUsd) + ' upfront for ' + quote.minimumYears + ' years.'));
+    if (quote.renewalUsd > 0 && quote.renewalPaymentUsd > quote.renewalUsd) shop.append(el('small', '',
+      'Renewal payment ' + usd.format(quote.renewalPaymentUsd) + ' for ' +
+      Math.round(quote.renewalPaymentUsd / quote.renewalUsd) + ' years.'));
+    if (Number.isFinite(Date.parse(quote.checkedAt))) shop.append(el('small', '',
+      'Checked ' + priceDay.format(new Date(quote.checkedAt)) + '.'));
     row.append(shop);
     for (const amount of [quote.firstYearUsd, quote.renewalUsd, quote.threeYearUsd]) {
       row.insertCell().textContent = usd.format(amount);
     }
   }
-  if (!body.hidden) return table;
-  const extra = body.rows.length;
-  const label = '+' + extra + (extra === 1 ? ' more shop' : ' more shops');
-  const more = el('button', 'more-shops', label);
-  more.type = 'button';
-  more.setAttribute('aria-expanded', 'false');
-  more.addEventListener('click', () => {
-    if (body.hidden) recordUsage('more_shops');
-    body.hidden = !body.hidden;
-    more.setAttribute('aria-expanded', String(!body.hidden));
-    more.textContent = body.hidden ? label : 'Show fewer shops';
+  const comparison = el('details', 'shop-comparison');
+  const toggle = el('summary', '', 'Compare shops');
+  toggle.setAttribute('aria-label', 'Compare shops for ' + item.domain);
+  toggle.addEventListener('click', () => {
+    if (!comparison.open) recordUsage('more_shops');
   });
-  const comparison = document.createDocumentFragment();
-  comparison.append(table, more);
+  comparison.append(toggle, table);
+  if (budget != null) comparison.append(el('p', 'offer-condition',
+    'Preferred ending at ' + usd.format(budget) + ' or less over 3 years.'));
+  comparison.append(el('small', '', 'USD before tax.'));
   return comparison;
 }
 
@@ -128,60 +127,30 @@ function domainCard(item, best, requested) {
   card.append(head);
   const labels = [requested && 'You asked for this', best && 'Hound’s pick'].filter(Boolean);
   if (labels.length) card.append(el('b', 'pick-label', labels.join(' · ')));
-  if (best?.pickBudget != null) card.append(el('p', 'offer-condition',
-    'Preferred ending at ' + usd.format(best.pickBudget) + ' or less over 3 years.'));
-  const offer = best?.pickPrice ?? item.quotes[0];
+  // Quotes are ordered by three year cost, then by first year cost for ties.
+  const offer = item.quotes[0];
   if (offer) {
-    const cheapest = amount => item.quotes.reduce((lowest, quote) => quote[amount] < lowest[amount] ? quote : lowest);
-    const priceLine = (className, quote, amount, label) => {
-      const line = el('p', className);
-      line.append(el('strong', '', usd.format(quote[amount])), ' ' + label + ' at ' + quote.shop);
-      if (Number.isFinite(Date.parse(quote.checkedAt))) {
-        const date = el('time', 'price-date', priceDay.format(new Date(quote.checkedAt)));
-        date.dateTime = new Date(quote.checkedAt).toISOString().slice(0, 10);
-        line.append(' · ', date);
-      }
-      if (!quote.buyUrl) line.append(' · Price only');
-      if (quote.needsCloudflareDns) line.append(' · Cloudflare DNS required');
-      return line;
-    };
-    const first = cheapest('firstYearUsd');
-    const renewal = cheapest('renewalUsd');
-    card.append(
-      priceLine('first-price', first, 'firstYearUsd', 'lowest first year'),
-      priceLine('renewal', renewal, 'renewalUsd', 'lowest renewal per year'),
-      priceLine('three-year', cheapest('threeYearUsd'), 'threeYearUsd', 'lowest over 3 years'),
-    );
-    if (first.minimumYears > 1 || renewal.renewalPaymentUsd > renewal.renewalUsd) {
-      const terms = [
-        first.minimumYears > 1 && usd.format(first.firstPaymentUsd) + ' upfront at ' + first.shop + ' for ' + first.minimumYears + ' years.',
-        renewal.renewalPaymentUsd > renewal.renewalUsd && 'Renewal payment ' + usd.format(renewal.renewalPaymentUsd)
-          + ' at ' + renewal.shop + ' for ' + Math.round(renewal.renewalPaymentUsd / renewal.renewalUsd) + ' years.',
-      ].filter(Boolean);
-      card.append(el('p', 'offer-condition', terms.join(' ')));
-    }
-  } else {
+    const first = el('p', 'first-price');
+    first.append(el('strong', '', usd.format(offer.firstYearUsd)), ' first year');
+    card.append(first, el('p', 'renewal', 'then ' + usd.format(offer.renewalUsd) + '/yr'));
+  } else if (!item.premium) {
     card.append(el('p', 'offer-condition', 'No standard price listed.'));
   }
   if (item.premium) card.append(el('p', 'offer-condition', item.premium));
   const condition = item.eligibility?.note || item.eligibility?.need;
   const requirement = typeof condition === 'string' && condition.trim();
   if (item.eligibility) card.append(el('p', 'offer-condition', requirement || 'Check who can buy this domain.'));
-  const shop = (!item.eligibility || requirement) && item.offer;
-  const checks = el('div', 'primary-checks');
-  card.append(checks);
-  if (shop) {
-    const total = shop.threeYearUsd !== offer.threeYearUsd ? ' · ' + usd.format(shop.threeYearUsd) + ' for 3 years' : '';
-    const buy = link('Buy at ' + shop.shop + total, shop.buyUrl, 'action');
-    buy.setAttribute('aria-label', 'Buy ' + item.domain + ' at ' + shop.shop);
-    trackBuy(buy, shop.shop, item.domain);
+  const canBuy = !item.eligibility || Boolean(requirement);
+  card.append(el('div', 'primary-checks'));
+  if (canBuy && offer?.buyUrl && offer.threeYearUsd <= item.cap) {
+    const buy = link('Buy at ' + offer.shop, offer.buyUrl, 'action');
+    buy.setAttribute('aria-label', 'Buy ' + item.domain + ' at ' + offer.shop);
+    trackBuy(buy, offer.shop, item.domain);
     card.append(buy);
-    if (shop.shop === 'Cloudflare') card.append(el('p', 'offer-condition buy-note', 'Cloudflare requires its own DNS.'));
-    if (shop.renewalUsd > 3 * shop.firstYearUsd) {
-      card.append(el('p', 'renewal-warning buy-note', 'Renewal at ' + shop.shop + ' costs more than 3 times the first year.'));
-    }
+  } else if (offer) {
+    card.append(el('p', 'offer-condition', offer.shop));
   }
-  if (item.quotes.length) card.append(shopTable(item, Boolean(shop)));
+  if (offer) card.append(shopComparison(item, canBuy, best?.pickBudget));
   const toggle = el('button', 'checks-toggle', 'Name checks');
   toggle.type = 'button';
   toggle.setAttribute('aria-label', 'Name checks for ' + item.domain);
@@ -207,11 +176,11 @@ function updateFootnote() {
   if (dates.size) {
     const missing = dates.delete('unknown');
     const dated = [...dates].sort().map(date => priceDay.format(new Date(date)));
-    if (dated.length) parts.push('Price list dated ' + dated.join(' and ') + '.');
+    if (dated.length) parts.push('Prices checked ' + dated.join(' and ') + '.');
     if (missing) parts.push(dated.length ? 'Some prices are undated.' : 'Price date unknown.');
-    parts.push('USD before tax.');
   }
-  if (unknown) parts.push(unknown + (unknown === 1 ? ' ending' : ' endings') + ' couldn’t be checked.');
+  const coverage = pages.querySelector('.ending-coverage');
+  coverage.textContent = unknown ? unknown + (unknown === 1 ? ' ending' : ' endings') + ' couldn’t be checked.' : '';
   note.textContent = parts.join(' ');
 }
 
@@ -220,7 +189,8 @@ function nameCard(name, items, best, { suggestion, priceDate, requested, showNam
   card.setAttribute('aria-label', name);
   if (showName) card.append(el('h3', '', name));
   const available = items.filter(item => item.status === 'available');
-  const dates = available.flatMap(item => item.quotes.map(quote => dateOf(quote.checkedAt || quote.snapshotDate || priceDate)));
+  const dates = available.filter(item => item.quotes.length).map(item =>
+    dateOf(priceDate || item.quotes[0].checkedAt || item.quotes[0].snapshotDate));
   card.dataset.priceDates = [...new Set(dates)].join(' ');
   card.dataset.unknown = items.filter(item => item.status === 'unknown').length;
   const first = requested?.status === 'available' ? requested : requested ? null
@@ -618,6 +588,9 @@ function restoreControl(container, focused) {
 
 function refreshCard(old, fresh) {
   if (old.querySelector('.suggestion-foot details[open]')) fresh.querySelector('.suggestion-foot details')?.setAttribute('open', '');
+  for (const row of old.querySelectorAll('.offer-row:has(.shop-comparison[open])')) {
+    fresh.querySelector(`.offer-row[data-domain="${CSS.escape(row.dataset.domain)}"] .shop-comparison`)?.setAttribute('open', '');
+  }
   Object.assign(old.dataset, fresh.dataset);
   old.replaceChildren(...fresh.childNodes);
 }
@@ -863,7 +836,9 @@ function renderPage(mode, input, response, signal) {
       if (endings.some(item => item.status === 'available')) attachChecks(card, { name, endings }, checks);
     }
   }
-  sharing.prepend(el('small', 'quote-caption'));
+  const notes = el('small', 'result-notes');
+  notes.append(el('span', 'quote-caption'), el('span', 'ending-coverage'));
+  sharing.prepend(notes);
   page.append(sharing);
   pages.replaceChildren(page);
   selectedDomain = null;

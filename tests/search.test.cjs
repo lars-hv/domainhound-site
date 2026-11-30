@@ -325,7 +325,7 @@ for (const width of [390, 1440]) {
     const best = results.locator('.best-domain');
     await best.getByRole('link', { name: /Buy .* at Gandi/ }).waitFor();
     assert.equal((await best.locator('.domain-title').innerText()).replace(/\s+/g, ' '), 'mapfern.com');
-    assert.match(await best.innerText(), /\$2\.00 lowest first year at Porkbun.*\$9\.00 lowest renewal per year at Gandi/s);
+    assert.match(await best.innerText(), /\$14\.00 first year.*then \$9\.00\/yr/s);
     await results.locator('.taken-list b').waitFor();
     await results.evaluate(el => el.scrollIntoView({ block: 'start' }));
     await screenshot(page, 'name-' + width);
@@ -348,7 +348,7 @@ test('the SF form opens the real name search with prices, app stores and tradema
   await page.getByRole('button', { name: 'Check my name' }).click();
   const results = page.locator('#search-results');
   await results.locator('.best-domain').getByText('mapfern.com', { exact: true }).waitFor();
-  assert.match(await results.locator('.best-domain').innerText(), /\$9\.00 lowest renewal per year at Gandi/);
+  assert.match(await results.locator('.best-domain').innerText(), /then \$9\.00\/yr/);
   assert.match(await results.innerText(), /App Store/);
   assert.match(await results.innerText(), /trademark/i);
   assert.equal(new URL(page.url()).search, '');
@@ -478,9 +478,9 @@ test('search results send only categories for impressions, shops, and guides', a
   ];
   await Promise.all([...results.map(([event, values]) => captureBeacon(page, event, values)), search(page, 'name', 'Mapfern')]);
 
-  const more = page.getByRole('button', { name: '+1 more shop' });
+  const more = page.locator('.shop-comparison summary').first();
   await Promise.all([captureBeacon(page, 'more_shops', []), more.click()]);
-  await page.getByRole('button', { name: 'Show fewer shops' }).click();
+  await more.click();
   // Leave the synthetic registrar link in place without navigating outside the test.
   await page.evaluate(() => document.addEventListener('click', event => event.preventDefault(), { once: true }));
   await Promise.all([captureBeacon(page, 'buy', ['gandi', 'com']), page.getByRole('link', { name: /Buy mapfern.com at Gandi/ }).click()]);
@@ -618,6 +618,7 @@ test('two-year bookings use the full upfront charge and premium results withhold
   await search(page, 'name', 'Mapfern');
   const book = page.getByRole('link', { name: /Buy .* at Spaceship/i });
   await book.waitFor();
+  await page.locator('.shop-comparison summary').click();
   const result = await page.locator('#search-results').innerText();
   assert.match(result, /\$140/);
   assert.match(result, /2 years|two.year/i);
@@ -826,7 +827,7 @@ for (const width of [390, 1440]) {
     assert.ok(await card.getByRole('link', { name: 'Share', exact: true }).isVisible());
     await card.getByText('Why this name?').click();
     const content = await card.innerText();
-    for (const pattern of [/74\/100/, /Workable/, /mapfern.com/, /\$6\.25/, /\$16\.50/,
+    for (const pattern of [/74\/100/, /Workable/, /mapfern.com/, /\$14\.00 first year/, /then \$9\.00\/yr/,
       /US trademarks not checked/]) assert.match(content, pattern);
     assert.equal(await card.locator('li').count(), 3);
     assert.equal(await card.getByRole('link', { name: 'Share', exact: true }).getAttribute('href'),
@@ -974,9 +975,9 @@ test('single-offer API replies show the actual purchase and renewal prices on id
   });
   for (const [mode, input] of [['idea', ideaText], ['personal', 'Alex Sample']]) {
     await search(page, mode, input);
-    await page.getByRole('article').getByText(/\$14\.00 lowest first year at Gandi/).waitFor();
+    await page.getByRole('article').getByText(/\$14\.00 first year/).waitFor();
     await page.getByRole('link', { name: /Buy .* at Gandi/ }).waitFor();
-    await page.getByRole('article').getByText(/\$9\.00 lowest renewal per year at Gandi/).waitFor();
+    await page.getByRole('article').getByText(/then \$9\.00\/yr/).waitFor();
   }
 });
 
@@ -1073,6 +1074,7 @@ test('the best domain shows only a server pick that matches a confirmed row and 
   const { page } = await openPage(t, call => ({ json: replies.shift() }));
   await search(page, 'name', 'Mapfern');
   await page.locator('.best-domain').getByRole('link', { name: /Buy .* at Gandi/ }).waitFor();
+  await page.locator('.best-domain summary').click();
   assert.match(await page.locator('.best-domain').innerText(), /Preferred ending at \$60\.00 or less over 3 years/);
   for (let i = 0; i < tampered.length; i++) {
     await search(page, 'name', 'Mapfern');
@@ -1082,7 +1084,7 @@ test('the best domain shows only a server pick that matches a confirmed row and 
   assert.equal(replies.length, 0);
 });
 
-test('the best domain shows the full two-year payments inline', async t => {
+test('the best domain shows the full two-year payments inside Compare shops', async t => {
   const ai = domainRow('mapfern.ai');
   ai.prices = [price(ai.domain, {
     shop: 'Cloudflare', minimumYears: 2, firstYearUsd: 65, firstPaymentUsd: 130, renewalUsd: 70,
@@ -1096,11 +1098,12 @@ test('the best domain shows the full two-year payments inline', async t => {
   await search(page, 'name', 'mapfern.ai');
   const best = page.locator('.best-domain');
   await best.getByRole('link', { name: /Buy .* at Cloudflare/ }).waitFor();
+  assert.doesNotMatch(await best.innerText(), /DNS|upfront|payment/);
+  await best.getByText('Compare shops').click();
   const text = await best.innerText();
-  assert.match(text, /\$130\.00 upfront at Cloudflare for 2 years/);
-  assert.match(text, /Renewal payment \$140\.00 at Cloudflare for 2 years/);
-  assert.equal(await best.locator('.action + .offer-condition').innerText(), 'Cloudflare requires its own DNS.');
-  assert.equal(await best.locator('tbody').getByText(/DNS/).count(), 0);
+  assert.match(text, /\$130\.00 upfront for 2 years/);
+  assert.match(text, /Renewal payment \$140\.00/);
+  assert.match(await best.locator('tbody').innerText(), /Cloudflare DNS required/);
   assert.doesNotMatch(await page.locator('#search-results').innerText(), /No endings could be verified/);
 });
 
@@ -1542,7 +1545,7 @@ for (const reducedMotion of ['reduce', 'no-preference']) {
     assert.equal(await restricted.getByRole('link', { name: /^Buy / }).count(), 0);
     assert.match(await restricted.innerText(), /Check who can buy this domain/);
     assert.equal(await page.locator('.quote-caption').count(), 1);
-    assert.match(await page.locator('.quote-caption').innerText(), /Nov 24, 2026 and Nov 25, 2026/);
+    assert.match(await page.locator('.quote-caption').innerText(), /Prices checked Nov 24 and Nov 25/);
   });
 }
 
@@ -1627,7 +1630,7 @@ for (const width of [390, 1440]) {
     const results = page.locator('#result-pages');
     const toggles = results.getByRole('button', { name: /^Name checks for / });
     await toggles.first().waitFor();
-    assert.equal(await results.getByRole('link', { name: /^Buy / }).count(), 2);
+    assert.equal(await results.getByRole('link', { name: /^Buy / }).count(), 1);
     const filing = results.getByRole('link', { name: /filing/i });
     if (late) {
       await results.getByText('Trademark check still running.').waitFor();
@@ -1640,31 +1643,32 @@ for (const width of [390, 1440]) {
     await filing.waitFor();
     assert.match(await results.innerText(), /Example Company/);
     assert.match(await filing.getAttribute('href'), /^https:\/\/tsdr\.uspto\.gov\//);
-    const buy = results.getByRole('link', { name: 'Buy mapfern.com at Gandi' });
+    const buy = results.getByRole('link', { name: 'Buy mapfern.io at Porkbun' });
     assert.ok(await buy.evaluate(node => Boolean(document.querySelector('.trademark-warning').compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)));
     assert.deepEqual(await results.locator('.domain-title').allTextContents(), ['mapfern.com', 'mapfern.io']);
     const card = results.locator('.best-domain');
-    assert.match(await card.innerText(), /Hound’s pick.*App Store \(iOS\).*No matching app found.*Google Play \(Android\).*Taken.*Example Company.*Buy at Gandi/s);
-    assert.equal(await buy.innerText(), 'Buy at Gandi');
+    assert.match(await card.innerText(), /Hound’s pick.*App Store \(iOS\).*No matching app found.*Google Play \(Android\).*Taken.*Example Company/s);
+    assert.equal(await card.getByRole('link', { name: /^Buy / }).count(), 0, 'winning quote has no checkout URL');
+    assert.equal(await card.locator('.first-price').innerText(), '$2.00 first year');
+    assert.equal(await card.locator('.renewal').innerText(), 'then $5.00/yr');
     await screenshot(page, 'trademark-order-' + width, card);
-    assert.match(await card.locator('.three-year').innerText(), /\$12\.00 lowest over 3 years at Porkbun/);
+    assert.equal(await card.locator('tbody tr:visible').count(), 0);
+    const compare = card.locator('.shop-comparison summary');
+    await compare.click();
     assert.deepEqual(await card.locator('tbody th .shop-name').allTextContents(), ['Porkbun', 'Gandi', 'Spaceship', 'Cloudflare', 'Dynadot']);
-    assert.match(await card.locator('tbody tr').first().innerText(), /Lowest 3-year total.*Price only/s);
-    assert.equal(await card.locator('tbody tr:visible').count(), 3);
-    await card.getByRole('button', { name: '+2 more shops' }).click();
+    assert.match(await card.locator('tbody tr').first().innerText(), /Lowest over 3 years.*Price only/s);
+    assert.equal(await card.getByRole('link', { name: 'Gandi', exact: true }).getAttribute('href'), row.prices[0].buyUrl);
     assert.equal(await card.locator('tbody tr:visible').count(), 5);
-    await card.getByRole('button', { name: 'Show fewer shops' }).click();
-    assert.equal(await card.locator('tbody tr:visible').count(), 3);
-    assert.equal(await card.locator('.renewal-warning').count(), 0);
-    assert.equal(await card.getByText(/DNS/).count(), 0);
+    await compare.click();
+    assert.equal(await card.locator('tbody tr:visible').count(), 0);
+    assert.doesNotMatch(await card.innerText(), /DNS/);
     const otherCard = results.locator('[data-domain="mapfern.io"]');
     assert.equal(await otherCard.locator('.action').getAttribute('href'), other.prices[1].buyUrl);
-    await otherCard.getByRole('button', { name: '+1 more shop', exact: true }).click();
+    await otherCard.locator('.shop-comparison summary').click();
     for (const quote of other.prices) {
       assert.equal(await otherCard.getByRole('link', { name: quote.shop, exact: true }).getAttribute('href'), quote.buyUrl);
     }
     assert.equal(await otherCard.getByText('Price only').count(), 0);
-    assert.equal(await otherCard.locator('.renewal-warning').count(), 0, 'exactly 3x needs no warning');
     const panel = results.locator('.detail-checks');
     assert.equal(await panel.isVisible(), false);
     assert.equal(await toggles.first().getAttribute('aria-expanded'), 'false');
@@ -1676,12 +1680,33 @@ for (const width of [390, 1440]) {
     assert.equal(await toggles.nth(1).getAttribute('aria-expanded'), 'true');
     await toggles.nth(1).click();
     assert.equal(await results.locator('.detail-checks:visible').count(), 0);
-    assert.equal((await results.innerText()).match(/USD before tax/g).length, 1);
+    assert.equal((await results.innerText()).match(/Prices checked/g).length, 1);
     assert.match(await results.innerText(), /1 ending couldn’t be checked/);
   });
 }
 
-test('a renewal jump names only the shop linked by Buy', async t => {
+test('the cheaper first year wins a three year tie and yields to a strictly cheaper total', async t => {
+  const row = domainRow('mapfern.com');
+  row.prices = [
+    price(row.domain, { shop: 'Porkbun', firstYearUsd: 2, firstPaymentUsd: 2, renewalUsd: 14,
+      renewalPaymentUsd: 14, threeYearUsd: 30, buyUrl: 'https://porkbun.com/checkout/search?q=' + row.domain }),
+    price(row.domain, { firstYearUsd: 10, firstPaymentUsd: 10, renewalUsd: 10,
+      renewalPaymentUsd: 10, threeYearUsd: 30 }),
+  ];
+  const { page } = await openPage(t, () => ({ json: { ...checkReply(), domains: [row], choice: null } }));
+  await search(page, 'name', 'Mapfern');
+  const card = page.locator('.offer-row');
+  assert.equal(await card.locator('.action').innerText(), 'Buy at Porkbun');
+  assert.equal(await card.locator('.renewal').innerText(), 'then $14.00/yr');
+  Object.assign(row.prices[1], { renewalUsd: 9, renewalPaymentUsd: 9, threeYearUsd: 28 });
+  await search(page, 'name', 'Mapfern');
+  await card.getByRole('link', { name: 'Buy mapfern.com at Spaceship' }).waitFor();
+  assert.equal(await card.locator('.first-price').innerText(), '$10.00 first year');
+  assert.equal(await card.locator('.renewal').innerText(), 'then $9.00/yr');
+  assert.doesNotMatch(await card.innerText(), /Porkbun/);
+});
+
+test('a renewal jump shows the same shop’s actual renewal', async t => {
   const reply = checkReply();
   const row = reply.domains[0];
   row.prices[1].renewalUsd = 7;
@@ -1691,7 +1716,7 @@ test('a renewal jump names only the shop linked by Buy', async t => {
   await search(page, 'name', 'Mapfern');
   const card = page.locator('.best-domain');
   await card.getByRole('link', { name: 'Buy mapfern.com at Porkbun' }).waitFor();
-  assert.equal(await card.locator('.renewal-warning').innerText(), 'Renewal at Porkbun costs more than 3 times the first year.');
+  assert.equal(await card.locator('.renewal').innerText(), 'then $7.00/yr');
 });
 
 test('one to six domains keep the shared checks below every card', async t => {
@@ -1716,7 +1741,7 @@ test('one to six domains keep the shared checks below every card', async t => {
 });
 
 for (const width of [320, 390, 1440]) {
-  test('each dated price winner names its own shop at ' + width + 'px', async t => {
+  test('one shop supplies both prices and checkout at ' + width + 'px', async t => {
     const domain = 'previewkestrel.dev';
     const row = domainRow(domain);
     row.prices = [
@@ -1733,12 +1758,15 @@ for (const width of [320, 390, 1440]) {
     } }), { width });
     await search(page, 'name', domain);
     const card = page.locator('[data-domain="' + domain + '"]');
-    assert.match(await card.locator('.first-price').innerText(), /\$5.60 lowest first year at Dynadot/);
-    assert.match(await card.locator('.renewal').innerText(), /\$12.20 lowest renewal per year at Cloudflare.*Cloudflare DNS required/);
-    assert.match(await card.locator('.three-year').innerText(), /\$30.60 lowest over 3 years at Dynadot/);
-    assert.deepEqual(await card.locator('time.price-date').evaluateAll(nodes => nodes.map(node => node.dateTime)),
-      Array(3).fill('2026-11-30'));
+    assert.equal(await card.locator('.first-price').innerText(), '$5.60 first year');
+    assert.equal(await card.locator('.renewal').innerText(), 'then $12.50/yr');
+    assert.equal(await card.locator('.action').innerText(), 'Buy at Dynadot');
+    assert.doesNotMatch(await card.innerText(), /Cloudflare|DNS|Nov|3 years/);
+    assert.equal(await page.locator('.quote-caption').innerText(), 'Prices checked Nov 30.');
+    await card.getByText('Compare shops', { exact: true }).click();
+    assert.match(await card.locator('tbody tr').nth(1).innerText(), /Cloudflare DNS required/);
+    await card.getByText('Compare shops', { exact: true }).click();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await screenshot(page, 'dated-price-winners-' + width, card);
+    await screenshot(page, 'simple-price-' + width, card);
   });
 }

@@ -56,7 +56,8 @@ function domainItem(row, cap = Infinity) {
   const prices = confirmed && !premium && row.priceShown && Array.isArray(row.prices) ? row.prices : [];
   const quotes = prices.filter(validPrice).map(offer => ({
     ...offer, buyUrl: shopUrl(offer.buyUrl)
-  })).sort((a, b) => a.threeYearUsd - b.threeYearUsd || a.firstPaymentUsd - b.firstPaymentUsd);
+  })).sort((a, b) => a.threeYearUsd - b.threeYearUsd || a.firstYearUsd - b.firstYearUsd ||
+    Number(Boolean(b.buyUrl)) - Number(Boolean(a.buyUrl)) || a.firstPaymentUsd - b.firstPaymentUsd);
   const offer = quotes.find(quote => quote.buyUrl && quote.threeYearUsd <= cap) || null;
   return { domain: row.domain, status, premium, eligibility: row.eligibility, quotes, offer, cap,
     ...(row.checkedFrom === 'browser' && { checkedFrom: 'browser' }) };
@@ -119,7 +120,7 @@ function bestItem(data) {
     offer.buyUrl === pick.buyUrl && pickTerms.every(key => offer[key] === pick[key]) &&
     Boolean(offer.needsCloudflareDns) === Boolean(pick.needsCloudflareDns));
   const cap = data.choice.capUsd;
-  return pickPrice ? { ...item, pickPrice, pickBudget: Number.isFinite(cap) && cap >= pick.threeYearUsd ? cap : null } : null;
+  return pickPrice ? { ...item, pickBudget: Number.isFinite(cap) && cap >= pick.threeYearUsd ? cap : null } : null;
 }
 
 const asciiLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;

@@ -325,6 +325,8 @@ async function runViewport(browser, engine, width, watchWorker) {
     assert.fail('Expected API request was missing');
   }
 
+  const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
   async function checkCards(card, data) {
     const offers = card.locator('.offer-row');
     assert.ok(await offers.count(), 'Expected available domains');
@@ -335,16 +337,11 @@ async function runViewport(browser, engine, width, watchWorker) {
       const prices = data.domains.find(row => row.domain === domain).prices;
       const table = offer.getByRole('table');
       if (!prices.length) continue;
-      const expand = offer.locator('.more-shops');
-      const visibleShops = table.locator('tbody:visible tr');
-      assert.equal(await visibleShops.count(), Math.min(3, prices.length), domain);
-      if (prices.length > 3) {
-        assert.match(await expand.innerText(), new RegExp('^\\+' + (prices.length - 3) + ' more shops?$'));
-        await expand.click();
-        assert.equal(await expand.getAttribute('aria-expanded'), 'true');
-        assert.equal(await visibleShops.count(), prices.length);
-        compared++;
-      }
+      const expand = offer.locator('.shop-comparison summary');
+      assert.equal(await table.count(), 0);
+      await expand.click();
+      assert.equal(await table.locator('tbody tr:visible').count(), prices.length);
+      compared++;
       const shown = await table.locator('tbody tr').evaluateAll(rows => rows.map(row => ({
         shop: row.querySelector('.shop-name').textContent,
         href: row.querySelector('.shop-name').getAttribute('href'),
@@ -359,21 +356,17 @@ async function runViewport(browser, engine, width, watchWorker) {
         if (row.href) assertShopLink(row.href, row.shop, domain);
       }
       const buy = offer.locator(':scope > a.action');
-      const best = shown.find(row => row.href);
-      assert.equal(await buy.count(), best ? 1 : 0, domain + ' buy button');
-      if (best) {
+      const best = shown[0];
+      assert.equal(await buy.count(), best.href ? 1 : 0, domain + ' buy button');
+      if (best.href) {
         assert.equal(await buy.getAttribute('href'), best.href);
         assertShopLink(best.href, best.shop, domain);
-        const quote = prices.find(price => price.shop === best.shop);
-        const warn = offer.locator('.renewal-warning');
-        assert.equal(await warn.count(), Number(quote.renewalUsd > 3 * quote.firstYearUsd), domain + ' renewal rule');
-        if (await warn.count()) assert.ok((await warn.innerText()).includes(best.shop));
       }
-      if (prices.length > 3) {
-        await expand.click();
-        assert.equal(await expand.getAttribute('aria-expanded'), 'false');
-        assert.equal(await visibleShops.count(), 3);
-      }
+      const quote = prices.find(price => price.shop === best.shop);
+      assert.equal(await offer.locator('.first-price').innerText(), usd.format(quote.firstYearUsd) + ' first year');
+      assert.equal(await offer.locator('.renewal').innerText(), 'then ' + usd.format(quote.renewalUsd) + '/yr');
+      await expand.click();
+      assert.equal(await table.count(), 0);
     }
     assert.ok(compared, 'No expandable registrar table was exercised');
   }
@@ -478,8 +471,6 @@ async function runViewport(browser, engine, width, watchWorker) {
       const pick = card.locator('.best-domain');
       assert.equal(await pick.getAttribute('data-domain'), call.data.choice.pick.domain);
       assert.match(await pick.locator('.pick-label').innerText(), /Hound’s pick/);
-      assert.match(await pick.locator('.offer-condition').first().innerText(), /Preferred ending at \$[\d.]+ or less over 3 years/);
-      assert.match(await pick.locator('.three-year').innerText(), /lowest over 3 years at/);
       const mark = checked.data.trademarks.us;
       if (mark.status === 'exact_match_found') {
         const warning = card.locator('.trademark-warning');
@@ -495,8 +486,8 @@ async function runViewport(browser, engine, width, watchWorker) {
       await card.locator('.taken-list').getByRole('link', exact('Watch brightboard.com')).waitFor();
       await shot('brightboard', region);
       await checkCards(card, call.data);
-      const expanded = card.locator('.offer-row').filter({ has: page.locator('.more-shops') }).first();
-      await expanded.locator('.more-shops').click();
+      const expanded = card.locator('.offer-row').filter({ has: page.locator('.shop-comparison') }).first();
+      await expanded.locator('.shop-comparison summary').click();
       await shot('expanded-shops', expanded);
     });
 
