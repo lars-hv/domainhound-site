@@ -89,7 +89,7 @@ function ideaItem(entry, snapshotDate) {
   const rows = Array.isArray(entry?.domains) ? entry.domains : [];
   const row = rows.find(candidate => candidate?.domain === pick?.domain);
   if (!row || typeof entry.name !== 'string' || !entry.name) return null;
-  const prices = pick.prices ?? compactOffer({ ...pick, checkedAt: null, snapshotDate });
+  const prices = pick.prices ?? (row.prices?.length ? row.prices : compactOffer({ ...pick, checkedAt: null, snapshotDate }));
   const item = domainItem({ ...row, priceShown: true, prices }, 60);
   if (!item?.offer) return null;
   const score = entry.score;
@@ -176,6 +176,7 @@ function ideaResult(data) {
   return {
     items, complete: data.complete, shareUrl: shareUrl(data.share), generationSource: data.path,
     generationDetails: initial ? generationDetails(data.details) : null,
+    ...(data.recovery?.secondPass && typeof data.notice === 'string' && { recoveryNotice: data.notice }),
     suggestions: initial && Array.isArray(data.suggestions) ? data.suggestions
       .filter(entry => ['qwen', 'llama'].includes(entry?.source) && typeof entry.name === 'string' && entry.name.length <= 60)
       .slice(0, 4).map(entry => entry.name) : []

@@ -479,7 +479,7 @@ async function runViewport(browser, engine, width, watchWorker) {
       assert.equal(await pick.getAttribute('data-domain'), call.data.choice.pick.domain);
       assert.match(await pick.locator('.pick-label').innerText(), /Hound’s pick/);
       assert.match(await pick.locator('.offer-condition').first().innerText(), /Preferred ending at \$[\d.]+ or less over 3 years/);
-      assert.match(await pick.locator('.three-year').innerText(), /over 3 years at/);
+      assert.match(await pick.locator('.three-year').innerText(), /lowest over 3 years at/);
       const mark = checked.data.trademarks.us;
       if (mark.status === 'exact_match_found') {
         const warning = card.locator('.trademark-warning');

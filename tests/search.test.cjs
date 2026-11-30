@@ -325,7 +325,7 @@ for (const width of [390, 1440]) {
     const best = results.locator('.best-domain');
     await best.getByRole('link', { name: /Buy .* at Gandi/ }).waitFor();
     assert.equal((await best.locator('.domain-title').innerText()).replace(/\s+/g, ' '), 'mapfern.com');
-    assert.match(await best.innerText(), /\$14\.00 first year\s+Renewal \$9\.00\/year/);
+    assert.match(await best.innerText(), /\$2\.00 lowest first year at Porkbun.*\$9\.00 lowest renewal per year at Gandi/s);
     await results.locator('.taken-list b').waitFor();
     await results.evaluate(el => el.scrollIntoView({ block: 'start' }));
     await screenshot(page, 'name-' + width);
@@ -348,7 +348,7 @@ test('the SF form opens the real name search with prices, app stores and tradema
   await page.getByRole('button', { name: 'Check my name' }).click();
   const results = page.locator('#search-results');
   await results.locator('.best-domain').getByText('mapfern.com', { exact: true }).waitFor();
-  assert.match(await results.locator('.best-domain').innerText(), /Renewal \$9\.00\/year/);
+  assert.match(await results.locator('.best-domain').innerText(), /\$9\.00 lowest renewal per year at Gandi/);
   assert.match(await results.innerText(), /App Store/);
   assert.match(await results.innerText(), /trademark/i);
   assert.equal(new URL(page.url()).search, '');
@@ -974,9 +974,9 @@ test('single-offer API replies show the actual purchase and renewal prices on id
   });
   for (const [mode, input] of [['idea', ideaText], ['personal', 'Alex Sample']]) {
     await search(page, mode, input);
-    await page.getByRole('article').getByText('$14.00 first year', { exact: true }).waitFor();
+    await page.getByRole('article').getByText(/\$14\.00 lowest first year at Gandi/).waitFor();
     await page.getByRole('link', { name: /Buy .* at Gandi/ }).waitFor();
-    await page.getByRole('article').getByText('Renewal $9.00/year').waitFor();
+    await page.getByRole('article').getByText(/\$9\.00 lowest renewal per year at Gandi/).waitFor();
   }
 });
 
@@ -1097,8 +1097,8 @@ test('the best domain shows the full two-year payments inline', async t => {
   const best = page.locator('.best-domain');
   await best.getByRole('link', { name: /Buy .* at Cloudflare/ }).waitFor();
   const text = await best.innerText();
-  assert.match(text, /\$130\.00 for 2 years/);
-  assert.match(text, /Renewal \$140\.00 for 2 years/);
+  assert.match(text, /\$130\.00 upfront at Cloudflare for 2 years/);
+  assert.match(text, /Renewal payment \$140\.00 at Cloudflare for 2 years/);
   assert.equal(await best.locator('.action + .offer-condition').innerText(), 'Cloudflare requires its own DNS.');
   assert.equal(await best.locator('tbody').getByText(/DNS/).count(), 0);
   assert.doesNotMatch(await page.locator('#search-results').innerText(), /No endings could be verified/);
@@ -1647,9 +1647,9 @@ for (const width of [390, 1440]) {
     assert.match(await card.innerText(), /Hound’s pick.*App Store \(iOS\).*No matching app found.*Google Play \(Android\).*Taken.*Example Company.*Buy at Gandi/s);
     assert.equal(await buy.innerText(), 'Buy at Gandi');
     await screenshot(page, 'trademark-order-' + width, card);
-    assert.match(await card.locator('.three-year').innerText(), /\$32\.00 over 3 years at Gandi/);
+    assert.match(await card.locator('.three-year').innerText(), /\$12\.00 lowest over 3 years at Porkbun/);
     assert.deepEqual(await card.locator('tbody th .shop-name').allTextContents(), ['Porkbun', 'Gandi', 'Spaceship', 'Cloudflare', 'Dynadot']);
-    assert.match(await card.locator('tbody tr').first().innerText(), /Cheapest.*Price only/s);
+    assert.match(await card.locator('tbody tr').first().innerText(), /Lowest 3-year total.*Price only/s);
     assert.equal(await card.locator('tbody tr:visible').count(), 3);
     await card.getByRole('button', { name: '+2 more shops' }).click();
     assert.equal(await card.locator('tbody tr:visible').count(), 5);
@@ -1714,3 +1714,31 @@ test('one to six domains keep the shared checks below every card', async t => {
     assert.ok(panelTop >= Math.max(...bounds.map(rect => rect.bottom)) - 1);
   }
 });
+
+for (const width of [320, 390, 1440]) {
+  test('each dated price winner names its own shop at ' + width + 'px', async t => {
+    const domain = 'previewkestrel.dev';
+    const row = domainRow(domain);
+    row.prices = [
+      price(domain, { shop: 'Dynadot', firstYearUsd: 5.60, firstPaymentUsd: 5.60, renewalUsd: 12.50,
+        renewalPaymentUsd: 12.50, threeYearUsd: 30.60, buyUrl: 'https://www.dynadot.com/domain/search?domain=' + domain,
+        checkedAt: '2026-11-30' }),
+      price(domain, { shop: 'Cloudflare', firstYearUsd: 8.20, firstPaymentUsd: 8.20, renewalUsd: 12.20,
+        renewalPaymentUsd: 12.20, threeYearUsd: 32.60, buyUrl: 'https://www.cloudflare.com/domains/search/?q=' + domain,
+        needsCloudflareDns: true, checkedAt: '2026-11-30' }),
+    ];
+    const { page } = await openPage(t, () => ({ json: {
+      query: { name: 'previewkestrel', ascii: 'previewkestrel', exactDomain: domain }, checkedAt, complete: true,
+      domains: [row], choice: choiceFor(row, 'Dynadot'),
+    } }), { width });
+    await search(page, 'name', domain);
+    const card = page.locator('[data-domain="' + domain + '"]');
+    assert.match(await card.locator('.first-price').innerText(), /\$5.60 lowest first year at Dynadot/);
+    assert.match(await card.locator('.renewal').innerText(), /\$12.20 lowest renewal per year at Cloudflare.*Cloudflare DNS required/);
+    assert.match(await card.locator('.three-year').innerText(), /\$30.60 lowest over 3 years at Dynadot/);
+    assert.deepEqual(await card.locator('time.price-date').evaluateAll(nodes => nodes.map(node => node.dateTime)),
+      Array(3).fill('2026-11-30'));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await screenshot(page, 'dated-price-winners-' + width, card);
+  });
+}

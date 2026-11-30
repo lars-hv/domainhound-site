@@ -96,7 +96,7 @@ function shopTable(item, canBuy) {
       trackBuy(name, quote.shop, item.domain);
     }
     shop.append(name);
-    if (quote.threeYearUsd === item.quotes[0].threeYearUsd) shop.append(el('small', 'lowest', 'Cheapest'));
+    if (quote.threeYearUsd === item.quotes[0].threeYearUsd) shop.append(el('small', 'lowest', 'Lowest 3-year total'));
     if (!quote.buyUrl) shop.append(el('small', '', 'Price only'));
     row.append(shop);
     for (const amount of [quote.firstYearUsd, quote.renewalUsd, quote.threeYearUsd]) {
@@ -132,14 +132,33 @@ function domainCard(item, best, requested) {
     'Preferred ending at ' + usd.format(best.pickBudget) + ' or less over 3 years.'));
   const offer = best?.pickPrice ?? item.quotes[0];
   if (offer) {
-    const first = el('p', 'first-price');
-    first.append(el('strong', '', usd.format(offer.firstYearUsd)), ' first year');
-    const total = el('p', 'three-year', usd.format(offer.threeYearUsd) + ' over 3 years at ' + offer.shop);
-    card.append(first, el('p', 'renewal', 'Renewal ' + usd.format(offer.renewalUsd) + '/year'), total);
-    if (offer.minimumYears > 1) {
-      const term = ' for ' + offer.minimumYears + ' years';
-      card.append(el('p', 'offer-condition', usd.format(offer.firstPaymentUsd) + term +
-        ' upfront. Renewal ' + usd.format(offer.renewalPaymentUsd) + term + '.'));
+    const cheapest = amount => item.quotes.reduce((lowest, quote) => quote[amount] < lowest[amount] ? quote : lowest);
+    const priceLine = (className, quote, amount, label) => {
+      const line = el('p', className);
+      line.append(el('strong', '', usd.format(quote[amount])), ' ' + label + ' at ' + quote.shop);
+      if (Number.isFinite(Date.parse(quote.checkedAt))) {
+        const date = el('time', 'price-date', priceDay.format(new Date(quote.checkedAt)));
+        date.dateTime = new Date(quote.checkedAt).toISOString().slice(0, 10);
+        line.append(' · ', date);
+      }
+      if (!quote.buyUrl) line.append(' · Price only');
+      if (quote.needsCloudflareDns) line.append(' · Cloudflare DNS required');
+      return line;
+    };
+    const first = cheapest('firstYearUsd');
+    const renewal = cheapest('renewalUsd');
+    card.append(
+      priceLine('first-price', first, 'firstYearUsd', 'lowest first year'),
+      priceLine('renewal', renewal, 'renewalUsd', 'lowest renewal per year'),
+      priceLine('three-year', cheapest('threeYearUsd'), 'threeYearUsd', 'lowest over 3 years'),
+    );
+    if (first.minimumYears > 1 || renewal.renewalPaymentUsd > renewal.renewalUsd) {
+      const terms = [
+        first.minimumYears > 1 && usd.format(first.firstPaymentUsd) + ' upfront at ' + first.shop + ' for ' + first.minimumYears + ' years.',
+        renewal.renewalPaymentUsd > renewal.renewalUsd && 'Renewal payment ' + usd.format(renewal.renewalPaymentUsd)
+          + ' at ' + renewal.shop + ' for ' + Math.round(renewal.renewalPaymentUsd / renewal.renewalUsd) + ' years.',
+      ].filter(Boolean);
+      card.append(el('p', 'offer-condition', terms.join(' ')));
     }
   } else {
     card.append(el('p', 'offer-condition', 'No standard price listed.'));
@@ -766,13 +785,13 @@ function renderIdeas(page, sharing, input, response, signal) {
         ? 'Checking domains for ' + result.suggestions.join(', ') + '…' : moreNames;
       return;
     }
-    status.textContent = error ? (items.length ? 'Couldn’t load more names.' : 'Couldn’t finish the search. Try again.') : '';
+    status.textContent = error ? (items.length ? 'Couldn’t load more names.' : 'Couldn’t finish the search. Try again.') : result.recoveryNotice ?? '';
     if (items.length && input.round !== 2) {
       const refine = el('details', 'refine');
       refine.append(el('summary', '', 'Refine these ideas'), steering(items, input.idea));
       followUp.append(refine);
     }
-    if (!items.length && !error) status.textContent = 'No available names confirmed at $60 or less for 3 years. Try another description.';
+    if (!items.length && !error && !result.recoveryNotice) status.textContent = 'No available names confirmed at $60 or less for 3 years. Try another description.';
   }
 
   render(response, !pending);

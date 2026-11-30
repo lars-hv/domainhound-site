@@ -105,6 +105,7 @@
 .first-price { margin-top: 10px; }
 .first-price strong { font: 950 1.75rem/1 Mulish, sans-serif; letter-spacing: -.055em; }
 .first-price, .renewal, .three-year, .taken-group, .suggestion-foot { font-size: .91rem; }
+.price-date { white-space: nowrap; }
 .offer-row > .action { padding: 5px 14px; min-height: 34px; margin-top: 10px; text-decoration: none; background: transparent; font-size: .9rem; }
 .offer-row > .action:hover { background: var(--leaf); }
 .offer-condition, .renewal-warning { margin: 5px 0; font-size: .82rem; }
