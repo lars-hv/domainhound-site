@@ -302,21 +302,15 @@ for (const width of [390, 1440]) {
     const submit = hero.getByRole('button', { name: 'Check', exact: true });
     await field.waitFor();
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await hero.locator('h1').innerText(), 'Ask Claude or ChatGPT for a name or domain. Get one you can buy.');
-    assert.equal(await hero.locator('.subline').innerText(), 'It checks the domain, the cheapest shop including renewal, the app stores and US trademarks, in one answer. Free.');
-    assert.equal(await field.inputValue(), 'concierge.com');
+    assert.equal(await hero.locator('h1').textContent(), 'Name it already.');
+    assert.equal(await hero.locator('.subline').innerText(), 'Find a startup name you can actually buy.');
+    assert.equal(await field.inputValue(), '');
+    assert.equal(await field.getAttribute('placeholder'), 'Name or idea');
     assert.equal(await page.locator('#watch-domain').inputValue(), '');
-    assert.equal(await page.locator('#watch-stamp').isVisible(), false);
-    assert.match(await hero.locator('#real-search').innerText(), /tripfixer\.app[\s\S]*\$8\.28[\s\S]*\$14\.49/);
-    assert.equal(await page.locator('#setup-step').isVisible(), false);
-    const buttons = page.locator('.clients button');
-    assert.deepEqual(await buttons.allTextContents(), ['Claude', 'Claude Code', 'Codex (terminal)', 'Codex app', 'ChatGPT']);
-    const rows = await buttons.evaluateAll(nodes => nodes.map(node => node.offsetTop));
-    assert.equal(rows[0], rows[1]);
-    assert.equal(rows[2], rows[3]);
-    if (width === 390) assert.ok(rows[2] > rows[0]);
-    else assert.equal(rows[2], rows[0]);
-    assert.ok((await buttons.first().boundingBox()).y < (await submit.boundingBox()).y);
+    assert.match(await page.locator('#real-search').innerText(), /tripfixer\.app[\s\S]*\$8\.28[\s\S]*\$14\.49/i);
+    assert.deepEqual(await page.locator('.clients > *').allTextContents(), ['Claude', 'ChatGPT', 'Codex', 'More']);
+    assert.equal(await hero.getByRole('link', { name: 'Watch a domain' }).getAttribute('href'), '/watch/');
+    assert.equal(await page.getByRole('link', { name: 'Read the study' }).getAttribute('href'), '/sf/');
     assert.ok(await field.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight));
     assert.equal(await page.locator('#faq').count(), 0);
     const graph = await page.locator('script[type="application/ld+json"]').evaluate(node =>
@@ -358,7 +352,7 @@ for (const width of [390, 1440]) {
     assert.equal(await page.locator('#close').isVisible(), false);
     await page.getByRole('link', { name: 'Domain Hound home' }).click();
     await page.locator('#close a').click();
-    await page.locator('#install').getByRole('button', { name: 'Codex (terminal)', exact: true }).waitFor();
+    await page.locator('#install').getByRole('link', { name: 'Codex', exact: true }).waitFor();
     assert.equal(new URL(page.url()).hash, '#install');
   });
 }
@@ -546,11 +540,11 @@ test('search has a readable fallback when scripts are off', async t => {
   const { page } = await openPage(t, () => assert.fail('Unexpected request'), { javaScriptEnabled: false });
   assert.match(await page.locator('#search').innerText(), /Turn on JavaScript to search/i);
   const setup = page.locator('#install');
-  for (const command of ['claude mcp add', 'codex mcp add']) {
-    assert.ok(await setup.locator('code').filter({ hasText: command }).isVisible());
+  for (const client of ['Claude', 'Codex']) {
+    const guide = setup.getByRole('link', { name: client, exact: true });
+    assert.equal(await guide.getAttribute('href'), '/docs/' + client.toLowerCase() + '/');
+    assert.ok(await guide.isVisible());
   }
-  await setup.getByText(/Settings > MCP servers > Add server > STDIO/).waitFor();
-  await setup.getByText(/Pro supports read-only connections/).waitFor();
   assert.equal(await setup.getByRole('button').count(), 0);
 });
 
@@ -562,46 +556,29 @@ for (const width of [390, 1440]) {
     }));
     const setup = page.locator('#install');
     const url = 'https://domainhound-mcp.domainhound.workers.dev/mcp';
-    for (const [client, expected, instructions] of [
-      ['Claude', url, ['Add custom connector', 'Full guide']],
-      ['Claude Code', 'claude mcp add domain-hound -- npx -y domain-hound', ['Node.js 20+', 'Paste in your terminal, not in the chat.']],
-      ['Codex (terminal)', 'codex mcp add domain-hound -- npx -y domain-hound', ['Node.js 20+', 'codex login', 'new Codex session']],
-      ['Codex app', null, ['Node.js 20+', 'Settings > MCP servers > Add server > STDIO', 'domain-hound', 'npx', '-y', 'Restart', 'new local Codex chat']],
-      ['ChatGPT', url, ['web', 'desktop', 'Pro', 'Business', 'Enterprise', 'Edu', 'Add custom MCP server', 'Connection', 'No authentication', 'Create as a plugin', '@Domain Hound']]
-    ]) {
-      await page.evaluate(() => { window.copiedSetup = 'untouched'; });
-      const button = setup.getByRole('button', { name: client, exact: true });
-      await button.focus();
-      const key = (await button.getAttribute('data-client')).replaceAll('-', '_');
-      const install = captureBeacon(page, 'install', [key]);
-      await button.press('Enter');
-      await install;
-      assert.equal(await button.getAttribute('aria-pressed'), 'true');
-      const panel = setup.locator('[data-for-client]:visible');
-      const text = await panel.innerText();
-      for (const step of instructions) assert.ok(text.includes(step), client + ': ' + step);
-      if (client === 'Claude') {
-        assert.equal(await panel.getByRole('link', { name: 'Full guide' }).getAttribute('href'), '/docs/claude/');
-        assert.deepEqual(await panel.getByRole('listitem').allTextContents(), [
-          'Open Settings > Connectors > Add custom connector.',
-          'Name it Domain Hound and paste the URL.',
-          'Ask “Is brightboard.com available? Find me the best domain.”'
-        ]);
-      }
-      if (client === 'ChatGPT') {
-        assert.equal(await page.evaluate(() => window.copiedSetup), 'untouched');
-        const copy = panel.getByRole('button', { name: 'Copy URL' });
-        const eligibility = panel.getByText(/Business/);
-        assert.ok((await eligibility.boundingBox()).y < (await copy.boundingBox()).y);
-        await Promise.all([captureBeacon(page, 'copy_confirmed', []), copy.click()]);
-      }
-      assert.equal(await page.evaluate(() => window.copiedSetup), expected ?? 'untouched');
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      if (['Codex app', 'ChatGPT'].includes(client)) await screenshot(page, client.toLowerCase().replace(' ', '-') + '-' + width, setup);
+    const open = setup.getByRole('button', { name: 'ChatGPT' });
+    await open.focus();
+    await open.press('Enter');
+    const chat = page.getByRole('dialog', { name: 'ChatGPT setup' });
+    const instructions = await chat.innerText();
+    for (const text of ['Business', 'Enterprise', 'Connection', 'No authentication', 'Create as a plugin', '@Domain Hound']) {
+      assert.ok(instructions.includes(text));
     }
-    assert.deepEqual(beacons.filter(row => row.event === 'install').map(row => row.values[0]),
-      ['claude', 'claude_code', 'codex', 'codex_app', 'chatgpt']);
-    assert.equal(beacons.filter(row => row.event === 'copy_confirmed').length, 4);
+    await Promise.all([captureBeacon(page, 'copy_confirmed', []), chat.getByRole('button', { name: 'Copy URL' }).click()]);
+    assert.equal(await page.evaluate(() => window.copiedSetup), url);
+    await page.keyboard.press('Escape');
+    assert.ok(await open.evaluate(node => node === document.activeElement));
+    await setup.getByRole('button', { name: 'More' }).click();
+    const more = page.getByRole('dialog', { name: 'More AI setups' });
+    assert.equal(await more.getByRole('link', { name: 'Claude Code' }).getAttribute('href'), '/docs/claude-code/');
+    await more.getByText('Codex app', { exact: true }).click();
+    await more.getByText(/Settings > MCP servers > Add server > STDIO/).waitFor();
+    await more.getByText('Other MCP clients', { exact: true }).click();
+    await Promise.all([captureBeacon(page, 'copy_confirmed', []), more.getByRole('button', { name: 'Copy config' }).click()]);
+    assert.equal(await page.evaluate(() => JSON.parse(window.copiedSetup).mcpServers['domain-hound'].command), 'npx');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await more.getByRole('button', { name: 'Close' }).click();
+    assert.ok(beacons.some(row => row.event === 'install' && row.values[0] === 'chatgpt'));
     await page.locator('footer').getByRole('link', { name: 'Terms', exact: true }).click();
     await page.getByRole('heading', { name: 'Terms', exact: true }).waitFor();
     await page.getByText('Last updated 26 November 2026').waitFor();
@@ -974,7 +951,7 @@ test('an invalid exact domain shows an input error before reaching the API', asy
   const { page, calls } = await openPage(t, () => ({ status: 400, json: { error: 'invalid-name' } }));
   await page.locator('#name').fill('bad..com');
   await page.locator('#name').press('Enter');
-  await page.locator('#main-search [role="status"]').filter({ hasText: 'Enter a name or a domain' }).waitFor();
+  await page.locator('#main-search [role="status"]').filter({ hasText: 'Enter a valid name or domain' }).waitFor();
   assert.equal(await page.locator('#name').getAttribute('aria-invalid'), 'true');
   assert.equal(calls.length, 0);
   await page.locator('#name').fill('bücher.co.uk.');
@@ -1632,7 +1609,7 @@ for (const reducedMotion of ['reduce', 'no-preference']) {
     await page.locator('.best-domain a.action').waitFor();
     await page.waitForFunction(() => {
       const rect = document.querySelector('.best-domain').getBoundingClientRect();
-      const setup = document.querySelector('.ai-entry').getBoundingClientRect();
+      const setup = document.querySelector('.result-mast .ai').getBoundingClientRect();
       return setup.top >= 0 && rect.top >= setup.bottom && rect.bottom <= innerHeight;
     });
     assert.equal(await page.locator('.results-head h2').evaluate(node => node === document.activeElement), true);
@@ -1980,7 +1957,7 @@ test('taken state: verdict, live alternatives, checks, one trademark line with e
     serial, url: 'https://tsdr.uspto.gov/#caseNumber=' + serial }));
   const details = simpleDetails('mapfern', {
     appStore: { status: 'taken', matches: [{ url: 'https://apps.apple.com/us/app/id123' }] },
-    trademarks: { us: { status: 'exact_match_found', marks } }
+    trademarks: { us: { status: 'exact_match_found', marks }, eu: { status: 'no_exact_match_found', marks: [], searchUrl: 'https://euipo.europa.eu/eSearch/' } }
   });
   const { page } = await openPage(t, simpleHandler(bare, details));
   await search(page, 'name', 'mapfern.com');
@@ -1995,6 +1972,7 @@ test('taken state: verdict, live alternatives, checks, one trademark line with e
   assert.equal(await rows.locator(':scope > summary .rowvalue').first().innerText(), '$14.00');
   await rows.first().locator(':scope > summary').click();
   await rows.first().getByRole('link', { name: 'Buy mapfern.dev at Gandi' }).waitFor();
+  assert.match(await card.locator('.signals summary').innerText(), /EU trademark · No exact match/);
   const filings = card.locator('details.filings');
   await filings.waitFor();
   assert.equal(await filings.locator('summary').innerText(), '3 exact US trademark matches. Review before choosing.');

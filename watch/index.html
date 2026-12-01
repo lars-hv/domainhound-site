@@ -18,7 +18,9 @@
   <meta name="twitter:title" content="Watch a taken domain | Domain Hound">
   <meta name="twitter:description" content="Watch a taken domain for free. Confirm by email. We’ll email you if it becomes available.">
   <meta name="twitter:image" content="https://domainhound.dev/assets/social-preview.png">
-  <link rel="icon" href="../assets/hound-mark.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/hunt/icon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/hunt/icon-32.png">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="/assets/hunt/icon-180.png">
   <link rel="stylesheet" href="../assets/site.css">
   <link rel="stylesheet" href="../assets/brand-b.css">
   <script type="application/ld+json">
@@ -33,18 +35,20 @@
   }
 }
   </script>
+<link rel="stylesheet" href="/assets/hunt/secondary.css">
+<link rel="stylesheet" href="/assets/hunt/proof/footer.css">
 </head>
 <body class="watch-page">
-<header class="mast">
-  <div class="wrap mast-inner">
-    <a class="brand" href="../"><span>domainhound.dev</span></a>
-    <nav aria-label="Main"><a href="../#search">Search</a></nav>
-  </div>
+<header class="hunt-mast" id="top">
+  <a href="/watch/">Watch a domain</a>
+  <a class="snarl-lockup" href="/" aria-label="Domain Hound home">
+  <img src="/assets/hunt/primary-paper.svg" alt="" width="275" height="101">
+  </a>
+  <a href="/docs/">Setup</a>
 </header>
 <main class="hero">
   <div class="wrap hero-grid">
       <div class="lead">
-        <img src="../assets/hound-mark.svg" width="64" height="64" alt="">
         <h1 id="watch-title">Domain taken? We’ll keep watch.</h1>
         <p class="subline">Confirm by email. We’ll email you if it becomes available.</p>
       </div>
@@ -52,7 +56,7 @@
         <div class="watch-controls">
           <div class="watch-field">
             <label for="watch-domain">Domain</label>
-            <input id="watch-domain" required type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="brightname.com">
+            <input id="watch-domain" required type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Domain name">
           </div>
           <div class="watch-field">
             <label for="watch-email">Email</label>
@@ -75,7 +79,11 @@
       </form>
   </div>
 </main>
-<footer><div class="wrap foot"><a href="../">domainhound.dev</a><a href="../guides/">Guides</a><a href="../privacy/">Privacy</a><a href="/terms/">Terms</a></div></footer>
+<footer class="hunt-footer">
+  <div class="wrap"><span>Domain Hound by BrightBoard</span>
+    <nav aria-label="More"><a href="/guides/">Guides</a><span aria-hidden="true">·</span><a href="/privacy/">Privacy</a><span aria-hidden="true">·</span><a href="/terms/">Terms</a></nav>
+  </div>
+</footer>
 <script type="module" src="../assets/watch.js"></script>
 </body>
 </html>

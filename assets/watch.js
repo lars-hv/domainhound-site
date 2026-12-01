@@ -77,7 +77,7 @@ import { recordUsage } from './usage.mjs';
     clearStatus();
     const domain = watchHostname(domainInput.value.trim());
     const email = emailInput.value.trim();
-    if (!domain) return showStatus('Enter a domain like brightname.com.', 'error', domainInput);
+    if (!domain) return showStatus('Enter a valid domain name.', 'error', domainInput);
     if (!validEmail(email)) return showStatus('Enter an email like you@example.com.', 'error', emailInput);
 
     if (!trap.value) recordUsage('watch_submitted');

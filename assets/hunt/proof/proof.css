@@ -1,0 +1,58 @@
+.trip-proof .case-inner {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.12fr);
+  align-items: stretch;
+  gap: 0;
+  padding-block: clamp(40px, 4.5vw, 68px);
+}
+.trip-proof .case-inner > div + div {
+  border-left: 1px solid #798e7d;
+  padding-left: clamp(18px, 2.6vw, 42px);
+}
+.trip-proof .case-inner > div:not(:last-child) { padding-right: clamp(18px, 2.6vw, 42px); }
+.trip-proof .dateline { margin-bottom: 23px; font: 600 .78rem/1.45 var(--mono); letter-spacing: .08em; }
+.trip-proof blockquote { font: 400 clamp(1.45rem, 2.1vw, 2rem)/1.3 var(--serif); letter-spacing: -.018em; }
+.trip-proof h2 { margin: 4px 0 14px; color: inherit; font: 400 clamp(2rem, 3.4vw, 3.15rem)/1.12 var(--serif); overflow-wrap: anywhere; }
+.trip-proof .tariff { display: block; width: fit-content; white-space: nowrap; font: 650 1rem/1.65 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.014em; }
+.trip-proof .purchase { margin-top: 10px; }
+.trip-proof dl { margin: 0; }
+.trip-proof dl > div { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: baseline; border-bottom: 1px solid #6c8273; padding: 9px 0; }
+.trip-proof dl > div:first-child { border-top: 1px solid #6c8273; }
+.trip-proof dt { display: flex; gap: 9px; align-items: baseline; font: 650 1rem/1.35 var(--sans); }
+.trip-proof dt svg { width: .9em; height: .9em; flex: none; }
+.trip-proof dd { margin: 0 0 0 auto; text-align: right; font: 400 .92rem/1.5 var(--mono); }
+.source-index, .yc-study { color: var(--type); }
+.source-index .review-width, .yc-study .review-width { padding-block: clamp(43px, 5.5vw, 80px); }
+.source-index h2, .yc-study h2 { font: 400 clamp(2.2rem, 3.75vw, 3.65rem)/1.12 var(--serif); letter-spacing: -.035em; }
+.source-index ul { list-style: none; padding: 0; margin-top: 30px; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 0 clamp(12px, 1.7vw, 26px); }
+.source-index li { display: grid; grid-template-rows: 27px auto; align-content: start; justify-items: center; gap: 10px; text-align: center; border-top: 1px solid var(--line); padding: 16px 2px; font: 650 1.05rem/1.35 var(--sans); overflow-wrap: anywhere; }
+.source-index li span { grid-row: 2; }
+.source-index li :is(img,svg) { width: 27px; height: 27px; object-fit: contain; color: #000; }
+.yc-study { background: #e7e7d8; border-top: 1px solid var(--line); }
+.yc-study .review-width { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(28px, 7vw, 105px); align-items: center; }
+.yc-study .study-stat { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .65em; font: 500 1.1rem/1.45 var(--mono); }
+.yc-study .study-stat strong { font: 400 clamp(3rem, 5.4vw, 5rem)/1.05 var(--serif); letter-spacing: -.045em; }
+.yc-study ul { list-style: none; display: flex; flex-wrap: wrap; gap: 12px 14px; margin: 22px 0 0; padding: 16px 0; border-block: 1px solid var(--line); font: 650 1.06rem/1.45 var(--sans); }
+.yc-study .study-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 19px; margin-top: 22px; background: var(--type); color: var(--field); text-decoration: none; font-weight: 700; }
+.yc-study .study-link:hover { text-decoration: underline; }
+.yc-study .study-link:focus-visible { outline-color: var(--type); }
+.yc-study small { display: block; margin-top: 10px; font-size: .85rem; }
+.leash .wrap { grid-template-columns: minmax(0,1fr) minmax(0,.72fr); gap: 8%; }
+.leash .access { margin-top: 20px; }
+.leash figure { background: var(--paper); padding: clamp(8px, 1vw, 16px); }
+.leash img { width: 100%; height: auto; display: block; mix-blend-mode: multiply; }
+
+@media (max-width: 900px) {
+  .trip-proof .case-inner { grid-template-columns: minmax(0,1fr); gap: 22px; }
+  .trip-proof .case-inner > div:not(:last-child) { padding-right: 0; }
+  .trip-proof .case-inner > div + div { border-left: 0; border-top: 1px solid #798e7d; padding: 22px 0 0; }
+  .trip-proof .dateline { margin-bottom: 12px; }
+  .source-index ul { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .source-index ul { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .yc-study .review-width, .leash .wrap { grid-template-columns: minmax(0,1fr); gap: 25px; }
+  .leash figure { grid-row: 1; max-width: 460px; }
+}
+@media (max-width: 440px) {
+  .source-index ul { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

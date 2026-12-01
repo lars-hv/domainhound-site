@@ -30,14 +30,6 @@ const shops = {
   Namecheap: ['www.namecheap.com', 'domain'], Dynadot: ['www.dynadot.com', 'domain'],
   Cloudflare: ['www.cloudflare.com', 'q'], Gandi: ['shop.gandi.net', 'search']
 };
-const installText = {
-  Claude: publishedApi + '/mcp',
-  'Claude Code': 'claude mcp add domain-hound -- npx -y domain-hound',
-  'Codex app': null,
-  'Codex (terminal)': 'codex mcp add domain-hound -- npx -y domain-hound',
-  ChatGPT: publishedApi + '/mcp',
-  'Other MCP': '{"mcpServers":{"domain-hound":{"command":"npx","args":["-y","domain-hound"]}}}'
-};
 const idea = 'an app that fixes delayed flights';
 const allTaken = 'qaorchidfern';
 const fixtureName = 'qaorbitfern';
@@ -410,7 +402,7 @@ async function runViewport(browser, engine, width, watchWorker) {
       assert.ok(await field.evaluate(input => input.validity.valueMissing && input.validationMessage));
       assert.equal(await region.isVisible(), false);
       await submit('bad..com', true);
-      await main.getByText(/Enter a name or a domain/).waitFor();
+      await main.getByText(/Enter a valid name or domain/).waitFor();
       assert.equal(await field.getAttribute('aria-invalid'), 'true');
       assert.equal(traffic.length, before);
       await shot('invalid');
@@ -419,33 +411,22 @@ async function runViewport(browser, engine, width, watchWorker) {
     await check('Agent setup, keyboard, copy and coverage', async () => {
       await home();
       const install = page.locator('#install');
-      for (const [client, content] of Object.entries(installText)) {
-        await page.evaluate(() => { window.__qaClipboard = null; });
-        if (client === 'Other MCP') {
-          await install.locator('summary').click();
-          await install.getByRole('button', exact('Copy config')).click();
-          await install.getByText('Config copied.', { exact: true }).waitFor();
-        } else {
-          const button = install.getByRole('button', exact(client));
-          await button.focus();
-          await button.press('Enter');
-          assert.equal(await button.getAttribute('aria-pressed'), 'true');
-          if (client === 'ChatGPT') {
-            assert.equal(await page.evaluate(() => window.__qaClipboard), null);
-            await install.getByRole('button', exact('Copy URL')).click();
-          }
-          if (client === 'Codex app') await install.getByText(/Settings > MCP servers > Add server > STDIO/).waitFor();
-          else assert.equal(await install.locator('[data-for-client]:visible code').innerText(), content);
-          assert.equal(await install.getByRole('link', exact('Full guide')).isVisible(), client === 'Claude');
-          assert.equal(await install.locator('#plugins').isVisible(), client === 'ChatGPT');
-          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Installer fits viewport');
-          await shot('installer-' + client.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, ''), install);
-        }
-        assert.equal(await page.evaluate(() => window.__qaClipboard), content);
+      for (const client of ['Claude', 'Codex']) {
+        assert.equal(await install.getByRole('link', exact(client)).getAttribute('href'), '/docs/' + client.toLowerCase() + '/');
       }
+      await install.getByRole('button', exact('ChatGPT')).press('Enter');
+      const chat = page.getByRole('dialog', exact('ChatGPT setup'));
+      await chat.getByRole('button', exact('Copy URL')).click();
+      assert.equal(await page.evaluate(() => window.__qaClipboard), publishedApi + '/mcp');
+      await page.keyboard.press('Escape');
+      await install.getByRole('button', exact('More')).click();
+      const more = page.getByRole('dialog', exact('More AI setups'));
+      await more.getByText('Other MCP clients', { exact: true }).click();
+      await more.getByRole('button', exact('Copy config')).click();
+      assert.equal(await page.evaluate(() => JSON.parse(window.__qaClipboard).mcpServers['domain-hound'].command), 'npx');
+      await more.getByRole('button', exact('Close')).click();
+      assert.equal(await page.locator('.source-index li').count(), 12);
       await shot('installer', install);
-      await page.locator('.coverage summary').click();
-      assert.ok(await page.locator('.coverage p').isVisible());
       await page.locator('#close a[href="#install"]').click();
       assert.equal(new URL(page.url()).hash, '#install');
     });
@@ -690,10 +671,11 @@ async function runViewport(browser, engine, width, watchWorker) {
 
     await check('Watch validation, consent, payload and manage page', async () => {
       await home();
+      await page.goto(new URL('/#watch-domain', site).href);
       const inline = page.locator('form#watch');
       assert.equal(await inline.locator('#watch-domain').inputValue(), '');
       await inline.getByRole('button').click();
-      await inline.getByText('Enter a domain like brightname.com.', { exact: true }).waitFor();
+      await inline.getByText('Enter a valid domain name.', { exact: true }).waitFor();
       await inline.locator('#watch-domain').fill('example.com');
       await inline.getByRole('button').click();
       await inline.getByText('Enter an email like you@example.com.', { exact: true }).waitFor();
@@ -719,7 +701,7 @@ async function runViewport(browser, engine, width, watchWorker) {
       await page.getByText(/Up to four emails per domain/).waitFor();
       await domain.fill('no-ending');
       await button.click();
-      await page.getByText('Enter a domain like brightname.com.', { exact: true }).waitFor();
+      await page.getByText('Enter a valid domain name.', { exact: true }).waitFor();
       assert.equal(await domain.getAttribute('aria-invalid'), 'true');
       await domain.fill('https://Example.com/hello');
       await email.fill('invalid-address');
