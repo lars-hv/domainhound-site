@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { webkit } = require('playwright-core');
+const { launchBrowser } = require('../browser-launch.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const stage = process.argv[2];
@@ -96,9 +97,10 @@ async function render() {
     return values[key];
   }).replace(/^[ \t]+$/gm, '');
   // Raster social cards work in link unfurlers without client JavaScript.
-  const browser = await webkit.launch({ headless: true });
+  const { browser, close } = await launchBrowser(webkit, { headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+    const context = await browser.newContext({ viewport: { width: 1200, height: 630 } });
+    const page = await context.newPage();
     const font = fs.readFileSync(path.join(root, 'assets/mulish-latin-wght-normal.woff2')).toString('base64');
     const palette = fs.readFileSync(path.join(root, 'assets/palette.css'), 'utf8')
       .replace('mulish-latin-wght-normal.woff2', 'data:font/woff2;base64,' + font);
@@ -119,7 +121,7 @@ async function render() {
     await page.screenshot({ path: path.join(output, 'share.png') });
     fs.writeFileSync(path.join(output, 'index.html'), html);
   } finally {
-    await browser.close();
+    await close();
   }
 }
-render().catch(error => { console.error(error); process.exitCode = 1; });
+render().catch(error => { console.error(error); process.exitCode ??= 1; });
