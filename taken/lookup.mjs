@@ -85,7 +85,14 @@ function dates(record, at) {
   if (statuses.includes('redemptionperiod')) timing += ' The owner can still restore it during redemption.';
   else if (statuses.includes('pendingdelete')) timing += ' Pending deletion. It may become available after the registry releases it.';
   else if (statuses.includes('expired') || (end && end <= now)) timing += ' The owner may still renew. A release date is unconfirmed.';
-  return { registered, timing, registration: start && start <= now ? { date: dateFormat.format(start), days: ageDays } : null };
+  let registration = null;
+  if (start && start <= now) {
+    const year = start.getUTCFullYear();
+    const anniversary = Date.UTC(year + 1, start.getUTCMonth(), start.getUTCDate());
+    const checkDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    registration = { date: dateFormat.format(start), days: ageDays, year, olderThanOneYear: checkDay > anniversary };
+  }
+  return { registered, timing, registration };
 }
 
 const pricePage = 'https://www.spaceship.com/domain-search/pricing/';

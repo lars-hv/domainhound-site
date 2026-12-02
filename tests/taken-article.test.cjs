@@ -10,9 +10,10 @@ const article = readFileSync(path.join(root, 'taken/index.html'), 'utf8');
 
 test('the article replaces all pilot findings and omits the held proof', () => {
   const text = article.replace(/<!--[\s\S]*?-->|<[^>]*>/g, ' ');
-  assert.doesNotMatch(text, /\b(?:pilot|220|102|22|Scenic Shortcut)\b/i);
+  assert.doesNotMatch(text, /\b(?:pilot|220|102|Scenic Shortcut)\b/i);
   assert.match(article, /<!--[^>]*Hound pick[^>]*-->/);
   assert.match(text, /2,198/);
+  assert.match(text, /2,398/);
 });
 
 async function withPage(run, registry) {
@@ -34,29 +35,39 @@ async function withPage(run, registry) {
   } finally { await browser.close(); }
 }
 
-test('every numeric claim is linked to an existing source', () => withPage(async page => {
-  const evidence = await page.locator('article').evaluate(article => {
-    const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
-    const claims = [];
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      if (/\d/.test(node.textContent)) {
-        claims.push([node.textContent, node.parentElement.closest('a')?.getAttribute('href')]);
-      }
-    }
-    return claims;
-  });
-  assert.ok(evidence.length > 40);
-  for (const [claim, href] of evidence) {
-    assert.ok(href, claim);
-    const url = new URL(href, origin + '/taken/');
-    if (url.origin === origin) {
+test('study claims have one source per paragraph or list and plain headings', () => withPage(async page => {
+  assert.equal(await page.locator('article :is(h1,h2,h3,.aside-line) a').count(), 0);
+  const blocks = await page.locator('article :is(p,ul,ol)').evaluateAll(nodes =>
+    nodes.map(node => ({ text: node.textContent, links: [...node.querySelectorAll('a')].map(a => a.href) })));
+  for (const {text, links} of blocks) {
+    assert.ok(links.length <= 1, text);
+    if (/\d/.test(text)) assert.equal(links.length, 1, text);
+    for (const href of links) {
+      const url = new URL(href);
+      if (url.origin !== origin) continue;
       const file = path.join(root, url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname);
-      assert.ok(existsSync(file), claim + ' ' + href);
+      assert.ok(existsSync(file), href);
       if (url.hash) assert.ok(readFileSync(file, 'utf8').includes('id="' + url.hash.slice(1) + '"'), href);
-    } else assert.equal(url.hostname, 'rdap.verisign.com');
+    }
   }
 }));
+
+test('headline switch changes the headline and deck together and preserves the findings', () =>
+  withPage(async page => {
+    for (const [query, headline, deck] of [
+      ['', /ModelConduit/, /1,669/], ['?h=b', /7 in 10/, /25.3%/],
+      ['?h=a', /ModelConduit/, /1,669/], ['?h=other', /ModelConduit/, /1,669/]
+    ]) {
+      await page.goto(origin + '/taken/' + query);
+      const title = await page.locator('h1').innerText();
+      assert.match(title, headline);
+      assert.match(await page.locator('.deck').innerText(), deck);
+      assert.ok((await page.title()).includes(title));
+      assert.equal(await page.locator('#ai-briefs li:visible').count(), 12);
+      assert.equal(await page.locator('#method ol li').count(), 12);
+      assert.equal(await page.locator('.opening a.action').getAttribute('href'), '/#search');
+    }
+  }));
 
 test('copy uses UTC calendar days and the exact result, and disappears without a valid date', async () => {
   let date;
@@ -68,7 +79,8 @@ test('copy uses UTC calendar days and the exact result, and disappears without a
     }));
     for (const [start, elapsed] of [
       ['2026-12-02T00:00:00Z','0 days'], ['2026-12-01T23:59:00Z','1 day'],
-      ['2020-12-02T12:00:00Z','2,191 days'], [null, null],
+      ['2025-12-02T00:00:00Z','365 days'], ['2025-12-01T23:59:00Z','since 2025'],
+      ['2020-12-02T12:00:00Z','since 2020'], [null, null],
       ['invalid',null], ['2026-12-03T00:00:00Z',null],
     ]) {
       date = start;
@@ -77,7 +89,8 @@ test('copy uses UTC calendar days and the exact result, and disappears without a
       await page.locator('#results:not([hidden])').waitFor();
       const copy = page.getByRole('button',{name:'Copy',exact:true});
       if (elapsed) {
-        const expected = 'example.com was taken ' + elapsed + ' before I looked.';
+        const phrase = elapsed.startsWith('since') ? 'has been taken ' + elapsed : 'was taken ' + elapsed + ' before I looked';
+        const expected = 'example.com ' + phrase + '. https://domainhound.dev/taken/';
         assert.equal(await page.locator('#results .copy-line').innerText(), expected);
         await copy.click();
         assert.equal(await page.locator('body').getAttribute('data-copied'), expected);

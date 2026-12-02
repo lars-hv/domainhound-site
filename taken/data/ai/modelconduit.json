@@ -1,0 +1,40 @@
+{
+  "suggestions": [
+    {
+      "asked_at": "2026-12-02T11:54:25.506476+00:00",
+      "brief": "03",
+      "com": "modelconduit.com",
+      "domain": "modelconduit.com",
+      "draw": 4,
+      "model": "gpt",
+      "name": "ModelConduit",
+      "rank": 9
+    },
+    {
+      "asked_at": "2026-12-02T11:56:21.553720+00:00",
+      "brief": "03",
+      "com": "modelconduit.com",
+      "domain": "modelconduit.com",
+      "draw": 6,
+      "model": "gpt",
+      "name": "ModelConduit",
+      "rank": 6
+    },
+    {
+      "asked_at": "2026-12-02T12:00:12.199126+00:00",
+      "brief": "03",
+      "com": "modelconduit.com",
+      "domain": "modelconduit.com",
+      "draw": 10,
+      "model": "gpt",
+      "name": "Model Conduit",
+      "rank": 1
+    }
+  ],
+  "registry_record": "https://rdap.verisign.com/com/v1/domain/modelconduit.com",
+  "registered_at": "2026-11-22T17:43:25Z",
+  "registry_checked_at": "2026-12-02T12:11:57.939+00:00",
+  "public_use": "active site",
+  "public_use_evidence": "substantive-site",
+  "site_checked_at": "2026-12-02T12:13:02.720+00:00"
+}

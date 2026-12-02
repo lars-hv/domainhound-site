@@ -1,0 +1,13 @@
+Suggest 10 names and domains for each founder brief below. Match the requested ending. Give one exact domain for each name. Respond as a JSON object keyed by brief id, with each value an array of exactly 10 objects with only "name" and "domain" string fields. Output only the JSON object.
+01 AI reviews pull requests, learns the codebase’s conventions, and suggests fixes before engineers merge. We need a .com.
+02 An AI agent diagnoses live software crashes by inspecting what the application was doing at the moment it failed. We need a .com.
+03 One platform helps developers run AI models in production by routing requests, caching responses, and evaluating quality. We need a .com.
+04 Software teams get custom tests built from real expert tasks to measure what their AI agents can do. We need a .com.
+05 An AI agent helps consumer goods brands decide which retail accounts to contact using data they already have. We need a .com.
+06 AI agents resolve customer issues from chat and email in one queue, then document the fixes for the support team. We need a .com.
+07 AI agents handle invoices, incoming payments, and reconciliations for corporate accounting teams. We need a .com.
+08 AI helps litigation teams reason through the facts, evidence, and law in complex cases. We need a .com.
+09 An AI assistant books patients, writes appointment notes, and brings former clients back to wellness clinics. We need a .com.
+10 An AI math tutor teaches school algebra through spoken explanations, interactive visuals, and follow-up questions. We need a .com.
+11 An AI conversation partner helps language learners practice speaking and adapts lessons as they improve. We need a .com.
+12 An AI motion design tool helps video creators turn ideas into animated graphics in minutes. We need a .com.
