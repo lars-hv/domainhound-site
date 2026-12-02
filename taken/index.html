@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-edition="draft">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https:; form-action 'none'; base-uri 'none'">
+  <title>Who has your .com? · Domain Hound</title>
+  <meta name="description" content="Look up a domain’s registration, signs it’s for sale and public ways to reach the owner.">
+  <link rel="icon" type="image/svg+xml" href="./paper-snarl.svg">
+  <link rel="stylesheet" href="./page.css">
+  <script type="module" src="./page.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <a href="/" aria-label="Domain Hound home"><img src="./paper-snarl.svg" alt="" width="137" height="50"></a>
+      <a href="/#search">Domain search</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="plate">
+      <div class="lead">
+        <h1>Who has your .com?</h1>
+        <p>See if it’s for sale and how to reach the owner.</p>
+      </div>
+      <form id="lookup-form" autocomplete="off">
+        <label for="domain">Name or domain</label>
+        <p id="privacy-note">Your browser sends the name to public lookup services and the domain’s website. Domain Hound never logs or stores it.</p>
+        <div class="field">
+          <input id="domain" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" aria-describedby="privacy-note" required>
+          <button id="check" type="submit" disabled>Check domain</button>
+        </div>
+      </form>
+      <p id="module-note">The lookup needs JavaScript. If it doesn’t load, use <a href="https://lookup.icann.org/en">ICANN Lookup</a>.</p>
+      <aside class="pilot" aria-labelledby="pilot-title">
+        <h2 class="caption" id="pilot-title">Pilot · Checked <time datetime="2026-11-29">29 Nov 2026</time></h2>
+        <p>GPT and Claude suggested 220 .coms. <strong>102 were taken.</strong> For <strong>22</strong> of those, the current registration began in 2026.</p>
+        <p class="specimen">For <b>inkandterms<wbr>.com</b>, the current registration began on <time datetime="2026-11-28">28 Nov 2026</time>, one day before the check. <a class="source" href="https://rdap.verisign.com/com/v1/domain/inkandterms.com">Verisign record</a></p>
+        <template id="draft-note">
+          <div class="draft-note">
+            <p><strong>Draft TODO · Final finding</strong> · Add counts by model and link the data.</p>
+            <p><strong>Draft TODO · Final example</strong> · Add the dated public record from the final sample.</p>
+          </div>
+        </template>
+      </aside>
+    </div>
+
+    <div class="feedback">
+      <p id="status" role="status" aria-atomic="true"></p>
+      <button type="button" id="cancel" hidden>Cancel check</button>
+    </div>
+    <section id="results" aria-label="Lookup results" aria-busy="false" hidden></section>
+
+    <details class="method">
+      <summary>Method, sources and limits</summary>
+      <div>
+        <h2>How we counted the names</h2>
+        <p>We gave GPT and Claude 12 fictional business briefs and asked for names without availability checks. We counted each .com suggestion, including one repeat among the 102 taken suggestions (101 distinct domains).</p>
+        <p>We also shuffled the same words into pairs. Of 164 taken pairs, the current registration began in 2026 for 35. If a name lapses, its next registration gets a new start date. The date alone tells us little about who chose the name or why.</p>
+        <h2>What a lookup can tell you</h2>
+        <p><a href="https://www.iana.org/assignments/rdap-dns/">IANA’s registry directory</a> lists the registration data service (RDAP) for each supported ending. The registry supplies the current registration dates. When available, a linked registrar record can supply public owner or contact details. <a href="https://lookup.icann.org/en/faq">ICANN’s lookup guide</a> explains which details can be private.</p>
+        <p>Nameservers can point to a marketplace. A listing can show an asking price. Only the seller can confirm the terms, and expiry alone doesn’t guarantee availability.</p>
+        <p>If a service limits requests or blocks browser access, that part of the result stays unknown. <a href="https://lookup.icann.org/en">Check a public record at ICANN Lookup</a>.</p>
+      </div>
+    </details>
+    <a class="closing" href="/#search">Or find a name you can get today</a>
+  </main>
+
+  <footer><div class="wrap foot"><span>Domain Hound by BrightBoard</span><a href="/privacy/">Privacy</a></div></footer>
+</body>
+</html>

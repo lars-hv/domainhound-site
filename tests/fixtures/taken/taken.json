@@ -1,0 +1,33 @@
+{
+  "fixtureSource": "https://rdap.verisign.com/com/v1/domain/example.com",
+  "recordedAt": "2026-12-01",
+  "status": 200,
+  "contentType": "application/rdap+json",
+  "body": {
+    "objectClassName": "domain",
+    "ldhName": "EXAMPLE.COM",
+    "events": [
+      {
+        "eventAction": "registration",
+        "eventDate": "1995-08-14T04:00:00Z"
+      },
+      {
+        "eventAction": "expiration",
+        "eventDate": "2027-08-13T04:00:00Z"
+      },
+      {
+        "eventAction": "last changed",
+        "eventDate": "2026-08-14T08:01:43Z"
+      },
+      {
+        "eventAction": "last update of RDAP database",
+        "eventDate": "2026-12-01T00:30:28Z"
+      }
+    ],
+    "status": [
+      "client delete prohibited",
+      "client transfer prohibited",
+      "client update prohibited"
+    ]
+  }
+}
