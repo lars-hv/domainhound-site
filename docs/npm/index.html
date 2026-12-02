@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/assets/brand-b.css">
   <link rel="stylesheet" href="/assets/guides.css">
-  <link rel="icon" type="image/svg+xml" href="/assets/hound-mark.svg">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/hunt/icon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/hunt/icon-32.png">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="/assets/hunt/icon-180.png">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -26,13 +28,16 @@
   "url": "https://domainhound.dev/docs/npm/"
 }
   </script>
+<link rel="stylesheet" href="/assets/hunt/secondary.css">
+<link rel="stylesheet" href="/assets/hunt/proof/footer.css">
 </head>
 <body class="install-docs">
-<header class="mast">
-  <div class="wrap mast-inner">
-    <a class="brand" href="/"><span>domainhound.dev</span></a>
-    <nav aria-label="Main"><a href="/#search">Search</a><a href="/watch/">Watch</a></nav>
-  </div>
+<header class="hunt-mast" id="top">
+  <a href="/watch/">Watch a domain</a>
+  <a class="snarl-lockup" href="/" aria-label="Domain Hound home">
+  <img src="/assets/hunt/primary-paper.svg" alt="" width="275" height="101">
+  </a>
+  <a href="/docs/">Setup</a>
 </header>
 <main class="guide wrap">
   <p><a href="/docs/">Install guides</a></p>
@@ -47,12 +52,16 @@
   <section aria-labelledby="verify">
     <h2 id="verify">Try a domain and a name</h2>
     <ul>
-      <li>Ask “Use Domain Hound to check whether example.com is available.” The <code>check_domains</code> tool should report it as taken.</li>
-      <li>Ask “Use Domain Hound to screen the name Fern Quartz Studio.” The <code>triage_names</code> tool checks the name and reports the findings it can verify.</li>
+      <li>Ask “Use Domain Hound to check whether tripfixer.app is available.” The <code>check_domains</code> tool should report it as taken.</li>
+      <li>Ask “Use Domain Hound to screen my project name.” The <code>triage_names</code> tool checks the name and reports the findings it can verify.</li>
     </ul>
     <p>For tool options and purchase settings, see the <a href="https://www.npmjs.com/package/domain-hound">README on npm</a>.</p>
   </section>
 </main>
-<footer><div class="wrap foot"><a href="/">domainhound.dev</a><a href="/guides/">Guides</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></footer>
+<footer class="hunt-footer">
+  <div class="wrap"><span>Domain Hound by BrightBoard</span>
+    <nav aria-label="More"><a href="/guides/">Guides</a><span aria-hidden="true">·</span><a href="/privacy/">Privacy</a><span aria-hidden="true">·</span><a href="/terms/">Terms</a></nav>
+  </div>
+</footer>
 </body>
 </html>

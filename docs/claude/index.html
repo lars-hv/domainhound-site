@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/assets/brand-b.css">
   <link rel="stylesheet" href="/assets/guides.css">
-  <link rel="icon" type="image/svg+xml" href="/assets/hound-mark.svg">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/hunt/icon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/hunt/icon-32.png">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="/assets/hunt/icon-180.png">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -45,13 +47,16 @@
   ]
 }
   </script>
+<link rel="stylesheet" href="/assets/hunt/secondary.css">
+<link rel="stylesheet" href="/assets/hunt/proof/footer.css">
 </head>
 <body class="install-docs">
-<header class="mast">
-  <div class="wrap mast-inner">
-    <a class="brand" href="/"><span>domainhound.dev</span></a>
-    <nav aria-label="Main"><a href="/#search">Search</a><a href="/watch/">Watch</a></nav>
-  </div>
+<header class="hunt-mast" id="top">
+  <a href="/watch/">Watch a domain</a>
+  <a class="snarl-lockup" href="/" aria-label="Domain Hound home">
+  <img src="/assets/hunt/primary-paper.svg" alt="" width="275" height="101">
+  </a>
+  <a href="/docs/">Setup</a>
 </header>
 <main class="guide wrap">
   <h1>Use Domain Hound in Claude</h1>
@@ -74,11 +79,11 @@
   <section aria-labelledby="examples">
     <h2 id="examples">Try these prompts</h2>
     <dl>
-      <dt>“Use Domain Hound to check if example.com is available.”</dt>
+      <dt>“Use Domain Hound to check if tripfixer.app is available.”</dt>
       <dd>The status of that exact domain. The result says whether it is taken, available or could not be confirmed.</dd>
-      <dt>“Compare .com, .dev and .app for Fern Quartz Studio. Show three-year costs and any exact US trademark matches.”</dt>
+      <dt>“Compare .com, .dev and .app for my project name. Show three-year costs and any exact US trademark matches.”</dt>
       <dd>The three endings, published prices for available domains, a pick if one fits the budget, and name-check results. A trademark match includes a link when a record is available.</dd>
-      <dt>“Check the US App Store for an app named Fern Quartz Studio.”</dt>
+      <dt>“Check the US App Store for my app name.”</dt>
       <dd>Matching US App Store titles and links, or a message that no match was found or the check could not finish.</dd>
     </dl>
     <p>Trademark results cover exact live US word marks. Search aid, not legal advice.</p>
@@ -96,7 +101,11 @@
     <p>For help with Domain Hound, <a href="https://github.com/lars-hv/domain-hound/issues">open a GitHub issue</a>. Issues are public. Leave private names and account details out of your report.</p>
   </section>
 </main>
-<footer><div class="wrap foot"><a href="/">domainhound.dev</a><a href="/guides/">Guides</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></footer>
+<footer class="hunt-footer">
+  <div class="wrap"><span>Domain Hound by BrightBoard</span>
+    <nav aria-label="More"><a href="/guides/">Guides</a><span aria-hidden="true">·</span><a href="/privacy/">Privacy</a><span aria-hidden="true">·</span><a href="/terms/">Terms</a></nav>
+  </div>
+</footer>
 <script type="module" src="/assets/guide-usage.mjs"></script>
 </body>
 </html>

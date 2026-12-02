@@ -1,0 +1,14 @@
+.hunt-footer .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 .5em;
+  padding-block: 12px;
+  font: 400 clamp(.77rem, 3.5vw, .9rem)/1.5 var(--sans);
+}
+.hunt-footer nav { display: flex; align-items: baseline; gap: .45em; }
+.hunt-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (max-width: 360px) {
+  .hunt-footer .wrap { width: calc(100% - 20px); }
+}

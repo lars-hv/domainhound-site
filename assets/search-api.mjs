@@ -56,7 +56,8 @@ function domainItem(row, cap = Infinity) {
   const prices = confirmed && !premium && row.priceShown && Array.isArray(row.prices) ? row.prices : [];
   const quotes = prices.filter(validPrice).map(offer => ({
     ...offer, buyUrl: shopUrl(offer.buyUrl)
-  })).sort((a, b) => a.threeYearUsd - b.threeYearUsd || a.firstPaymentUsd - b.firstPaymentUsd);
+  })).sort((a, b) => a.threeYearUsd - b.threeYearUsd || a.firstYearUsd - b.firstYearUsd ||
+    Number(Boolean(b.buyUrl)) - Number(Boolean(a.buyUrl)) || a.firstPaymentUsd - b.firstPaymentUsd);
   const offer = quotes.find(quote => quote.buyUrl && quote.threeYearUsd <= cap) || null;
   return { domain: row.domain, status, premium, eligibility: row.eligibility, quotes, offer, cap,
     ...(row.checkedFrom === 'browser' && { checkedFrom: 'browser' }) };
@@ -89,7 +90,7 @@ function ideaItem(entry, snapshotDate) {
   const rows = Array.isArray(entry?.domains) ? entry.domains : [];
   const row = rows.find(candidate => candidate?.domain === pick?.domain);
   if (!row || typeof entry.name !== 'string' || !entry.name) return null;
-  const prices = pick.prices ?? compactOffer({ ...pick, checkedAt: null, snapshotDate });
+  const prices = pick.prices ?? (row.prices?.length ? row.prices : compactOffer({ ...pick, checkedAt: null, snapshotDate }));
   const item = domainItem({ ...row, priceShown: true, prices }, 60);
   if (!item?.offer) return null;
   const score = entry.score;
@@ -119,7 +120,7 @@ function bestItem(data) {
     offer.buyUrl === pick.buyUrl && pickTerms.every(key => offer[key] === pick[key]) &&
     Boolean(offer.needsCloudflareDns) === Boolean(pick.needsCloudflareDns));
   const cap = data.choice.capUsd;
-  return pickPrice ? { ...item, pickPrice, pickBudget: Number.isFinite(cap) && cap >= pick.threeYearUsd ? cap : null } : null;
+  return pickPrice ? { ...item, pickBudget: Number.isFinite(cap) && cap >= pick.threeYearUsd ? cap : null } : null;
 }
 
 const asciiLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -171,11 +172,11 @@ function ideaResult(data) {
   const items = data.names.filter(entry => !flagged(entry))
     .map(entry => ideaItem(entry, data.priceSnapshot?.checkedAt))
     .filter(Boolean);
-  // The initial list keeps the generator's order so early cards stay put.
-  if (!initial) items.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  // Names keep the generator's response order; the page shows no score.
   return {
     items, complete: data.complete, shareUrl: shareUrl(data.share), generationSource: data.path,
     generationDetails: initial ? generationDetails(data.details) : null,
+    ...(data.recovery?.secondPass && typeof data.notice === 'string' && { recoveryNotice: data.notice }),
     suggestions: initial && Array.isArray(data.suggestions) ? data.suggestions
       .filter(entry => ['qwen', 'llama'].includes(entry?.source) && typeof entry.name === 'string' && entry.name.length <= 60)
       .slice(0, 4).map(entry => entry.name) : []
@@ -247,7 +248,9 @@ async function checkName(name, signal, playCacheOnly) {
   if (!seen.length) return result;
   seen.forEach(value => query.append('seen', value));
   try {
-    return await request('/v1/check?' + query, signal);
+    // Browser evidence is not shareable, so keep the server's own receipt from the first reply.
+    const next = await request('/v1/check?' + query, signal);
+    return next?.share ? next : { ...next, share: result.share };
   } catch (error) {
     if (signal?.aborted) throw error;
     return result;
@@ -295,7 +298,9 @@ export async function runSearch(mode, input, signal, cap = Infinity) {
   const result = {
     items: items.filter(Boolean), complete: data.complete,
     shareUrl: shareUrl(data.share), generationSource: data.path,
-    detailsPath: mode === 'name' && (items.some(item => item?.status === 'available') || [data.appStore, data.googlePlay, data.trademarks?.us].some(row => row?.status === 'pending')) &&
+    // A taken exact domain still loads its handles; a bare all-taken name does not.
+    detailsPath: mode === 'name' && (items.some(item => item?.status === 'available') || Boolean(checkedQuery(data.query)?.exactDomain) ||
+      [data.appStore, data.googlePlay, data.trademarks?.us, data.trademarks?.eu].some(row => row?.status === 'pending')) &&
       detailsPath.test(data.details?.path) ? data.details.path : null
   };
   if (mode === 'name') {
@@ -333,7 +338,8 @@ export function closeIdeas(name, signal) {
 export function mergeChecks(first, next) {
   const best = (before, after) => before && !['pending', 'unknown'].includes(before.status) ? before : after ?? before;
   return { ...first, ...next, appStore: best(first.appStore, next.appStore),
-    googlePlay: best(first.googlePlay, next.googlePlay), trademarks: { us: best(first.trademarks?.us, next.trademarks?.us) } };
+    googlePlay: best(first.googlePlay, next.googlePlay), trademarks: { us: best(first.trademarks?.us, next.trademarks?.us),
+      ...((first.trademarks?.eu || next.trademarks?.eu) && { eu: best(first.trademarks?.eu, next.trademarks?.eu) }) } };
 }
 
 export function loadDetails(path, signal) {

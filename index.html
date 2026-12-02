@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-skena-preview-theme="light">
+<html class="a" lang="en" data-skena-preview-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="google-site-verification" content="KQ0jdJwyXCjQOzVxXi4sd4pnQBRX2L8g2wHi60GNz0E" />
@@ -20,11 +20,16 @@
   <meta name="twitter:title" content="Domain Hound: Ask Claude or ChatGPT for a name or domain. Get one you can buy.">
   <meta name="twitter:description" content="It checks the domain, the cheapest shop including renewal, the app stores and US trademarks, in one answer. Free. Buy opens the shop.">
   <meta name="twitter:image" content="https://domainhound.dev/assets/social-preview.png">
-  <link rel="icon" href="assets/hound-mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/search.css">
-  <link rel="stylesheet" href="assets/home.css">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/hunt/icon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/hunt/icon-32.png">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="/assets/hunt/icon-180.png">
+  <link rel="stylesheet" href="/assets/hunt/hunt.css">
+  <link rel="stylesheet" href="/assets/hunt/proof/proof.css">
+  <link rel="stylesheet" href="/assets/hunt/proof/logos/marks.css">
+  <link rel="stylesheet" href="/assets/hunt/proof/footer.css">
+  <link rel="stylesheet" href="/assets/hunt/search.css">
   <meta name="domain-hound-api" content="https://domainhound-mcp.domainhound.workers.dev">
-  <noscript><style>#main-search, .clients, .hunt-form { display: none; }</style></noscript>
+  <noscript><style>#main-search, [data-setup-dialog], .hunt-form { display: none !important; }</style></noscript>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -85,88 +90,42 @@
   }
   </script>
 </head>
-<body>
-<main id="top">
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="lead">
-        <a class="paper-art" href="/" aria-label="Domain Hound home">
-          <span class="paper-word first">Domain</span>
-          <span class="paper-word second">Hound</span>
-          <span class="paper-dog"><img src="assets/hound-mark.svg" width="180" height="180" alt=""></span>
-        </a>
-        <h1>Ask Claude or ChatGPT for a name or domain. Get one you can buy.</h1>
-        <p class="subline">It checks the domain, the cheapest shop including renewal, the app stores and US trademarks, in one answer. Free.</p>
-        <div class="setup" id="install" tabindex="-1">
-          <p id="setup-label">Choose one setup for your agent</p>
-          <div class="clients" role="group" aria-labelledby="setup-label" hidden>
-            <button type="button" data-client="claude">Claude</button>
-            <button type="button" data-client="claude-code">Claude Code</button>
-            <button type="button" data-client="codex">Codex (terminal)</button>
-            <button type="button" data-client="codex-app">Codex app</button>
-            <button type="button" data-client="chatgpt">ChatGPT</button>
-          </div>
-          <div class="install-step" id="setup-step">
-            <div data-for-client="claude">
-              <noscript><h3>Claude</h3></noscript>
-              <ol>
-                <li>Open Settings &gt; Connectors &gt; Add custom connector.</li>
-                <li>Name it Domain Hound and paste the URL.</li>
-                <li>Ask “Is brightboard.com available? Find me the best domain.”</li>
-              </ol>
-              <code data-copy tabindex="0">https://domainhound-mcp.domainhound.workers.dev/mcp</code>
-              <a href="/docs/claude/">Full guide</a>
-            </div>
-            <div data-for-client="claude-code">
-              <noscript><h3>Claude Code</h3></noscript>
-              <p>Requires Node.js 20+. Paste in your terminal, not in the chat. Then start a new Claude Code session.</p>
-              <code data-copy tabindex="0">claude mcp add domain-hound -- npx -y domain-hound</code>
-              <a href="/docs/claude-code/">Full guide</a>
-            </div>
-            <div data-for-client="codex">
-              <noscript><h3>Codex (terminal)</h3></noscript>
-              <p>Install Node.js 20+ and Codex. Sign in with <kbd>codex login</kbd> if needed. Run this in your terminal, then start a new Codex session.</p>
-              <code data-copy tabindex="0">codex mcp add domain-hound -- npx -y domain-hound</code>
-              <a href="/docs/codex/">Full guide</a>
-            </div>
-            <div data-for-client="codex-app">
-              <noscript><h3>Codex app</h3></noscript>
-              <p>Already set up in the terminal on this computer? Restart the app and start a new local Codex chat. Adding it again can duplicate the tools.</p>
-              <ol>
-                <li>For a new setup, install Node.js 20+ and sign in to Codex.</li>
-                <li>Open Settings &gt; MCP servers &gt; Add server &gt; STDIO.</li>
-                <li>Enter <kbd>domain-hound</kbd> for the name and <kbd>npx</kbd> for the command. Add two separate arguments, <kbd>-y</kbd> and <kbd>domain-hound</kbd>.</li>
-                <li>Save, select Restart, then start a new local Codex chat. Ask “Is brightboard.com available?”</li>
-              </ol>
-            </div>
-            <div data-for-client="chatgpt">
-              <noscript><h3>ChatGPT</h3></noscript>
-              <p>Set this up on the ChatGPT web app. If you use ChatGPT on desktop, open ChatGPT in your browser.</p>
-              <p>Pro supports read-only connections. On Business, ask an admin or owner to set it up. On Enterprise or Edu, admins, owners and members with permission can add it.</p>
-              <ol>
-                <li>Open <a id="plugins" href="https://chatgpt.com/plugins">ChatGPT Plugins</a>, choose +, then Add custom MCP server.</li>
-                <li>Name it Domain Hound. Paste the URL below under Connection and choose No authentication.
-                  <code id="chatgpt-url" tabindex="0">https://domainhound-mcp.domainhound.workers.dev/mcp</code>
-                  <button type="button" class="setup-copy" id="chatgpt-copy" hidden>Copy URL</button>
-                </li>
-                <li>Read the risk warning, tick the acknowledgment and choose Create as a plugin. Review the tools, then install.</li>
-                <li>Start a new chat, select @Domain Hound and ask “Is brightboard.com available?”</li>
-              </ol>
-            </div>
-            <p id="copied" role="status"></p>
-            <details class="other-setup">
-              <summary>Other MCP clients</summary>
-              <code id="other-config">{"mcpServers":{"domain-hound":{"command":"npx","args":["-y","domain-hound"]}}}</code>
-              <button type="button" class="setup-copy" id="other-copy" hidden>Copy config</button>
-              <span role="status" id="other-status"></span>
-            </details>
-          </div>
-        </div>
-        <div id="search">
+<body class="home"><main id="top">
+<header class="hero result-mast">
+  <div class="review-width bar">
+  <a class="paper-art snarl-lockup" href="/" aria-label="Domain Hound home">
+  <img src="/assets/hunt/primary-paper.svg" alt="" width="275" height="101">
+  </a>
+  <a class="search-again" href="#name">Search again</a>
+  <div class="ai">
+  <span>Use it in your AI chat. Free.</span>
+  <nav aria-label="AI chat setup" class="choices">
+  <a href="/docs/claude/">Claude</a>
+  <button data-setup-dialog="setup-chatgpt">ChatGPT</button>
+  <a href="/docs/codex/">Codex</a>
+  <button data-setup-dialog="setup-more">More</button>
+  </nav>
+  </div>
+  </div>
+</header>
+<section class="plate hero" data-preflight-section="Name it already.">
+<header class="mast">
+  <a href="/watch/">Watch a domain</a>
+  <a class="paper-art snarl-lockup" href="/" aria-label="Domain Hound home">
+  <img src="/assets/hunt/primary-paper.svg" alt="" width="275" height="101">
+  </a>
+  <a href="/docs/">Setup</a>
+</header>
+<div class="intro"><p class="eyeline">The .com is taken. Again.</p><h1>Name it already.</h1><p class="subline">Find a startup name you can actually buy.</p></div>
+<figure class="pack"><img class="etching" src="/assets/hunt/rider-and-pack.webp" width="2172" height="724" alt="A huntsman in a scarlet coat rides behind four hounds running toward tripfixer.app."><figcaption><svg viewBox="0 0 120 48" preserveAspectRatio="none" aria-hidden="true"><path d="M2 3 C50 0 68 11 60 19 C51 26 41 13 58 15 Q85 17 88 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.7 4"/></svg><a href="#real-search">tripfixer.app</a></figcaption></figure>
+<div class="tools"><div class="setup" id="install" tabindex="-1"><p id="setup-label">Use it in your AI chat. Free.</p>
+<div class="clients" role="group" aria-labelledby="setup-label"><a href="/docs/claude/">Claude</a><button type="button" data-setup-dialog="setup-chatgpt">ChatGPT</button><a href="/docs/codex/">Codex</a><button type="button" data-setup-dialog="setup-more">More</button></div>
+<p class="trust">Never buys without you.</p></div>
+<div id="search">
           <form class="hunt-form" id="main-search" data-mode="auto">
             <label for="name">Or try it here</label>
             <div class="small-field">
-              <input id="name" value="concierge.com" placeholder="Name or domain" required maxlength="400" autocapitalize="none" spellcheck="false" aria-describedby="search-hint-text">
+              <input id="name" placeholder="Name or idea" required maxlength="400" autocapitalize="none" spellcheck="false" aria-describedby="search-hint-text">
               <button type="submit" class="hunt-submit" disabled>Check</button>
             </div>
             <p class="search-hint" hidden><span class="sr-only" id="search-hint-text" aria-live="polite"></span><button type="button" class="hint-switch"></button></p>
@@ -179,49 +138,81 @@
           </form>
           <noscript><p>Turn on JavaScript to search here, or <a href="#install">open the agent setup</a>.</p></noscript>
         </div>
-      </div>
-      <div id="real-search" class="stage">
-        <div class="phone" role="group" aria-label="Reconstruction of the Tripfixer name hunt">
-          <div class="screen">
-            <div class="status-bar" aria-hidden="true">
-              <span>9:41</span><i class="island"></i>
-              <svg viewBox="0 0 53 13" fill="currentColor">
-                <path d="M0 9h2.5v3H0zm4-2.5h2.5V12H4zM8 4h2.5v8H8zm4-3h2.5v11H12z"/>
-                <path d="M18 4.6a9.4 9.4 0 0 1 13 0m-10.6 2.5a5.9 5.9 0 0 1 8.2 0m-5.8 2.4a2.4 2.4 0 0 1 3.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="24.5" cy="11.1" r="1"/>
-                <rect x="35" y="2.5" width="15" height="8.5" rx="2" fill="none" stroke="currentColor"/>
-                <rect x="36.6" y="4.1" width="11.8" height="5.3" rx="1"/><path d="M51 5h1.4v3.5H51z"/>
-              </svg>
-            </div>
-            <div class="contact"><span class="avatar"><img src="assets/hound-mark.svg" alt=""></span>Domain Hound</div>
-            <div class="thread">
-              <p class="dateline">24 Nov 2026</p>
-              <div class="message outgoing"><p class="bubble">concierge.com is taken. Find a name for my travel app.</p></div>
-              <div class="message incoming">
-                <div class="bubble result-bubble">
-                  <p>360 names sniffed.</p>
-                  <strong>tripfixer.app</strong>
-                  <div class="price"><b>$8.28</b> first year<br><b>$14.49</b> at renewal</div>
-                  <p>You bought it at Spaceship for $8.28.</p>
-                </div>
-              </div>
-              <div class="checks">
-                <time datetime="2026-11-25">25 Nov 2026</time>
-                <p>No match on the US App Store. No exact live US trademark or GitHub profile found.</p>
-                <details class="coverage">
-                  <summary>Google Play and social handles</summary>
-                  <p>Also checks Google Play, LinkedIn, X, Instagram, TikTok, YouTube and GitHub.</p>
-                </details>
-              </div>
-            </div>
-            <div class="home-bar" aria-hidden="true"></div>
-          </div>
-        </div>
-      </div>
+</div>
+</section>
+<section class="case trip-proof" id="real-search" aria-label="Reconstruction of the Tripfixer name hunt">
+  <div class="case-inner">
+    <div><p class="dateline">THE ASK · 24 NOV 2026</p><blockquote>concierge.com is taken. Find a name for my travel app.</blockquote></div>
+    <div><p class="dateline">THE FIND</p><p>360 names sniffed.</p><h2>tripfixer.app</h2>
+      <p><span class="tariff">$8.28 first year</span><span class="tariff">$14.49 a year after</span></p><p class="purchase">Bought at Spaceship.</p>
+    </div>
+    <div><p class="dateline">THE CHECKS · 25 NOV 2026</p>
+      <dl>
+        <div><dt><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m3 10 4.5 4.5L17 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Domain</dt><dd>Available</dd></div>
+        <div><dt><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m3 10 4.5 4.5L17 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>App Store (US)</dt><dd>No match</dd></div>
+        <div><dt><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m3 10 4.5 4.5L17 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>GitHub</dt><dd>No profile</dd></div>
+        <div><dt><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m3 10 4.5 4.5L17 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>US trademark</dt><dd>No exact match</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+<section class="how-it-works" id="how-it-works" aria-labelledby="how-title" tabindex="-1">
+  <div class="review-width">
+    <h2 id="how-title">How the Hound works</h2>
+    <div class="how-copy">
+      <ul role="list">
+        <li><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m3 10 4.5 4.5L17 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> Free. No account.</li>
+        <li><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m3 10 4.5 4.5L17 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> We find names you can actually get, and the cheapest place to buy the domain, renewal included.</li>
+        <li><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m3 10 4.5 4.5L17 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> Some shops may pay us a small referral when you buy through our link. You pay the same price.</li>
+      </ul>
+      <p><strong>Money never changes what we recommend. The cheapest shop always comes first, even when it pays us nothing.</strong></p>
+    </div>
+  </div>
+</section>
+<section class="source-index" aria-labelledby="sources-title">
+  <div class="review-width"><h2 id="sources-title">What the Hound checks. Free.</h2>
+    <ul>
+      <li><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="12.5"/><ellipse cx="16" cy="16" rx="5.7" ry="12.5"/><path d="M4 13h24M5 21h22"/></svg><span>Domain and cheapest shop</span></li>
+      <li><img src="/assets/brands/appstore.svg" width="32" height="32" alt=""><span>App Store</span></li>
+      <li><img src="/assets/brands/googleplay.svg" width="32" height="32" alt=""><span>Google Play</span></li>
+      <li><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="9" width="26" height="19" rx="3"/><path d="M11 9V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M3 15q13 8 26 0"/><path d="M16 16v5"/></svg><span>LinkedIn®</span></li>
+      <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span>Instagram</span></li>
+      <li><img alt="" src="/assets/brands/x.svg" width="27" height="27"><span>X</span></li>
+      <li><img src="/assets/hunt/proof/logos/tiktok.svg" width="32" height="32" alt=""><span>TikTok</span></li>
+      <li><img alt="" src="/assets/hunt/proof/youtube.svg" width="27" height="27"><span>YouTube</span></li>
+      <li><img alt="" src="/assets/brands/github.svg" width="27" height="27"><span>GitHub</span></li>
+      <li><svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M7 11v7a3.5 3.5 0 0 0 7 0v-7m10.2 1.2c-1.4-1.6-6.3-2-6.3 1 0 3.4 7 2 7 5.5 0 3.2-5 3.8-7.6 1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>US trademarks</span></li>
+      <li><svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M13.5 11H7.8v10h5.7M8 16h4.5M17.5 11v6.8a3.5 3.5 0 0 0 7 0V11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>EU trademarks</span></li>
+      <li><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="11" r="4.5"/><path d="M3 26c0-5.3 4.3-9 10-9 5.6 0 10 3.7 10 9"/><path d="M21 7.5a4.5 4.5 0 0 1 0 8.5m3 3c2.6 1.1 4.6 3.4 5 7"/></svg><span>Who else uses the name</span></li>
+    </ul>
+  </div>
+</section>
+<section class="yc-study" aria-labelledby="study-title">
+  <div class="review-width">
+    <div><h2 id="study-title">What 1,581 SF YC startups did when the .com was taken</h2></div>
+    <div><p class="study-stat"><strong>More than half</strong> <span>of them aren’t on .com.</span></p>
+      <ul aria-label="Startups in the study">
+      <li><img alt="" width="32" height="32" src="/assets/hunt/proof/logos/campfire.png"><span>Campfire</span></li>
+      <li><img alt="" width="32" height="32" src="/assets/hunt/proof/logos/outset.png"><span>Outset</span></li>
+      <li><img alt="" width="32" height="32" src="/assets/hunt/proof/logos/middleware.png"><span>Middleware</span></li>
+      <li><img alt="" width="32" height="32" src="/assets/hunt/proof/logos/electric-air.png"><span>Electric Air</span></li>
+      <li><img alt="" width="32" height="32" src="/assets/hunt/proof/logos/reflex.png"><span>Reflex</span></li>
+      <li><img alt="" width="32" height="32" src="/assets/hunt/proof/logos/artisan.png"><span>Artisan</span></li>
+    </ul>
+      <a class="study-link" href="/sf/">Read the study</a><small>Not affiliated with Y Combinator.</small>
+    </div>
+  </div>
+</section>
+  <section class="band close leash" id="close">
+    <div class="wrap">
+      <div><h2>You hold the leash.</h2><p>With Spaceship connected, your local agent buys with your approval and sets up your site.</p><p class="owner">Your agent can also find owner details and draft an offer.</p>
+      <a class="access" href="#install">Use it in your AI chat <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></a></div>
+      <figure><img src="/assets/hunt/proof/huntsman-and-hound.webp" alt="The huntsman holds a single hound on a leash." width="780" height="520"></figure>
     </div>
   </section>
   <p class="sr-only" id="result-announcement" role="status"></p>
   <section class="hunt-results" id="search-results" aria-label="Search results" hidden>
-    <div class="wrap" id="result-pages"></div>
+    <div class="review-width" id="result-pages"></div>
   </section>
   <section class="band watch-band" aria-labelledby="watch-title">
     <div class="wrap split">
@@ -229,7 +220,7 @@
         <p id="watch-stamp" hidden></p>
         <h2 id="watch-title">Want a taken domain?</h2>
         <p class="watch-line">Get an email when it frees up.</p>
-        <p class="watch-extra">Your agent can also find owner details and draft an offer.</p>
+        <p class="watch-extra">Your agent can also <a href="#install">find owner details and draft an offer</a>.</p>
       </div>
       <form id="watch" novalidate aria-labelledby="watch-title" autocomplete="off">
         <div class="fields">
@@ -245,20 +236,43 @@
       </form>
     </div>
   </section>
-  <section class="band close" id="close">
-    <div class="wrap">
-      <div><h2>You hold the leash.</h2><p>With Spaceship connected, your local agent buys with your approval and sets up your site.</p></div>
-      <a class="access" href="#install">Connect your agent <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
-    </div>
-  </section>
 </main>
-<footer>
-  <div class="wrap">
-    <span>Domain Hound · BrightBoard AS</span>
-    <nav aria-label="More"><a href="/docs/">Install guides</a><a href="/guides/">Guides</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/lars-hv/domain-hound">Open source</a></nav>
-    <small>Independent of the shops and platforms named.</small>
+<footer class="hunt-footer">
+  <div class="wrap"><span>Domain Hound by BrightBoard</span>
+    <nav aria-label="More"><a href="/guides/">Guides</a><span aria-hidden="true">·</span><a href="/privacy/">Privacy</a><span aria-hidden="true">·</span><a href="/terms/">Terms</a></nav>
   </div>
 </footer>
+
+<dialog class="setup-dialog" id="setup-chatgpt" aria-labelledby="chat-title"><h2 id="chat-title">ChatGPT setup</h2>
+
+              <p>Set this up on the ChatGPT web app. If you use ChatGPT on desktop, open ChatGPT in your browser.</p>
+              <p>Pro supports read-only connections. On Business, ask an admin or owner to set it up. On Enterprise or Edu, admins, owners and members with permission can add it.</p>
+              <ol>
+                <li>Open <a id="plugins" href="https://chatgpt.com/plugins">ChatGPT Plugins</a>, choose +, then Add custom MCP server.</li>
+                <li>Name it Domain Hound. Paste the URL below under Connection and choose No authentication.
+                  <code id="chatgpt-url" tabindex="0">https://domainhound-mcp.domainhound.workers.dev/mcp</code>
+                  <button type="button" class="setup-copy" id="chatgpt-copy" data-copy="chatgpt-url">Copy URL</button>
+                </li>
+                <li>Read the risk warning, tick the acknowledgment and choose Create as a plugin. Review the tools, then install.</li>
+                <li>Start a new chat, select @Domain Hound and check your name.</li>
+              </ol>
+            <p role="status"></p><button data-close>Close</button></dialog>
+
+<dialog class="setup-dialog" id="setup-more" aria-labelledby="more-title"><h2 id="more-title">More AI setups</h2><p><a href="/docs/claude-code/">Claude Code</a></p><details><summary>Codex app</summary>
+
+              <p>Already set up in the terminal on this computer? Restart the app and start a new local Codex chat. Adding it again can duplicate the tools.</p>
+              <ol>
+                <li>For a new setup, install Node.js 20+ and sign in to Codex.</li>
+                <li>Open Settings &gt; MCP servers &gt; Add server &gt; STDIO.</li>
+                <li>Enter <kbd>domain-hound</kbd> for the name and <kbd>npx</kbd> for the command. Add two separate arguments, <kbd>-y</kbd> and <kbd>domain-hound</kbd>.</li>
+                <li>Save, select Restart, then start a new local Codex chat. Check your name</li>
+              </ol>
+            </details><details>
+              <summary>Other MCP clients</summary>
+              <code id="other-config">{"mcpServers":{"domain-hound":{"command":"npx","args":["-y","domain-hound"]}}}</code>
+              <button type="button" class="setup-copy" id="other-copy" data-copy="other-config">Copy config</button>
+              <span role="status" id="other-status"></span>
+            </details><button data-close>Close</button></dialog>
 <script type="module" src="assets/site.js"></script>
 <script type="module" src="assets/watch.js"></script>
 <script type="module" src="assets/search.mjs"></script>

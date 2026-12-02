@@ -39,7 +39,7 @@ for (const width of [390, 1440]) {
         const page = await context.newPage();
         page.on('pageerror', error => unexpected.push(error.message));
         const target = dedicated ? '/watch/?domain=B%C3%9CCHER.com' : '/?domain=ignored.com';
-        await page.goto(site + target + '&email=ignored%40example.com&name=Ignored&news=yes');
+        await page.goto(site + target + '&email=ignored%40example.com&name=Ignored&news=yes' + (dedicated ? '' : '#watch-domain'));
         await page.addScriptTag({ content: checks });
         await page.evaluate(options => checkWatch(options), { dedicated, width });
         await page.getByRole('link', { name: 'Privacy', exact: true }).first().click();
