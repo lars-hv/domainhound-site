@@ -300,8 +300,8 @@ async function runViewport(browser, engine, width, watchWorker) {
     }
   }
 
-  async function home() {
-    await page.goto(site.href);
+  async function openSearch() {
+    await page.goto(new URL('/search/', site).href);
     await main.locator('button[type="submit"]:enabled').waitFor();
     await page.evaluate(() => document.fonts.ready);
   }
@@ -409,10 +409,10 @@ async function runViewport(browser, engine, width, watchWorker) {
   }
 
   try {
-    await check('Home and input validation', async () => {
-      await home();
+    await check('Search and input validation', async () => {
+      await openSearch();
       assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1);
-      await shot('home');
+      await shot('search');
       const before = traffic.length;
       await field.fill('');
       await main.getByRole('button', exact('Check')).click();
@@ -426,7 +426,7 @@ async function runViewport(browser, engine, width, watchWorker) {
     });
 
     await check('Agent setup, keyboard, copy and coverage', async () => {
-      await home();
+      await openSearch();
       const install = page.locator('#install');
       for (const [client, content] of Object.entries(installText)) {
         await page.evaluate(() => { window.__qaClipboard = null; });
@@ -460,7 +460,7 @@ async function runViewport(browser, engine, width, watchWorker) {
     });
 
     await check('Terms from the footer', async () => {
-      await home();
+      await openSearch();
       await page.locator('footer').getByRole('link', exact('Terms')).click();
       await page.getByRole('heading', exact('Terms')).waitFor();
       await page.getByText('Last updated 26 November 2026').waitFor();
@@ -469,7 +469,7 @@ async function runViewport(browser, engine, width, watchWorker) {
     });
 
     await check('Brightboard, pick, trademark and shops', async () => {
-      await home();
+      await openSearch();
       const from = traffic.length;
       await submit('brightboard', true);
       await sawHeading('brightboard');
@@ -504,7 +504,7 @@ async function runViewport(browser, engine, width, watchWorker) {
 
     await check('Name-check panels and platform outcomes', async () => {
       if ((await answer.textContent().catch(() => '')) !== 'brightboard') {
-        await home();
+        await openSearch();
         await submit('brightboard', true);
         await sawHeading('brightboard');
       }
@@ -521,7 +521,7 @@ async function runViewport(browser, engine, width, watchWorker) {
     });
 
     await check('Tripfixer and random 18-letter name', async () => {
-      await home();
+      await openSearch();
       await submit('tripfixer');
       await sawHeading('tripfixer');
       await region.locator('.offer-row').first().waitFor();
@@ -535,7 +535,7 @@ async function runViewport(browser, engine, width, watchWorker) {
     });
 
     await check('Taken domain, watch link and available alternatives', async () => {
-      await home();
+      await openSearch();
       await submit('brightboard.ai');
       await sawHeading('brightboard.ai is taken.');
       const watch = region.locator('.requested-actions').getByRole('link', exact('Watch brightboard.ai'));
@@ -548,13 +548,13 @@ async function runViewport(browser, engine, width, watchWorker) {
       await region.locator('.requested-actions a[href="#install"]').click();
       assert.equal(new URL(page.url()).hash, '#install');
       await watch.click();
-      await page.waitForURL(url => url.pathname === '/' && url.hash === '#watch-domain');
+      await page.waitForURL(url => url.pathname === '/search/' && url.hash === '#watch-domain');
       await shot('taken-watch', page.locator('.watch-band'));
       assert.equal(await page.locator('#watch-domain').inputValue(), 'brightboard.ai');
     });
 
     await check('Available domain comes first', async () => {
-      await home();
+      await openSearch();
       await submit('brightboard.dev', true);
       await sawHeading('brightboard.dev');
       const first = region.locator('.offer-row').first();
@@ -566,7 +566,7 @@ async function runViewport(browser, engine, width, watchWorker) {
     });
 
     await check('All endings taken and Find new names', async () => {
-      await home();
+      await openSearch();
       const from = traffic.length;
       await submit(allTaken + '.ai');
       await sawHeading(allTaken + '.ai is taken.');
@@ -581,7 +581,7 @@ async function runViewport(browser, engine, width, watchWorker) {
     });
 
     await check('Bare taken name and automatic similar names', async () => {
-      await home();
+      await openSearch();
       const from = traffic.length;
       await submit(allTaken, true);
       await sawHeading(allTaken);
@@ -595,7 +595,7 @@ async function runViewport(browser, engine, width, watchWorker) {
     });
 
     await check('Retry incomplete name checks', async () => {
-      await home();
+      await openSearch();
       await submit(checksName);
       await sawHeading(checksName);
       const panel = region.locator('.detail-checks');
@@ -612,7 +612,7 @@ async function runViewport(browser, engine, width, watchWorker) {
 
     await check('Sentence, scored ideas and refinement', async () => {
       bulkRegistry = true;
-      await home();
+      await openSearch();
       const from = traffic.length;
       await field.fill(idea);
       assert.equal(await page.locator('#search-hint-text').innerText(), 'Name ideas');
@@ -646,7 +646,7 @@ async function runViewport(browser, engine, width, watchWorker) {
 
     await check('Own-name disclosure, Escape and search', async () => {
       bulkRegistry = true;
-      await home();
+      await openSearch();
       await field.focus();
       const trigger = page.getByRole('link', exact('Use my own name'));
       await trigger.click();
@@ -669,7 +669,7 @@ async function runViewport(browser, engine, width, watchWorker) {
     });
 
     await check('Share result, copy and invalid receipt', async () => {
-      await home();
+      await openSearch();
       await submit('brightboard');
       await sawHeading('brightboard');
       const share = region.getByRole('link', exact('Share results'));
@@ -700,7 +700,7 @@ async function runViewport(browser, engine, width, watchWorker) {
     });
 
     await check('Watch validation, consent, payload and manage page', async () => {
-      await home();
+      await openSearch();
       const inline = page.locator('form#watch');
       assert.equal(await inline.locator('#watch-domain').inputValue(), '');
       await inline.getByRole('button').click();
@@ -709,7 +709,7 @@ async function runViewport(browser, engine, width, watchWorker) {
       await inline.getByRole('button').click();
       await inline.getByText('Enter an email like you@example.com.', { exact: true }).waitFor();
       assert.equal(watchCalls.length, 0);
-      const inlineAddress = 'site-qa-home-' + unique + '-' + id + '@example.com';
+      const inlineAddress = 'site-qa-search-' + unique + '-' + id + '@example.com';
       await inline.locator('#watch-name').fill('Alex');
       await inline.locator('#watch-email').fill(inlineAddress);
       await inline.getByRole('button').click();
@@ -807,6 +807,12 @@ async function runViewport(browser, engine, width, watchWorker) {
           assert.equal(url.protocol, 'https:', 'External link: ' + href);
           continue;
         }
+        if (url.pathname === '/' && url.hash === '#search') {
+          await page.goto(new URL('/#search', site).href, { waitUntil: 'commit' });
+          await page.waitForURL(new URL('/search/#search', site).href);
+          await page.locator('#search').waitFor();
+          continue;
+        }
         const body = await get(url.pathname + url.search);
         if (url.hash) {
           const fragment = decodeURIComponent(url.hash.slice(1));
@@ -829,14 +835,14 @@ async function runViewport(browser, engine, width, watchWorker) {
         await page.evaluate(() => document.fonts.ready);
         await shot('404');
         await page.getByRole('link', exact('Search for a domain')).click();
-        await page.waitForURL(url => url.pathname === '/' && url.hash === '#search');
+        await page.waitForURL(url => url.pathname === '/search/');
       } finally {
         expectedMissing = false;
       }
     });
 
     await check('API offline, one message and successful retry', async () => {
-      await home();
+      await openSearch();
       try {
         offline = true;
         await submit('tripfixer', true);

@@ -1,31 +1,9 @@
 import { recordUsage } from './usage.mjs';
+import { copyCode, manualCopy } from './setup-copy.mjs';
 
 const byId = id => document.getElementById(id);
-async function copyCode(code) {
-  try {
-    await navigator.clipboard.writeText(code.textContent);
-    recordUsage('copy_confirmed');
-    return true;
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents(code);
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    try {
-      if (document.execCommand('copy')) {
-        selection.removeAllRanges();
-        recordUsage('copy_confirmed');
-        return true;
-      }
-    } catch { /* Leave the text selected for manual copy. */ }
-    return false;
-  }
-}
-
 const clients = document.querySelectorAll('[data-client]');
 const instructions = document.querySelectorAll('[data-for-client]');
-const manual = 'Text selected. Use your device’s Copy action.';
 const step = byId('setup-step');
 const copied = byId('copied');
 step.hidden = true;
@@ -46,16 +24,16 @@ for (const button of clients) {
     const ok = await copyCode(code);
     if (button.getAttribute('aria-pressed') === 'true') {
       const success = button.dataset.client === 'claude' ? 'URL copied.' : 'Command copied. Then ask “Is lanternbay.com available?”';
-      copied.textContent = ok ? success : manual;
+      copied.textContent = ok ? success : manualCopy;
     }
   });
 }
 
 byId('chatgpt-copy').addEventListener('click', async () => {
   const ok = await copyCode(byId('chatgpt-url'));
-  if (!byId('chatgpt-copy').closest('[data-for-client]').hidden) copied.textContent = ok ? 'URL copied.' : manual;
+  if (!byId('chatgpt-copy').closest('[data-for-client]').hidden) copied.textContent = ok ? 'URL copied.' : manualCopy;
 });
 
 byId('other-copy').addEventListener('click', async () => {
-  byId('other-status').textContent = await copyCode(byId('other-config')) ? 'Config copied.' : manual;
+  byId('other-status').textContent = await copyCode(byId('other-config')) ? 'Config copied.' : manualCopy;
 });

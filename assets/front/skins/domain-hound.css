@@ -1,0 +1,213 @@
+/* Page composition uses the Hunt palette, type and frame. */
+h1, h2, h3, .kicker, .step-list.numbered li::before {
+  font-synthesis: style;
+}
+
+[data-section="hero"] header { --stack-space: .45rem; }
+.kicker, #hero-title { margin-inline: auto; }
+.kicker {
+  font: italic 400 var(--type-lead)/1.25 var(--font-display);
+  color: var(--color-brand);
+}
+[data-section="hero"] .subline {
+  max-width: 48ch;
+  text-wrap: balance;
+}
+.kit-hero .form-card { --stack-space: var(--space-2); }
+.setup-links { gap: .2rem; }
+.setup-links .action {
+  flex: 1 1 auto;
+  padding-inline: .65em;
+  border-color: var(--color-accent);
+}
+.step-list h3, .step-list.numbered li::before { font-weight: 400; color: var(--color-brand); }
+@media (min-width: 40rem) {
+  .step-list.numbered { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 64rem) {
+  .step-list.numbered { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+[data-section="proof"] { padding-block: var(--space-6); }
+[data-section="proof"] .wrap { max-width: 67rem; }
+#ask-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4em;
+  margin-bottom: var(--space-5);
+  font: 800 var(--type-small)/1.4 var(--font-mono);
+  letter-spacing: .075em;
+}
+#ask-title::after {
+  content: "";
+  flex: 1 1 2em;
+  border-top: 1px solid currentColor;
+  opacity: .45;
+}
+.ask-layout figure { text-align: center; }
+.ask-layout figure .phone {
+  max-width: min(78vw, 320px);
+  --color-device-trim: color-mix(in srgb, var(--color-ground) 45%, var(--color-ink));
+  box-shadow: inset 0 0 0 1px var(--color-device-trim),
+    0 16px 26px -10px color-mix(in srgb, var(--color-ink) 65%, transparent);
+  text-align: start;
+}
+.screen.hunt-display {
+  /* Equal glass insets on the kit's 71.5 × 149.6 case. */
+  inset: .956% 2%;
+  width: auto;
+  aspect-ratio: auto;
+  transform: none;
+  container-type: inline-size;
+  border-radius: 13.2% / 6.2%;
+}
+.chat-canvas {
+  /* Scale a 300px-wide illustration as one piece, including its type. */
+  width: 300px;
+  height: 641px;
+  flex: none;
+  transform: scale(tan(atan2(100cqi, 300px)));
+  transform-origin: top left;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font: 500 15px/1.4 var(--font-body);
+  overflow-wrap: normal;
+  word-break: normal;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+.chat-canvas .status-bar {
+  height: 40px;
+  padding: 0 25px;
+  font: 700 13px/1 system-ui, sans-serif;
+}
+.chat-canvas .status-bar svg { width: 47px; }
+.chat-canvas .island { top: 10px; width: 72px; }
+.chat-canvas .thread {
+  flex: 1;
+  justify-content: center;
+  padding: 4px 16px 12px;
+  gap: 23px;
+  font: inherit;
+}
+.chat-canvas .outgoing { max-width: 87%; }
+.chat-canvas .bubble {
+  padding: 10px 14px;
+  border-radius: 17px 17px 5px 17px;
+  background: color-mix(in srgb, var(--color-brand) 10%, var(--color-ground));
+  color: var(--color-ink);
+}
+.chat-canvas .bubble::after { display: none; }
+.chat-canvas .incoming {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+}
+.tool-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 5px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  color: var(--color-brand);
+  font: 650 12px/18px var(--font-body);
+}
+/* The Hunt lockup places its paper hound in the left square. */
+.hound-emblem { width: 20px; height: 20px; overflow: hidden; }
+.hound-emblem img { width: auto; max-width: none; height: 20px; }
+.hunt-progress {
+  display: grid;
+  gap: 6px;
+  padding: 0 0 0 3px;
+  list-style: none;
+  font-size: 14px;
+}
+.hunt-progress li { display: flex; align-items: center; gap: 7px; }
+.hunt-progress svg { flex: none; width: 15px; height: 15px; color: var(--color-brand); }
+.chat-canvas .reply {
+  width: 100%;
+  padding: 14px;
+  gap: 4px;
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--color-brand);
+  border-radius: 9px;
+}
+.reply .pick-label { color: var(--color-brand); font: 750 13px/1.3 var(--font-body); }
+.reply .mono {
+  color: var(--color-brand);
+  font: 700 27px/1.2 var(--font-mono);
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+.reply .quote { font-size: 13px; font-variant-numeric: tabular-nums; }
+.reply .registrar { margin-top: 7px; font-size: 13px; }
+.chat-canvas .yes {
+  align-self: flex-start;
+  margin-top: 4px;
+  min-height: 34px;
+  padding: 5px 14px;
+  border-color: var(--color-accent);
+  border-radius: 7px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: 750 14px/1.3 var(--font-body);
+  cursor: default;
+}
+.chat-canvas .composer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 14px 4px;
+  padding: 9px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  color: var(--color-brand);
+  font-size: 14px;
+}
+.composer svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.5; }
+.checks h3 { font-weight: 400; text-wrap: balance; }
+.checks time { display: inline-block; max-width: 100%; }
+.checks { overflow-wrap: normal; }
+.checks-note {
+  margin-top: .75em;
+  font-size: clamp(.6875rem, 4cqi, .8125rem);
+  line-height: 1.45;
+}
+.checks .price-lines { margin-top: var(--space-4); padding-block: 0; }
+.checks .price-lines > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: .8em;
+  border-top: 1px solid var(--rule);
+}
+.checks dt { display: flex; align-items: center; gap: var(--space-2); font-weight: 750; }
+.checks dt > :is(img, svg) { flex: 0 0 20px; width: 20px; height: 20px; }
+.checks dd { text-align: end; white-space: normal; }
+.trust {
+  max-width: none;
+  padding-block: var(--space-5);
+  font-size: .9375rem;
+  text-align: center;
+}
+.closing-art { isolation: isolate; }
+.foot { justify-content: space-between; }
+.foot nav { gap: .5rem; }
+.foot nav a { font-weight: 650; }
+
+@media (min-width: 47.5rem) {
+  .kit-hero .form-card { grid-column: 2; grid-row: 1; }
+  .kit-hero .rider { grid-column: 1; grid-row: 1; }
+}
+@media (max-width: 47.49rem) {
+  #hero-title { max-width: 10ch; font-size: clamp(2.65rem, 12vw, 5rem); }
+  .kit-hero .form-card { text-align: center; }
+  .kit-hero .form-card p { margin-inline: auto; }
+  .closing-art { grid-row: 1; }
+}

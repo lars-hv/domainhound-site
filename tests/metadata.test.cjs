@@ -17,12 +17,26 @@ test('every sitemap page provides a social card and parseable structured data', 
   }
 });
 
-test('install documentation is reachable from the home page and indexed', () => {
+test('the approved home page links to the three setup guides', () => {
   const home = read('../index.html');
+  const title = 'Domain Hound: Name it already.';
+  assert.ok(home.includes(`<title>${title}</title>`));
+  assert.ok(home.includes(`<meta property="og:title" content="${title}">`));
+  assert.ok(home.includes(`<meta name="twitter:title" content="${title}">`));
+  const graph = JSON.parse(home.match(/<script type="application\/ld\+json">([^]*?)<\/script>/)[1]);
+  assert.deepEqual(graph['@graph'].map(entity => entity['@type']),
+    ['Organization', 'WebSite', 'SoftwareApplication', 'SoftwareSourceCode']);
+  assert.ok(home.includes('/assets/front/assets/huntsman-hound-barking.webp'));
+  for (const client of ['claude', 'chatgpt', 'codex']) {
+    assert.equal(home.match(new RegExp(`href="/docs/${client}/"`, 'g'))?.length, 2, client);
+  }
+  assert.doesNotMatch(home, /<form\b|href="\/(?:search|watch)\//);
+});
+
+test('search and installation pages are indexed and the docs index lists each guide', () => {
   const docs = read('../docs/index.html');
   const sitemap = read('../sitemap.xml');
-  assert.match(home, /href="\/docs\/"/);
-  for (const path of ['/docs/', '/docs/claude/', '/docs/claude-code/', '/docs/codex/', '/docs/npm/']) {
+  for (const path of ['/search/', '/docs/', '/docs/claude/', '/docs/chatgpt/', '/docs/claude-code/', '/docs/codex/', '/docs/npm/']) {
     assert.ok(sitemap.includes(`<loc>https://domainhound.dev${path}</loc>`), path);
     assert.ok(read(`..${path}index.html`).includes(`rel="canonical" href="https://domainhound.dev${path}"`), path);
     if (path !== '/docs/') assert.ok(docs.includes(`href="${path}"`), path);
