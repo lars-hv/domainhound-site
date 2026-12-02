@@ -75,8 +75,9 @@ test('SF rankings and four annual bars render the pooled snapshot', async () => 
       assert.equal(await source.textContent(), copy, selector);
     }
     assert.equal(await page.locator('.source').count(), 5);
-    assert.equal(await page.locator('footer p').textContent(),
-      'Not affiliated with Y Combinator. Data from YC’s public directory. · Privacy');
+    assert.equal(await page.locator('.study-credit').textContent(),
+      'Not affiliated with Y Combinator. Data from YC’s public directory.');
+    assert.equal(await page.locator('footer').getByText('Privacy', { exact: true }).getAttribute('href'), '/privacy/');
     const chart = page.locator('.chart-band');
     assert.doesNotMatch(await chart.innerHTML(), /is rising|Winter 2023|Fall 2026|data-batch/);
     assert.equal(await chart.locator('select, button, template').count(), 0);

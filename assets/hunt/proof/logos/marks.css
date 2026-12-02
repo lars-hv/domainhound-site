@@ -1,0 +1,17 @@
+/* Reuse each original brand silhouette and print it in the directory’s ink. */
+.source-index li > svg, .source-mark {
+  display: block;
+  width: var(--mark);
+  height: var(--mark);
+}
+.source-mark {
+  background: currentColor;
+  mask: var(--symbol) center / contain no-repeat;
+}
+
+.source-mark.app-store { --symbol: url("/assets/brands/appstore.svg"); }
+.source-mark.google-play { --symbol: url("/assets/brands/googleplay.svg"); }
+.source-mark.x { --symbol: url("/assets/brands/x.svg"); }
+.source-mark.tiktok { --symbol: url("/assets/hunt/proof/logos/tiktok.svg"); }
+.source-mark.youtube { --symbol: url("/assets/hunt/proof/youtube.svg"); }
+.source-mark.github { --symbol: url("/assets/brands/github.svg"); }

@@ -100,7 +100,7 @@ Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25
 
 ### How Domain Hound does it
 
-Give it a full name such as brindleledger.com. It asks the registry over RDAP or WHOIS. When the registry stays quiet, it says unsettled instead of guessing. Ask a shop to confirm before you pay.
+Give it a full name including its ending. It asks the registry over RDAP or WHOIS. When the registry stays quiet, it says unsettled instead of guessing. Ask a shop to confirm before you pay.
 
 Install in Claude Code, or [use Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/).
 
@@ -538,7 +538,7 @@ Domain checks and list prices run without a registrar key. Codex still needs to 
 
 How can I check the connection?
 
-Ask your assistant to use Domain Hound to check example.com. Look for the tool call and a result that says the domain is taken.
+Ask your assistant to use Domain Hound to check a domain you own. Look for the tool call and a result that says the domain is taken.
 
 Can my agent buy a domain?
 

@@ -181,7 +181,9 @@ function domainCard(item, best, { head = true, priceDate, mark = true } = {}) {
     const buy = link('Buy at ' + offer.shop, offer.buyUrl, 'action');
     buy.setAttribute('aria-label', 'Buy ' + item.domain + ' at ' + offer.shop);
     trackBuy(buy, offer.shop, item.domain);
-    buyline.append(buy);
+    const note = el('p', 'referral-note', 'We may earn a referral. It never changes the order. ');
+    note.append(link('How the Hound works', '#how-it-works'));
+    buyline.append(buy, note);
   } else if (offer) {
     buyline.append(el('p', 'offer-condition', offer.shop));
   }
@@ -247,6 +249,22 @@ function orderEndings(items) {
 
 const verdicts = { available: 'Available', taken: 'Taken', reserved: 'Reserved by the registry', unknown: 'Couldn’t confirm' };
 
+// Keep the artwork decorative. Only the Worker supplies the answer and its prices.
+function answerPlate(...nodes) {
+  const plate = el('div', 'offer-plate');
+  const copy = el('div', 'offer-copy');
+  copy.append(...nodes);
+  const portrait = el('div', 'portrait');
+  const image = el('img', 'etching');
+  image.src = '/assets/hunt/hounds-green.png';
+  image.alt = '';
+  image.width = 2172;
+  image.height = 724;
+  portrait.append(image);
+  plate.append(copy, portrait);
+  return plate;
+}
+
 // The name search answer: one card for the requested or picked domain, or the verdict and alternatives.
 function answerCard(name, response, requested) {
   const { items, best, priceDate } = response;
@@ -264,14 +282,19 @@ function answerCard(name, response, requested) {
   heading.tabIndex = -1;
   head.append(heading);
   const status = answer ? 'available' : requested?.status;
-  if (status) head.append(el('span', status === 'available' ? 'verdict' : 'verdict taken', verdicts[status] || verdicts.unknown));
-  card.append(head);
+  if (status) head.append(el('span', status === 'available' ? 'verdict available' : 'verdict taken', verdicts[status] || verdicts.unknown));
+  if (!answer) card.append(answerPlate(head));
   let others = [];
   let alternatives = null;
   if (answer) {
     // The answer card itself carries the pick marker.
     if (answer.domain === best?.domain) card.classList.add('best-domain');
-    card.append(domainCard(answer, answer.domain === best?.domain ? best : null, { head: false, priceDate, mark: false }));
+    const offer = domainCard(answer, answer.domain === best?.domain ? best : null, { head: false, priceDate, mark: false });
+    const drawer = offer.querySelector('.drawer');
+    drawer?.remove();
+    offer.prepend(answerPlate(head, ...offer.children));
+    if (drawer) offer.append(drawer);
+    card.append(offer);
     others = items.filter(item => item !== answer && item !== requested);
   } else if (requested) {
     alternatives = rowList('alternatives', 'Alternatives', 'Due upfront');
@@ -461,7 +484,7 @@ function markOutcome(row, pending) {
 function markLine(region, row, pending) {
   const line = el('p', region === 'us' ? 'mark-result' : 'mark-result eu-mark');
   const text = {
-    exact_match_found: 'Exact live match', no_exact_match_found: 'No exact live match', pending: 'Still checking'
+    exact_match_found: 'Exact live match', no_exact_match_found: region === 'us' ? 'No exact live match' : 'No exact match', pending: 'Still checking'
   }[row?.status] ?? (!row && pending ? 'Still checking' : "Couldn't check");
   const search = region === 'us'
     ? sourceLink('Search US trademarks', row?.searchUrl, ['tmsearch.uspto.gov', 'uspto.gov']) || link('Search US trademarks', 'https://tmsearch.uspto.gov/')
@@ -531,7 +554,7 @@ function checksPanel(name, source, signal, firstChecks = {}, appleName = name, s
     }
     if (!count) {
       const li = el('li');
-      li.append(link('Search US trademarks', 'https://tmsearch.uspto.gov/'));
+      for (const [region, row] of found) li.append(markLine(region, row, false));
       list.append(li);
     }
     const label = count > 1 ? count + ' exact ' + regions + ' trademark matches. Review before choosing.'
@@ -570,17 +593,17 @@ function checksPanel(name, source, signal, firstChecks = {}, appleName = name, s
     lines.push(handles);
     const marks = el('span', 'marks');
     marks.append(el('span', 'group', 'US trademark · ' + markOutcome(us, pending)),
-      el('span', 'group', 'EU trademark · ' + markOutcome(eu, false)));
-    if (!separate || ![us, eu].some(row => row?.status === 'exact_match_found')) lines.push(marks);
+      el('span', 'group', 'EU trademark · ' + markOutcome(eu, pending)));
+    lines.push(marks);
     summary.replaceChildren(...lines);
     body.replaceChildren(...appChecks({ ...data, appStore }, name, pending),
-      handleChecks(data, name, pending), markLine('us', us, pending), markLine('eu', eu, false),
+      handleChecks(data, name, pending), markLine('us', us, pending), markLine('eu', eu, pending),
       ...(separate ? [] : [filings]), status, retry);
     showFilings(us, eu);
     const track = currentSearch?.controller.signal === signal && currentSearch.track;
     if (['taken', 'exact_match_found'].some(value =>
       value === appStore?.status || value === data.googlePlay?.status)) track?.outcome('app_taken');
-    if (us?.status === 'exact_match_found') track?.outcome('trademark');
+    if ([us, eu].some(row => row?.status === 'exact_match_found')) track?.outcome('trademark');
   }
 
   function mount(card) {
@@ -980,8 +1003,9 @@ function renderIdeas(page, sharing, input, response, signal) {
   const heading = el('h2', '', input.round === 2 ? 'More name ideas' : 'Name ideas');
   heading.tabIndex = -1;
   head.append(heading);
-  card.append(head);
-  if (input.idea) card.append(el('p', 'context', input.idea));
+  const plate = answerPlate(head);
+  if (input.idea) plate.firstElementChild.append(el('p', 'context', input.idea));
+  card.append(plate);
   const list = el('ul', 'hunt-list idea-list list');
   const status = statusLine();
   status.classList.add('idea-progress');
@@ -1028,7 +1052,11 @@ function renderIdeas(page, sharing, input, response, signal) {
 }
 
 function showResults() {
-  document.body.classList.add('showing-results');
+  // Return from a disclosure to these results, even if the search began at a home anchor.
+  if (location.hash === '#how-it-works' || location.hash === '#panel-personal') {
+    history.replaceState(history.state, '', location.pathname + location.search);
+  }
+  document.body.classList.add('showing-results', 'result');
   document.body.classList.remove('search-open');
 }
 
@@ -1202,7 +1230,7 @@ async function search(mode, input, status, submit) {
     else if ([400, 422].includes(error.status)) {
       status.textContent = {
         idea: 'Describe your idea in up to 400 characters.',
-        name: 'Enter a name or a domain, such as example.com.',
+        name: 'Enter a valid name or domain.',
         personal: 'Enter your full name using up to 80 characters.'
       }[mode];
     }
@@ -1258,7 +1286,7 @@ for (const form of document.querySelectorAll('.hunt-form')) {
   async function run(mode) {
     const value = field.value.trim();
     if (mode === 'name' && value.includes('.') && !validDomainForm(normalize(value))) {
-      status.textContent = 'Enter a name or a domain, such as example.com.';
+      status.textContent = 'Enter a valid name or domain.';
       field.setAttribute('aria-invalid', 'true');
       field.focus();
       return;

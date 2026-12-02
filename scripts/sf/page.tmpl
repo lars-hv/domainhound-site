@@ -15,21 +15,25 @@
   <meta property="og:url" content="https://domainhound.dev/sf/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://domainhound.dev/sf/">
-  <link rel="icon" href="/assets/hound-mark.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/hunt/icon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/hunt/icon-32.png">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="/assets/hunt/icon-180.png">
   <link rel="stylesheet" href="/assets/home.css">
   <link rel="stylesheet" href="/sf/palette.css">
   <link rel="stylesheet" href="/sf/page.css">
   <script type="module" src="/sf/page.mjs"></script>
 
+<link rel="stylesheet" href="/assets/hunt/secondary.css">
+<link rel="stylesheet" href="/assets/hunt/proof/footer.css">
 </head>
 <body>
-<header><div class="frame mast">
-  <a class="paper-art" href="/" aria-label="Domain Hound home">
-    <span class="paper-word first">Domain</span>
-    <span class="paper-word second">Hound</span>
-    <span class="paper-dog"><img src="/assets/hound-mark.svg" width="180" height="180" alt=""></span>
+<header class="hunt-mast" id="top">
+  <a href="/watch/">Watch a domain</a>
+  <a class="snarl-lockup" href="/" aria-label="Domain Hound home">
+  <img src="/assets/hunt/primary-paper.svg" alt="" width="275" height="101">
   </a>
-</div></header>
+  <a href="/docs/">Setup</a>
+</header>
 <main>
   <section class="intro"><div class="frame spread">
     <div><p class="eyebrow">SF startups · YC directory · {{edition}}</p>
@@ -109,7 +113,12 @@
       <button type="submit">Check my name</button>
     </div></form>
   </div></section>
+  <p class="study-credit frame">Not affiliated with Y Combinator. <a href="https://www.ycombinator.com/companies">Data from YC’s public directory.</a></p>
 </main>
-<footer><div class="frame"><p>Not affiliated with Y Combinator. <a href="https://www.ycombinator.com/companies">Data from YC’s public directory.</a> · <a href="/privacy/">Privacy</a></p></div></footer>
+<footer class="hunt-footer">
+  <div class="wrap"><span>Domain Hound by BrightBoard</span>
+    <nav aria-label="More"><a href="/guides/">Guides</a><span aria-hidden="true">·</span><a href="/privacy/">Privacy</a><span aria-hidden="true">·</span><a href="/terms/">Terms</a></nav>
+  </div>
+</footer>
 </body>
 </html>
