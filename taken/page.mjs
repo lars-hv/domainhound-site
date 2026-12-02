@@ -1,15 +1,3 @@
-if (new URLSearchParams(location.search).get('h') === 'b') {
-  const heading = document.querySelector('h1');
-  heading.replaceChildren('GPT and Claude suggested 2,398 .coms for AI startups without checking. ',
-    element('span', '7 in 10', 'ratio'), ' were taken.');
-  const headline = heading.textContent;
-  const deck = 'Of the 1,669 taken suggestions, 422 (25.3%) were taken in 2026. The median registration year was 2023.';
-  document.querySelector('.deck span').textContent = deck;
-  document.title = headline + ' · Domain Hound';
-  for (const meta of document.querySelectorAll('[property="og:title"], [name="twitter:title"]')) meta.content = headline;
-  for (const meta of document.querySelectorAll('[name="description"], [property="og:description"], [name="twitter:description"]')) meta.content = deck;
-}
-
 const form = document.querySelector('#lookup-form');
 const input = document.querySelector('#domain');
 const check = document.querySelector('#check');
@@ -144,7 +132,7 @@ function renderResult(result) {
   results.replaceChildren(header);
   if (result.state === 'taken') {
     const action = link('Find a name you can actually get', '/#search');
-    action.className = 'action';
+    action.className = 'action client-button';
     results.append(action);
   }
   if (list.childElementCount) results.append(details);

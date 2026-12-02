@@ -5,7 +5,8 @@
   --ink: #18291f;
   --red: #902e32;
   --stone: #e7e7d8;
-  --rule-color: color-mix(in srgb, currentColor 36%, transparent);
+  --clear: transparent;
+  --rule-color: color-mix(in srgb, currentColor 36%, var(--clear));
   --serif: Gloock, Georgia, serif;
   --sans: Mulish, Arial, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;

@@ -52,21 +52,32 @@ test('study claims have one source per paragraph or list and plain headings', ()
   }
 }));
 
-test('headline switch changes the headline and deck together and preserves the findings', () =>
+test('the approved opening is served in HTML, including at former variant URLs', () =>
   withPage(async page => {
-    for (const [query, headline, deck] of [
-      ['', /ModelConduit/, /1,669/], ['?h=b', /7 in 10/, /25.3%/],
-      ['?h=a', /ModelConduit/, /1,669/], ['?h=other', /ModelConduit/, /1,669/]
-    ]) {
-      await page.goto(origin + '/taken/' + query);
-      const title = await page.locator('h1').innerText();
-      assert.match(title, headline);
-      assert.match(await page.locator('.deck').innerText(), deck);
-      assert.ok((await page.title()).includes(title));
-      assert.equal(await page.locator('#ai-briefs li:visible').count(), 12);
-      assert.equal(await page.locator('#method ol li').count(), 12);
-      assert.equal(await page.locator('.opening a.action').getAttribute('href'), '/#search');
+    const headline = 'GPT and Claude suggested 2,398 .coms for AI startups without checking. 7 in 10 were taken.';
+    const deck = 'Of the 1,669 taken suggestions, 422 (25.3%) were taken in 2026. The median registration year was 2023.';
+    const staticPage = await page.context().browser().newPage({ javaScriptEnabled: false });
+    try {
+      await staticPage.setContent(article);
+      assert.equal(await staticPage.locator('h1').textContent(), headline);
+      for (const key of ['description', 'og:description', 'twitter:description']) {
+        assert.equal(await staticPage.locator(`meta:is([name="${key}"], [property="${key}"])`).getAttribute('content'), deck);
+      }
+      for (const key of ['og:title', 'twitter:title']) {
+        assert.equal(await staticPage.locator(`meta:is([name="${key}"], [property="${key}"])`).getAttribute('content'), headline);
+      }
+    } finally {
+      await staticPage.close();
     }
+    for (const query of ['', '?h=a', '?h=b', '?h=other']) {
+      await page.goto(origin + '/taken/' + query);
+      assert.equal(await page.locator('h1').textContent(), headline);
+      assert.equal(await page.title(), headline + ' · Domain Hound');
+      assert.equal(await page.locator('.deck span').textContent(), deck);
+    }
+    assert.equal(await page.locator('#ai-briefs li:visible').count(), 12);
+    assert.equal(await page.locator('#method ol li').count(), 12);
+    assert.equal(await page.locator('.opening a.action').getAttribute('href'), '/#search');
   }));
 
 test('copy uses UTC calendar days and the exact result, and disappears without a valid date', async () => {
