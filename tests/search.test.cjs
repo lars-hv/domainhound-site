@@ -490,6 +490,80 @@ test('search results send only categories for impressions, shops, and guides', a
   assert.doesNotMatch(JSON.stringify(beacons), /mapfern|https:/i);
 });
 
+for (const width of [320, 390, 1440]) {
+  test('website referral links and Buy counts at ' + width + 'px', async t => {
+    const disclosure = 'We may earn a referral. It never changes the order.';
+    for (const enabled of [false, true]) {
+      const reply = checkReply();
+      const row = reply.domains[0];
+      row.prices = [
+        price(row.domain),
+        price(row.domain, { shop: 'Dynadot', firstYearUsd: 9, firstPaymentUsd: 9, threeYearUsd: 42,
+          buyUrl: 'https://dynadot.example/search?q=' + row.domain }),
+        price(row.domain, { shop: 'Namecheap', firstYearUsd: 12, firstPaymentUsd: 12, threeYearUsd: 45,
+          buyUrl: 'https://shop.example/?q=' + row.domain }),
+        price(row.domain, { shop: 'Porkbun', threeYearUsd: 48,
+          buyUrl: 'https://porkbun.example/search?q=' + row.domain }),
+      ];
+      if (enabled) {
+        for (const offer of row.prices.filter(offer => offer.shop !== 'Namecheap')) {
+          offer.buyUrl = 'https://domainhound-mcp.domainhound.workers.dev/go/' + offer.shop.toLowerCase() +
+            '?d=' + row.domain + '&s=website';
+          offer.paidLink = true;
+          offer.referralDisclosure = disclosure;
+        }
+      }
+      reply.choice = choiceFor(row, 'Spaceship');
+      const { page } = await openPage(t, () => ({ json: reply }), { width });
+      await search(page, 'name', 'Mapfern');
+      const card = page.locator('.best-domain');
+      await card.waitFor();
+      assert.deepEqual(await card.locator('.shop-name').allTextContents(), row.prices.map(offer => offer.shop));
+      assert.equal(await card.locator('.three-year').innerText(), '$39.25 over 3 years at Spaceship');
+      assert.equal(await card.locator('a[href="/terms/"]').count(), enabled ? 4 : 0);
+      const extraShop = card.getByRole('button', { name: '+1 more shop', exact: true });
+      const extraBody = card.locator('.shop-table tbody').last();
+      assert.equal(await extraBody.isVisible(), false);
+      assert.equal(await extraBody.locator('.buy-note').count(), enabled ? 1 : 0);
+      await extraShop.click();
+      // Keep clicks in the page and observe synchronous beacon calls without following any shop link.
+      await page.evaluate(() => {
+        window.buyEvents = [];
+        navigator.sendBeacon = (_url, payload) => { window.buyEvents.push(JSON.parse(payload).event); return true; };
+        for (const type of ['click', 'auxclick']) document.addEventListener(type, e => e.preventDefault());
+      });
+      const links = card.locator('.action, .shop-name');
+      const offers = [row.prices[0], ...row.prices];
+      let expectedBuys = 0;
+      for (const [i, offer] of offers.entries()) {
+        const buy = links.nth(i);
+        assert.equal(await buy.getAttribute('href'), offer.buyUrl);
+        assert.equal(await buy.getAttribute('rel'), offer.paidLink ? 'sponsored' : null);
+        assert.equal(await buy.getAttribute('referrerpolicy'), offer.paidLink ? 'no-referrer' : null);
+        if (offer.paidLink) {
+          const note = i === 0 ? buy.locator('xpath=following-sibling::*[1]') :
+            buy.locator('xpath=ancestor::tr/following-sibling::tr[1]').locator('td[colspan="4"]:only-child .buy-note');
+          if (i > 0) {
+            assert.ok(await note.getAttribute('id'));
+            assert.equal(await buy.getAttribute('aria-describedby'), await note.getAttribute('id'));
+          }
+          assert.equal(await note.innerText(), disclosure + ' Terms');
+          assert.equal(await note.getByRole('link', { name: 'Terms' }).getAttribute('href'), '/terms/');
+        }
+        await buy.click();
+        await buy.dispatchEvent('auxclick', { button: 1 });
+        const buys = await page.evaluate(() => window.buyEvents.filter(event => event === 'buy').length);
+        if (!offer.paidLink) expectedBuys += 2;
+        assert.equal(buys, expectedBuys);
+      }
+      await card.getByRole('button', { name: 'Show fewer shops' }).click();
+      assert.equal(await extraBody.isVisible(), false);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await screenshot(page, 'go-links-' + (enabled ? 'on-' : 'off-') + width, card);
+    }
+  });
+}
+
 test('internal mode labels beacons and API calls until cleared', async t => {
   const { page } = await openPage(t, () => ({ json: checkReply() }));
   await page.goto(site + '/?internal=1');
