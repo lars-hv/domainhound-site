@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { webkit } = require('playwright-core');
+const { launchBrowser } = require('../scripts/browser-launch.cjs');
 const data = require('../data/sf/endings.json');
 const { companies } = require('../data/sf/companies.json');
 const examples = require('../data/sf/examples.json');
@@ -26,9 +27,10 @@ test('SF counts reconcile across cohorts, endings, and brand shapes', () => {
 });
 
 test('SF rankings and four annual bars render the pooled snapshot', async () => {
-  const browser = await webkit.launch({ headless: true });
+  const { browser, close } = await launchBrowser(webkit, { headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
     const site = 'https://site.example';
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -96,7 +98,7 @@ test('SF rankings and four annual bars render the pooled snapshot', async () => 
     }
     assert.deepEqual(errors, []);
   } finally {
-    await browser.close();
+    await close();
   }
 });
 
@@ -132,7 +134,7 @@ test('the portable preview works from disk with the network off', async () => {
   const { execFileSync } = require('node:child_process');
   const { pathToFileURL } = require('node:url');
   const output = await fs.mkdtemp(path.join(require('node:os').tmpdir(), 'sf-preview-'));
-  const browser = await webkit.launch({ headless: true });
+  const { browser, close } = await launchBrowser(webkit, { headless: true });
   try {
     execFileSync(process.execPath, [path.join(__dirname, '../scripts/sf/artifact.cjs'), output]);
     const context = await browser.newContext({ offline: true, viewport: { width: 320, height: 844 } });
@@ -163,7 +165,7 @@ test('the portable preview works from disk with the network off', async () => {
     assert.equal(await popup.evaluate(() => window.opener), null);
     assert.equal(page.url(), pathToFileURL(path.join(output, 'index.html')).href);
   } finally {
-    await browser.close();
+    await close();
     await fs.rm(output, { recursive: true, force: true });
   }
 });
