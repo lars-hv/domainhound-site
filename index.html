@@ -1,30 +1,31 @@
 <!doctype html>
-<html lang="en" data-skena-preview-theme="light">
+<html lang="en" data-skin="hunt">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f1e5">
+  <title>Domain Hound: Name it already.</title>
   <meta name="google-site-verification" content="KQ0jdJwyXCjQOzVxXi4sd4pnQBRX2L8g2wHi60GNz0E" />
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <title>Domain Hound: Ask Claude or ChatGPT for a name or domain. Get one you can buy.</title>
   <meta name="description" content="It checks the domain, the cheapest shop including renewal, the app stores and US trademarks, in one answer. Free. Buy opens the shop.">
   <link rel="alternate" type="text/plain" href="/llms.txt" title="For language models">
   <link rel="canonical" href="https://domainhound.dev/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Domain Hound">
   <meta property="og:url" content="https://domainhound.dev/">
-  <meta property="og:title" content="Domain Hound: Ask Claude or ChatGPT for a name or domain. Get one you can buy.">
+  <meta property="og:title" content="Domain Hound: Name it already.">
   <meta property="og:description" content="It checks the domain, the cheapest shop including renewal, the app stores and US trademarks, in one answer. Free. Buy opens the shop.">
   <meta property="og:image" content="https://domainhound.dev/assets/social-preview.png">
   <meta property="og:image:alt" content="Domain Hound: Name it already.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Domain Hound: Ask Claude or ChatGPT for a name or domain. Get one you can buy.">
+  <meta name="twitter:title" content="Domain Hound: Name it already.">
   <meta name="twitter:description" content="It checks the domain, the cheapest shop including renewal, the app stores and US trademarks, in one answer. Free. Buy opens the shop.">
   <meta name="twitter:image" content="https://domainhound.dev/assets/social-preview.png">
-  <link rel="icon" href="assets/hound-mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/search.css">
-  <link rel="stylesheet" href="assets/home.css">
+  <link rel="icon" href="/assets/hound-mark.svg" type="image/svg+xml">
   <meta name="domain-hound-api" content="https://domainhound-mcp.domainhound.workers.dev">
-  <noscript><style>#main-search, .clients, .hunt-form { display: none; }</style></noscript>
+  <link rel="stylesheet" href="/assets/front/structure.css">
+  <link rel="stylesheet" href="/assets/front/focal.css">
+  <link rel="stylesheet" href="/assets/front/skins/hunt.css">
+  <link rel="stylesheet" href="/assets/front/skins/domain-hound.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -85,182 +86,192 @@
   }
   </script>
 </head>
-<body>
-<main id="top">
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="lead">
-        <a class="paper-art" href="/" aria-label="Domain Hound home">
-          <span class="paper-word first">Domain</span>
-          <span class="paper-word second">Hound</span>
-          <span class="paper-dog"><img src="assets/hound-mark.svg" width="180" height="180" alt=""></span>
-        </a>
-        <h1>Ask Claude or ChatGPT for a name or domain. Get one you can buy.</h1>
-        <p class="subline">It checks the domain, the cheapest shop including renewal, the app stores and US trademarks, in one answer. Free.</p>
-        <div class="setup" id="install" tabindex="-1">
-          <p id="setup-label">Choose one setup for your agent</p>
-          <div class="clients" role="group" aria-labelledby="setup-label" hidden>
-            <button type="button" data-client="claude">Claude</button>
-            <button type="button" data-client="claude-code">Claude Code</button>
-            <button type="button" data-client="codex">Codex (terminal)</button>
-            <button type="button" data-client="codex-app">Codex app</button>
-            <button type="button" data-client="chatgpt">ChatGPT</button>
+<body class="kit-layout">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <main id="main">
+    <section class="band-paper" data-section="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <header class="stack">
+          <span class="brand"><img src="/assets/front/assets/primary-paper.svg" alt="Domain Hound" width="275" height="101"></span>
+          <p class="kicker"><em>The .com is taken. Again.</em></p>
+          <h1 id="hero-title">NAME IT ALREADY.</h1>
+          <p class="subline"><span class="keep-word">The Hound</span> names your startup, checks every name and finds the cheapest domain you can buy. You just say yes.</p>
+        </header>
+        <div class="kit-hero">
+          <div class="form-card stack setup-group" id="install" tabindex="-1">
+            <p id="setup-label"><strong>Use it in your AI chat. Free.</strong></p>
+            <nav class="cluster setup-links" aria-labelledby="setup-label">
+              <a class="action" href="/docs/claude/" data-client="claude">Claude</a>
+              <a class="action" href="/docs/chatgpt/" data-client="chatgpt">ChatGPT</a>
+              <a class="action" href="/docs/codex/" data-client="codex">Codex</a>
+            </nav>
+            <p class="small">A buyable name, fully checked, in under a minute.</p>
           </div>
-          <div class="install-step" id="setup-step">
-            <div data-for-client="claude">
-              <noscript><h3>Claude</h3></noscript>
-              <ol>
-                <li>Open Settings &gt; Connectors &gt; Add custom connector.</li>
-                <li>Name it Domain Hound and paste the URL.</li>
-                <li>Ask “Is brightboard.com available? Find me the best domain.”</li>
-              </ol>
-              <code data-copy tabindex="0">https://domainhound-mcp.domainhound.workers.dev/mcp</code>
-              <a href="/docs/claude/">Full guide</a>
-            </div>
-            <div data-for-client="claude-code">
-              <noscript><h3>Claude Code</h3></noscript>
-              <p>Requires Node.js 20+. Paste in your terminal, not in the chat. Then start a new Claude Code session.</p>
-              <code data-copy tabindex="0">claude mcp add domain-hound -- npx -y domain-hound</code>
-              <a href="/docs/claude-code/">Full guide</a>
-            </div>
-            <div data-for-client="codex">
-              <noscript><h3>Codex (terminal)</h3></noscript>
-              <p>Install Node.js 20+ and Codex. Sign in with <kbd>codex login</kbd> if needed. Run this in your terminal, then start a new Codex session.</p>
-              <code data-copy tabindex="0">codex mcp add domain-hound -- npx -y domain-hound</code>
-              <a href="/docs/codex/">Full guide</a>
-            </div>
-            <div data-for-client="codex-app">
-              <noscript><h3>Codex app</h3></noscript>
-              <p>Already set up in the terminal on this computer? Restart the app and start a new local Codex chat. Adding it again can duplicate the tools.</p>
-              <ol>
-                <li>For a new setup, install Node.js 20+ and sign in to Codex.</li>
-                <li>Open Settings &gt; MCP servers &gt; Add server &gt; STDIO.</li>
-                <li>Enter <kbd>domain-hound</kbd> for the name and <kbd>npx</kbd> for the command. Add two separate arguments, <kbd>-y</kbd> and <kbd>domain-hound</kbd>.</li>
-                <li>Save, select Restart, then start a new local Codex chat. Ask “Is brightboard.com available?”</li>
-              </ol>
-            </div>
-            <div data-for-client="chatgpt">
-              <noscript><h3>ChatGPT</h3></noscript>
-              <p>Set this up on the ChatGPT web app. If you use ChatGPT on desktop, open ChatGPT in your browser.</p>
-              <p>Pro supports read-only connections. On Business, ask an admin or owner to set it up. On Enterprise or Edu, admins, owners and members with permission can add it.</p>
-              <ol>
-                <li>Open <a id="plugins" href="https://chatgpt.com/plugins">ChatGPT Plugins</a>, choose +, then Add custom MCP server.</li>
-                <li>Name it Domain Hound. Paste the URL below under Connection and choose No authentication.
-                  <code id="chatgpt-url" tabindex="0">https://domainhound-mcp.domainhound.workers.dev/mcp</code>
-                  <button type="button" class="setup-copy" id="chatgpt-copy" hidden>Copy URL</button>
-                </li>
-                <li>Read the risk warning, tick the acknowledgment and choose Create as a plugin. Review the tools, then install.</li>
-                <li>Start a new chat, select @Domain Hound and ask “Is brightboard.com available?”</li>
-              </ol>
-            </div>
-            <p id="copied" role="status"></p>
-            <details class="other-setup">
-              <summary>Other MCP clients</summary>
-              <code id="other-config">{"mcpServers":{"domain-hound":{"command":"npx","args":["-y","domain-hound"]}}}</code>
-              <button type="button" class="setup-copy" id="other-copy" hidden>Copy config</button>
-              <span role="status" id="other-status"></span>
-            </details>
-          </div>
-        </div>
-        <div id="search">
-          <form class="hunt-form" id="main-search" data-mode="auto">
-            <label for="name">Or try it here</label>
-            <div class="small-field">
-              <input id="name" value="concierge.com" placeholder="Name or domain" required maxlength="400" autocapitalize="none" spellcheck="false" aria-describedby="search-hint-text">
-              <button type="submit" class="hunt-submit" disabled>Check</button>
-            </div>
-            <p class="search-hint" hidden><span class="sr-only" id="search-hint-text" aria-live="polite"></span><button type="button" class="hint-switch"></button></p>
-          </form>
-          <div class="search-paths" hidden><a href="#panel-personal" aria-controls="panel-personal" aria-expanded="false">Use my own name</a></div>
-          <form class="hunt-form inline-search" id="panel-personal" data-mode="personal" hidden>
-            <label for="personal">What’s your full name?</label>
-            <input id="personal" type="text" autocomplete="name" required maxlength="80" placeholder="First and last name">
-            <button class="hunt-submit action" type="submit" disabled>Find my domain</button>
-          </form>
-          <noscript><p>Turn on JavaScript to search here, or <a href="#install">open the agent setup</a>.</p></noscript>
+          <img class="rider" src="/assets/front/assets/rider-and-pack.webp" width="2172" height="724" fetchpriority="high" alt="">
         </div>
       </div>
-      <div id="real-search" class="stage">
-        <div class="phone" role="group" aria-label="Reconstruction of the Tripfixer name hunt">
-          <div class="screen">
-            <div class="status-bar" aria-hidden="true">
-              <span>9:41</span><i class="island"></i>
-              <svg viewBox="0 0 53 13" fill="currentColor">
-                <path d="M0 9h2.5v3H0zm4-2.5h2.5V12H4zM8 4h2.5v8H8zm4-3h2.5v11H12z"/>
-                <path d="M18 4.6a9.4 9.4 0 0 1 13 0m-10.6 2.5a5.9 5.9 0 0 1 8.2 0m-5.8 2.4a2.4 2.4 0 0 1 3.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="24.5" cy="11.1" r="1"/>
-                <rect x="35" y="2.5" width="15" height="8.5" rx="2" fill="none" stroke="currentColor"/>
-                <rect x="36.6" y="4.1" width="11.8" height="5.3" rx="1"/><path d="M51 5h1.4v3.5H51z"/>
-              </svg>
-            </div>
-            <div class="contact"><span class="avatar"><img src="assets/hound-mark.svg" alt=""></span>Domain Hound</div>
-            <div class="thread">
-              <p class="dateline">24 Nov 2026</p>
-              <div class="message outgoing"><p class="bubble">concierge.com is taken. Find a name for my travel app.</p></div>
-              <div class="message incoming">
-                <div class="bubble result-bubble">
-                  <p>360 names sniffed.</p>
-                  <strong>tripfixer.app</strong>
-                  <div class="price"><b>$8.28</b> first year<br><b>$14.49</b> at renewal</div>
-                  <p>You bought it at Spaceship for $8.28.</p>
+    </section>
+
+    <section class="band band-paper" data-section="steps" aria-labelledby="steps-title">
+      <div class="wrap">
+        <h2 id="steps-title">You ask. The Hound does the rest.</h2>
+        <ol class="step-list numbered" role="list">
+          <li><h3>You ask.</h3><p>Tell your AI what you are building. That's your only job.</p></li>
+          <li><h3>It names.</h3><p><span class="keep-word">The Hound</span> comes up with strong names for you.</p></li>
+          <li><h3>It checks.</h3><p>Every name against the registry, app stores and trademarks.</p></li>
+          <li><h3>It finds the deal.</h3><p>You get names you can buy, cheapest shop first, renewal included.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="band band-brand" data-section="proof" aria-labelledby="ask-title">
+      <div class="wrap">
+        <h2 class="stamp" id="ask-title">A REAL ASK · <time datetime="2026-11-24">24 NOV 2026</time></h2>
+        <div class="split ask-layout">
+          <figure>
+            <div class="phone" data-focal="phone" aria-hidden="true">
+              <template shadowrootmode="open">
+                <link rel="stylesheet" href="/assets/front/structure.css">
+                <link rel="stylesheet" href="/assets/front/focal.css">
+                <link rel="stylesheet" href="/assets/front/skins/hunt.css">
+                <link rel="stylesheet" href="/assets/front/skins/domain-hound.css">
+                <div class="screen hunt-display">
+                  <div class="chat-canvas">
+                    <div class="status-bar">
+                      <span>9:41</span><i class="island"></i>
+                      <svg viewBox="0 0 53 13" fill="currentColor" aria-hidden="true">
+                        <path d="M0 9h2.5v3H0zm4-2.5h2.5V12H4zM8 4h2.5v8H8zm4-3h2.5v11H12z"/>
+                        <path d="M18 4.6a9.4 9.4 0 0 1 13 0m-10.6 2.5a5.9 5.9 0 0 1 8.2 0m-5.8 2.4a2.4 2.4 0 0 1 3.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                        <rect x="35" y="2.5" width="15" height="8.5" rx="2" fill="none" stroke="currentColor"/>
+                        <rect x="36.6" y="4.1" width="11.8" height="5.3" rx="1"/><path d="M51 5v3" stroke="currentColor"/>
+                      </svg>
+                    </div>
+                    <div class="phone-content thread">
+                      <div class="message outgoing"><p class="bubble">concierge.com is taken. Find a name for my travel app.</p></div>
+                      <div class="message incoming">
+                        <p class="tool-chip"><span class="hound-emblem"><img src="/assets/front/assets/primary-paper.svg" alt="" width="275" height="101"></span>Domain Hound · sniffing names</p>
+                        <svg class="symbols" aria-hidden="true"><defs><path id="step-check" d="m3 8 3.3 3.4L13 4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></defs></svg>
+                        <ul class="hunt-progress">
+                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>36 names checked</li>
+                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>Domains, cheapest shop first</li>
+                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>Apple App Store and Google Play</li>
+                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>US and EU trademarks</li>
+                        </ul>
+                        <div class="product-card reply">
+                          <p class="pick-label">Best pick</p>
+                          <strong class="mono">tripfixer.app</strong>
+                          <p class="quote">Available · $8.28 first year · $14.49 after</p>
+                          <p class="registrar">Cheapest at Spaceship</p>
+                          <span class="yes">Buy at Spaceship</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="phone-bottom composer"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>Ask anything</div>
+                    <div class="home-bar"></div>
+                  </div>
                 </div>
-              </div>
-              <div class="checks">
-                <time datetime="2026-11-25">25 Nov 2026</time>
-                <p>No match on the US App Store. No exact live US trademark or GitHub profile found.</p>
-                <details class="coverage">
-                  <summary>Google Play and social handles</summary>
-                  <p>Also checks Google Play, LinkedIn, X, Instagram, TikTok, YouTube and GitHub.</p>
-                </details>
-              </div>
+              </template>
             </div>
-            <div class="home-bar" aria-hidden="true"></div>
+            <figcaption><span class="visually-hidden">User: concierge.com is taken. Find a name for my travel app. Domain Hound · sniffing names. 36 names checked. Domains, cheapest shop first. Apple App Store and Google Play. US and EU trademarks. Best pick: tripfixer.app. Available · $8.28 first year · $14.49 after. Cheapest at Spaceship. Buy at Spaceship. Ask anything.</span> Bought at <span class="keep-word">Spaceship</span>, <time datetime="2026-11-24">24 Nov 2026</time>.</figcaption>
+          </figure>
+
+          <div class="price-card checks">
+            <h3>Tripfixer, rechecked <time datetime="2026-12-02">2 Dec 2026</time></h3>
+            <dl class="price-lines">
+              <div>
+                <dt><img src="/assets/front/assets/appstore.svg" width="20" height="20" alt=""><span>Apple <span class="keep-word">App Store</span></span></dt>
+                <dd>Available</dd>
+              </div>
+              <div>
+                <dt><img src="/assets/front/assets/googleplay.svg" width="20" height="20" alt=""><span class="keep-word">Google Play</span></dt>
+                <dd>Available</dd>
+              </div>
+              <div>
+                <dt>
+                  <svg width="20" height="20" viewBox="0 0 247 130" aria-hidden="true">
+                    <defs>
+                      <pattern id="us-stripes" width="247" height="20" patternUnits="userSpaceOnUse">
+                        <rect width="247" height="20" fill="white"/><rect width="247" height="10" fill="#b31942"/>
+                      </pattern>
+                      <circle id="us-star" r="2.8"/>
+                      <g id="us-five">
+                        <use href="#us-star" x="16.47"/><use href="#us-star" x="32.93"/><use href="#us-star" x="49.4"/>
+                        <use href="#us-star" x="65.87"/><use href="#us-star" x="82.33"/>
+                      </g>
+                      <g id="us-six"><use href="#us-five" x="-8.23"/><use href="#us-star" x="90.57"/></g>
+                    </defs>
+                    <rect width="247" height="130" fill="url(#us-stripes)"/><rect width="98.8" height="70" fill="#0a3161"/>
+                    <g fill="white">
+                      <use href="#us-six" y="7"/><use href="#us-five" y="14"/><use href="#us-six" y="21"/>
+                      <use href="#us-five" y="28"/><use href="#us-six" y="35"/><use href="#us-five" y="42"/>
+                      <use href="#us-six" y="49"/><use href="#us-five" y="56"/><use href="#us-six" y="63"/>
+                    </g>
+                  </svg>
+                  Trademark US
+                </dt>
+                <dd>Available</dd>
+              </div>
+              <div>
+                <dt>
+                  <svg width="20" height="20" viewBox="0 0 54 36" aria-hidden="true">
+                    <rect width="54" height="36" fill="#003399"/>
+                    <defs><path id="eu-star" d="m0 -2 .47 1.38 1.43 .01 -1.15 .87 .43 1.37L0 .8l-1.18 .83 .43-1.37-1.15-.87 1.43-.01Z"/></defs>
+                    <g fill="#ffcc00">
+                      <use href="#eu-star" x="27" y="6"/><use href="#eu-star" x="33" y="7.61"/>
+                      <use href="#eu-star" x="37.39" y="12"/><use href="#eu-star" x="39" y="18"/>
+                      <use href="#eu-star" x="37.39" y="24"/><use href="#eu-star" x="33" y="28.39"/>
+                      <use href="#eu-star" x="27" y="30"/><use href="#eu-star" x="21" y="28.39"/>
+                      <use href="#eu-star" x="16.61" y="24"/><use href="#eu-star" x="15" y="18"/>
+                      <use href="#eu-star" x="16.61" y="12"/><use href="#eu-star" x="21" y="7.61"/>
+                    </g>
+                  </svg>
+                  Trademark EU
+                </dt>
+                <dd>Available</dd>
+              </div>
+            </dl>
+            <p class="checks-note">Trademarks: exact name search, not legal advice.</p>
           </div>
         </div>
       </div>
-    </div>
-  </section>
-  <p class="sr-only" id="result-announcement" role="status"></p>
-  <section class="hunt-results" id="search-results" aria-label="Search results" hidden>
-    <div class="wrap" id="result-pages"></div>
-  </section>
-  <section class="band watch-band" aria-labelledby="watch-title">
-    <div class="wrap split">
-      <div>
-        <p id="watch-stamp" hidden></p>
-        <h2 id="watch-title">Want a taken domain?</h2>
-        <p class="watch-line">Get an email when it frees up.</p>
-        <p class="watch-extra">Your agent can also find owner details and draft an offer.</p>
+    </section>
+
+    <div class="band-paper" data-section="trust">
+      <div class="wrap">
+        <p class="trust small">Money never changes what we recommend. Some shops pay us a small referral; you pay the same price.</p>
       </div>
-      <form id="watch" novalidate aria-labelledby="watch-title" autocomplete="off">
-        <div class="fields">
-          <label for="watch-domain">Domain<input id="watch-domain" required inputmode="url" autocapitalize="none" spellcheck="false"></label>
-          <label for="watch-name">Name <small>(optional)</small><input id="watch-name" autocomplete="given-name" maxlength="80"></label>
-          <label for="watch-email">Email<input id="watch-email" type="email" required autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254"></label>
+    </div>
+
+    <section class="band band-brand" data-section="cta" aria-labelledby="close-title">
+      <div class="wrap split">
+        <div class="stack setup-group">
+          <h2 id="close-title">You hold the leash.</h2>
+          <p>It does all the work. You only say yes.</p>
+          <nav class="cluster setup-links" aria-label="Use it in your AI chat">
+            <a class="action" href="/docs/claude/" data-client="claude">Claude</a>
+            <a class="action" href="/docs/chatgpt/" data-client="chatgpt">ChatGPT</a>
+            <a class="action" href="/docs/codex/" data-client="codex">Codex</a>
+          </nav>
+          <p class="small">A buyable name, fully checked, in under a minute.</p>
         </div>
-        <div hidden><label for="watch-website">Website</label><input id="watch-website" tabindex="-1" autocomplete="off"></div>
-        <button type="submit" class="watch-submit" disabled>Watch this domain</button>
-        <p class="fine">Confirm by email. Stop anytime.</p>
-        <p id="watch-status" role="status"></p>
-        <noscript><p>Turn on JavaScript to request a watch.</p></noscript>
-      </form>
+        <div class="band-paper closing-art">
+          <img class="rider" src="/assets/front/assets/huntsman-hound-barking.webp" alt="Huntsman holding back a barking bloodhound" width="780" height="520" loading="lazy">
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-foot" data-section="footer">
+    <div class="wrap foot">
+      <span class="small"><span class="keep-word">Domain Hound</span> by <span class="keep-word">BrightBoard</span></span>
+      <nav class="cluster" aria-label="Footer">
+        <a href="/guides/">Guides</a>
+        <span aria-hidden="true">·</span>
+        <a href="/privacy/">Privacy</a>
+        <span aria-hidden="true">·</span>
+        <a href="/terms/">Terms</a>
+      </nav>
     </div>
-  </section>
-  <section class="band close" id="close">
-    <div class="wrap">
-      <div><h2>You hold the leash.</h2><p>With Spaceship connected, your local agent buys with your approval and sets up your site.</p></div>
-      <a class="access" href="#install">Connect your agent <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
-    </div>
-  </section>
-</main>
-<footer>
-  <div class="wrap">
-    <span>Domain Hound · BrightBoard AS</span>
-    <nav aria-label="More"><a href="/docs/">Install guides</a><a href="/guides/">Guides</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/lars-hv/domain-hound">Open source</a></nav>
-    <small>Independent of the shops and platforms named.</small>
-  </div>
-</footer>
-<script type="module" src="assets/site.js"></script>
-<script type="module" src="assets/watch.js"></script>
-<script type="module" src="assets/search.mjs"></script>
+  </footer>
+  <script type="module" src="/assets/front/home.mjs"></script>
 </body>
 </html>

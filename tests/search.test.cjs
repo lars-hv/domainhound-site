@@ -9,6 +9,7 @@ const { launchBrowser } = require('../scripts/browser-launch.cjs');
 
 const root = path.resolve(__dirname, '..');
 const site = 'https://domainhound.dev';
+const searchPage = site + '/search/';
 const api = 'https://search-api.example';
 const checkedAt = '2026-11-25T12:00:00.000Z';
 const breather = 'Too many searches. Try again in a few minutes.';
@@ -134,16 +135,16 @@ async function openPage(t, handler, { width = 390, javaScriptEnabled = true, red
       unexpected.push(request.method() + ' ' + url.href);
       return route.abort();
     }
-    if (url.pathname === '/') {
+    if (url.pathname === '/search/') {
       // Exercise the configurable API origin; never contact the hosted service.
-      const html = readFileSync(path.join(root, 'index.html'), 'utf8')
+      const html = readFileSync(path.join(root, 'search', 'index.html'), 'utf8')
         .replace(/(<meta name="domain-hound-api" content=")[^"]+/, '$1' + api);
       return route.fulfill({ contentType: 'text/html', body: html });
     }
     const file = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
     return route.fulfill({ path: path.join(root, file) });
   });
-  await page.goto(site);
+  await page.goto(searchPage);
   assert.equal(calls.length, 0);
   return { page, calls, beacons };
 }
@@ -277,7 +278,7 @@ test('Google Play shows the listing and developer or a manual search at phone an
 });
 
 for (const width of [390, 1440]) {
-  test('homepage search and installer at ' + width + 'px', async t => {
+  test('search page and installer at ' + width + 'px', async t => {
     const { page } = await openPage(t, () => assert.fail('Unexpected search'), { width });
     const hero = page.locator('.hero');
     const field = hero.getByRole('textbox', { name: 'Or try it here', exact: true });
@@ -301,10 +302,7 @@ for (const width of [390, 1440]) {
     assert.ok((await buttons.first().boundingBox()).y < (await submit.boundingBox()).y);
     assert.ok(await field.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight));
     assert.equal(await page.locator('#faq').count(), 0);
-    const graph = await page.locator('script[type="application/ld+json"]').evaluate(node =>
-      JSON.parse(node.textContent)['@graph'].map(entity => entity['@type']));
-    assert.deepEqual(graph, ['Organization', 'WebSite', 'SoftwareApplication', 'SoftwareSourceCode']);
-    await screenshot(page, 'front-' + width);
+    await screenshot(page, 'search-' + width);
     await page.locator('#close a').click();
     assert.equal(new URL(page.url()).hash, '#install');
     await field.focus();
@@ -354,7 +352,7 @@ test('the SF form opens the real name search with prices, app stores and tradema
   assert.match(await results.innerText(), /App Store/);
   assert.match(await results.innerText(), /trademark/i);
   assert.equal(new URL(page.url()).search, '');
-  assert.equal(new URL(page.url()).pathname, '/');
+  assert.equal(new URL(page.url()).pathname, '/search/');
   assert.equal(calls.length, 1);
 });
 
@@ -569,7 +567,7 @@ for (const width of [320, 390, 1440]) {
 test('internal mode labels beacons and API calls until cleared', async t => {
   const { page } = await openPage(t, () => ({ json: checkReply() }));
   await page.goto(site + '/?internal=1');
-  await page.goto(site);
+  await page.goto(searchPage);
   async function checkTraffic(marker) {
     const [beacon, request] = await Promise.all([
       captureBeacon(page, 'search', ['site', 'name']),
@@ -584,8 +582,28 @@ test('internal mode labels beacons and API calls until cleared', async t => {
   }
   await checkTraffic('1');
   await page.goto(site + '/?internal=0');
-  await page.goto(site);
+  await page.goto(searchPage);
   await checkTraffic(null);
+});
+
+test('home page ChatGPT links record install clicks and open a copyable setup guide', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search'));
+  const mcp = 'https://domainhound-mcp.domainhound.workers.dev/mcp';
+  for (const index of [0, 1]) {
+    await page.goto(site);
+    const links = page.getByRole('link', { name: 'ChatGPT', exact: true });
+    assert.equal(await links.count(), 2);
+    await Promise.all([captureBeacon(page, 'install', ['chatgpt']), links.nth(index).click()]);
+    await page.waitForURL(site + '/docs/chatgpt/');
+    assert.equal(await page.getByRole('link', { name: 'ChatGPT Plugins' }).getAttribute('href'), 'https://chatgpt.com/plugins');
+    assert.equal(await page.locator('#chatgpt-url').innerText(), mcp);
+  }
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText(text) { window.copiedSetup = text; } }
+  }));
+  await Promise.all([captureBeacon(page, 'copy_confirmed', []), page.getByRole('button', { name: 'Copy URL' }).click()]);
+  assert.equal(await page.evaluate(() => window.copiedSetup), mcp);
+  await page.getByText('URL copied.', { exact: true }).waitFor();
 });
 
 test('search has a readable fallback when scripts are off', async t => {
