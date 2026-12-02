@@ -294,6 +294,22 @@ test('Google Play shows the listing and developer or a manual search at phone an
   }
 });
 
+test('all four setup choices share two columns on a 320px phone', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search'), { width: 320 });
+  await page.evaluate(() => document.fonts.ready);
+  const [claude, chatgpt, codex, more] = await page.locator('.clients > *').evaluateAll(choices =>
+    choices.map(choice => choice.getBoundingClientRect().toJSON()));
+  assert.equal(chatgpt.top, claude.top);
+  assert.equal(more.top, codex.top);
+  assert.ok(codex.top >= claude.bottom);
+  assert.equal(codex.left, claude.left);
+  assert.equal(more.left, chatgpt.left);
+  for (const choice of [claude, chatgpt, codex, more]) {
+    assert.ok(Math.abs(choice.width - claude.width) < 1);
+    assert.ok(choice.height >= 44);
+  }
+});
+
 for (const width of [390, 1440]) {
   test('homepage search and installer at ' + width + 'px', async t => {
     const { page } = await openPage(t, () => assert.fail('Unexpected search'), { width });
@@ -308,16 +324,23 @@ for (const width of [390, 1440]) {
     assert.equal(await field.getAttribute('placeholder'), 'Name or idea');
     assert.equal(await page.locator('#watch-domain').inputValue(), '');
     assert.match(await page.locator('#real-search').innerText(), /tripfixer\.app[\s\S]*\$8\.28[\s\S]*\$14\.49/i);
+    const closeClient = page.locator('#close').getByRole('link', { name: 'Claude', exact: true });
+    const firstClient = page.locator('.clients a').first();
+    assert.equal(await closeClient.innerText(), await firstClient.innerText());
+    assert.equal(await closeClient.getAttribute('href'), await firstClient.getAttribute('href'));
     assert.deepEqual(await page.locator('.clients > *').allTextContents(), ['Claude', 'ChatGPT', 'Codex', 'More']);
     assert.equal(await hero.getByRole('link', { name: 'Watch a domain' }).getAttribute('href'), '/watch/');
+    const study = require('../data/sf/endings.json');
+    const otherShare = (100 * (study.websites - study.endings['.com'].count) / study.websites).toFixed(2);
+    assert.equal(await page.locator('.study-stat strong').textContent(), otherShare + '%');
     assert.equal(await page.getByRole('link', { name: 'Read the study' }).getAttribute('href'), '/sf/');
-    assert.ok(await field.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight));
+    assert.ok(await field.evaluate(node => node.getBoundingClientRect().bottom <= Math.min(innerHeight, 800)));
     assert.equal(await page.locator('#faq').count(), 0);
     const graph = await page.locator('script[type="application/ld+json"]').evaluate(node =>
       JSON.parse(node.textContent)['@graph'].map(entity => entity['@type']));
     assert.deepEqual(graph, ['Organization', 'WebSite', 'SoftwareApplication', 'SoftwareSourceCode']);
     await screenshot(page, 'front-' + width);
-    await page.locator('#close a').click();
+    await page.locator('#close').getByRole('link', { name: 'Use it in your AI chat' }).click();
     assert.equal(new URL(page.url()).hash, '#install');
     await field.focus();
     const opener = hero.getByRole('link', { name: 'Use my own name' });
@@ -351,7 +374,7 @@ for (const width of [390, 1440]) {
     await more.getByRole('button', { name: 'Close' }).click();
     assert.equal(await page.locator('#close').isVisible(), false);
     await page.getByRole('link', { name: 'Domain Hound home' }).click();
-    await page.locator('#close a').click();
+    await page.locator('#close').getByRole('link', { name: 'Use it in your AI chat' }).click();
     await page.locator('#install').getByRole('link', { name: 'Codex', exact: true }).waitFor();
     assert.equal(new URL(page.url()).hash, '#install');
   });

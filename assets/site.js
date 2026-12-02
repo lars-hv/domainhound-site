@@ -29,7 +29,7 @@ for (const dialog of document.querySelectorAll('.setup-dialog')) {
     }
   });
 }
-for (const guide of document.querySelectorAll('.clients a, .choices a, .setup-dialog a')) {
+for (const guide of document.querySelectorAll('.clients a, .choices a, .client-button, .setup-dialog a')) {
   const client = { '/docs/claude/': 'claude', '/docs/claude-code/': 'claude_code', '/docs/codex/': 'codex' }[guide.pathname];
   if (client) guide.addEventListener('click', () => recordUsage('install', client));
 }
