@@ -8,6 +8,7 @@ import { startWatchWorker, watchOrigin } from './watch-worker.mjs';
 
 const require = createRequire(import.meta.url);
 const playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const { launchBrowser, scopedClose, checkInterrupted } = require('../../scripts/browser-launch.cjs');
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const site = new URL(process.env.SITE_BASE || 'http://127.0.0.1:8798');
 const api = new URL(process.env.API_BASE || 'http://127.0.0.1:8797');
@@ -274,6 +275,7 @@ async function runViewport(browser, engine, width, watchWorker) {
   });
 
   async function check(label, run) {
+    checkInterrupted();
     summary = label;
     bulkRegistry = false;
     scenario++;
@@ -861,27 +863,38 @@ async function runViewport(browser, engine, width, watchWorker) {
   }
 }
 
-for (const engine of engines) {
-  assert.ok(['webkit', 'chromium'].includes(engine), 'Unknown browser engine: ' + engine);
-  const browser = await playwright[engine].launch({ headless: true });
-  try {
-    for (const width of widths) {
-      const watchWorker = await startWatchWorker(root, site.origin);
-      try {
-        await runViewport(browser, engine, width, watchWorker);
-      } finally {
-        await watchWorker.close();
+try {
+  for (const engine of engines) {
+    assert.ok(['webkit', 'chromium'].includes(engine), 'Unknown browser engine: ' + engine);
+    const { browser, close } = await launchBrowser(playwright[engine], { headless: true });
+    try {
+      for (const width of widths) {
+        checkInterrupted();
+        const startingWorker = startWatchWorker(root, site.origin);
+        const closeWatchWorker = scopedClose(() => startingWorker.then(worker => worker.close(), () => {}));
+        try {
+          const watchWorker = await startingWorker;
+          checkInterrupted();
+          await runViewport(browser, engine, width, watchWorker);
+        } finally {
+          await closeWatchWorker();
+        }
       }
+    } finally {
+      await close();
     }
-  } finally {
-    await browser.close();
   }
+} catch (error) {
+  if (process.exitCode == null) throw error;
+  console.error(error.message);
 }
-const configurations = [...new Set(results.map(row => row.id))];
-console.log('| Function | ' + configurations.join(' | ') + ' |');
-console.log('| --- | ' + configurations.map(() => '---').join(' | ') + ' |');
-for (const label of [...new Set(results.map(row => row.label))]) {
-  console.log('| ' + label + ' | ' + configurations.map(id =>
-    results.find(row => row.id === id && row.label === label).status).join(' | ') + ' |');
+if (process.exitCode == null) {
+  const configurations = [...new Set(results.map(row => row.id))];
+  console.log('| Function | ' + configurations.join(' | ') + ' |');
+  console.log('| --- | ' + configurations.map(() => '---').join(' | ') + ' |');
+  for (const label of [...new Set(results.map(row => row.label))]) {
+    console.log('| ' + label + ' | ' + configurations.map(id =>
+      results.find(row => row.id === id && row.label === label).status).join(' | ') + ' |');
+  }
+  if (results.some(row => row.status === 'FAIL')) process.exitCode ??= 1;
 }
-if (results.some(row => row.status === 'FAIL')) process.exitCode = 1;

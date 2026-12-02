@@ -3,14 +3,16 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { webkit } = require('playwright-core');
+const { launchBrowser } = require('../scripts/browser-launch.cjs');
 
 const root = path.resolve(__dirname, '..');
 const site = 'https://site.invalid';
 const checks = readFileSync(path.join(__dirname, 'watch-browser.js'), 'utf8');
 let browser;
+let closeBrowser;
 
-before(async () => { browser = await webkit.launch({ headless: true }); });
-after(async () => { await browser?.close(); });
+before(async () => { ({ browser, close: closeBrowser } = await launchBrowser(webkit, { headless: true })); });
+after(async () => { await closeBrowser?.(); });
 
 for (const width of [390, 1440]) {
   for (const dedicated of [false, true]) {

@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { webkit } = require('playwright-core');
+const { launchBrowser } = require('../browser-launch.cjs');
 const { companies } = require('../../data/sf/companies.json');
 const examples = require('../../data/sf/examples.json');
 
@@ -57,9 +58,10 @@ const root = path.resolve(__dirname, '../..');
 const artifact = pathToFileURL(path.resolve(artifactDirectory, 'index.html')).href;
 
 (async () => {
-  const browser = await webkit.launch({ headless: true });
+  const { browser, close } = await launchBrowser(webkit, { headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
     await page.route('https://site.example/**', route => {
       const pathname = new URL(route.request().url()).pathname;
       return route.fulfill({ path: path.join(root, pathname.endsWith('/') ? pathname + 'index.html' : pathname) });
@@ -76,6 +78,6 @@ const artifact = pathToFileURL(path.resolve(artifactDirectory, 'index.html')).hr
     }
     console.log('0 unexpected strings');
   } finally {
-    await browser.close();
+    await close();
   }
-})().catch(error => { console.error(error); process.exitCode = 1; });
+})().catch(error => { console.error(error); process.exitCode ??= 1; });

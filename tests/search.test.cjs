@@ -5,6 +5,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { deflateSync } = require('node:zlib');
 const { webkit } = require('playwright-core');
+const { launchBrowser } = require('../scripts/browser-launch.cjs');
 
 const root = path.resolve(__dirname, '..');
 const site = 'https://domainhound.dev';
@@ -12,8 +13,9 @@ const api = 'https://search-api.example';
 const checkedAt = '2026-11-25T12:00:00.000Z';
 const breather = 'Too many searches. Try again in a few minutes.';
 let browser;
-before(async () => { browser = await webkit.launch({ headless: true }); });
-after(async () => { await browser?.close(); });
+let closeBrowser;
+before(async () => { ({ browser, close: closeBrowser } = await launchBrowser(webkit, { headless: true })); });
+after(async () => { await closeBrowser?.(); });
 
 function receipt(name, domain) {
   const records = [[domain, 0, 625, 1650, 1]];
