@@ -181,7 +181,9 @@ function domainCard(item, best, { head = true, priceDate, mark = true } = {}) {
     const buy = link('Buy at ' + offer.shop, offer.buyUrl, 'action');
     buy.setAttribute('aria-label', 'Buy ' + item.domain + ' at ' + offer.shop);
     trackBuy(buy, offer.shop, item.domain);
-    buyline.append(buy);
+    const note = el('p', 'referral-note', 'We may earn a referral. It never changes the order. ');
+    note.append(link('How the Hound works', '#how-it-works'));
+    buyline.append(buy, note);
   } else if (offer) {
     buyline.append(el('p', 'offer-condition', offer.shop));
   }
@@ -1050,6 +1052,10 @@ function renderIdeas(page, sharing, input, response, signal) {
 }
 
 function showResults() {
+  // Return from a disclosure to these results, even if the search began at a home anchor.
+  if (location.hash === '#how-it-works' || location.hash === '#panel-personal') {
+    history.replaceState(history.state, '', location.pathname + location.search);
+  }
   document.body.classList.add('showing-results', 'result');
   document.body.classList.remove('search-open');
 }

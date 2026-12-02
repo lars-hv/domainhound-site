@@ -435,7 +435,7 @@ async function runViewport(browser, engine, width, watchWorker) {
       await home();
       await page.locator('footer').getByRole('link', exact('Terms')).click();
       await page.getByRole('heading', exact('Terms')).waitFor();
-      await page.getByText('Last updated 26 November 2026').waitFor();
+      await page.getByText('Last updated 2 December 2026').waitFor();
       assert.equal(new URL(page.url()).pathname, '/terms/');
       await shot('terms');
     });

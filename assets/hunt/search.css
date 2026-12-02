@@ -4,6 +4,7 @@
 }
 .result-mast, .watch-band { display: none; }
 .showing-results .result-mast { display: block; }
+.showing-results .how-it-works:not(:target),
 .showing-results :is(.trip-proof, .source-index, .yc-study, .close),
 .showing-results:not(.search-open) .plate,
 .showing-results .plate > :not(.tools),
@@ -22,7 +23,16 @@
 .item > div.rowhead { display: grid; grid-template-columns: 1fr 1fr auto 1em; gap: .7em; align-items: center; min-height: 44px; }
 .item > .rowhead a { display: inline-flex; align-items: center; min-height: 44px; }
 .item > .rowhead, .item > summary { text-align: left; }
+.item[open] > summary::after {
+  content: "";
+  width: .6em;
+  border-top: 2px solid currentColor;
+}
 .item b { font-family: var(--mono); }
+.buyline .referral-note { flex-basis: 100%; font: 400 .875rem/1.5 var(--sans); }
+@media (min-width: 761px) {
+  .buyline .referral-note { order: 1; }
+}
 .status, .hunt-status:not(:empty), .ending-summary, .offer-condition { margin-block: .6em; }
 .price p, .hunt-status:empty { margin: 0; }
 .filings { margin-block: 1em; }

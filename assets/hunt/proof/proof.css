@@ -22,7 +22,19 @@
 .trip-proof dd { margin: 0 0 0 auto; text-align: right; font: 400 .92rem/1.5 var(--mono); }
 .source-index, .yc-study { color: var(--type); }
 .source-index .review-width, .yc-study .review-width { padding-block: clamp(43px, 5.5vw, 80px); }
-.source-index h2, .yc-study h2 { font: 400 clamp(2.2rem, 3.75vw, 3.65rem)/1.12 var(--serif); letter-spacing: -.035em; }
+.how-it-works h2, .source-index h2, .yc-study h2 { font: 400 clamp(2.2rem, 3.75vw, 3.65rem)/1.12 var(--serif); letter-spacing: -.035em; }
+.how-it-works { border-bottom: 1px solid var(--line); }
+.how-it-works .review-width {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: clamp(20px, 4vw, 60px);
+  padding-block: clamp(32px, 4vw, 60px);
+}
+.how-copy { max-width: 62ch; }
+.how-copy ul { display: grid; gap: .55em; padding: 0; list-style: none; }
+.how-copy li { display: grid; grid-template-columns: .9em 1fr; gap: .65em; }
+.how-copy svg { width: .9em; height: .9em; margin-top: .3em; color: var(--type); }
+.how-copy p { margin-top: 1em; color: var(--type); }
 .source-index ul { list-style: none; padding: 0; margin-top: 30px; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 0 clamp(12px, 1.7vw, 26px); }
 .source-index li { display: grid; grid-template-rows: 27px auto; align-content: start; justify-items: center; gap: 10px; text-align: center; border-top: 1px solid var(--line); padding: 16px 2px; font: 650 1.05rem/1.35 var(--sans); overflow-wrap: anywhere; }
 .source-index li span { grid-row: 2; }
@@ -49,6 +61,7 @@
   .source-index ul { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
 @media (max-width: 760px) {
+  .how-it-works .review-width { grid-template-columns: minmax(0, 1fr); }
   .source-index ul { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .yc-study .review-width, .leash .wrap { grid-template-columns: minmax(0,1fr); gap: 25px; }
   .leash figure { grid-row: 1; max-width: 460px; }

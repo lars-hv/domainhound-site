@@ -581,7 +581,7 @@ for (const width of [390, 1440]) {
     assert.ok(beacons.some(row => row.event === 'install' && row.values[0] === 'chatgpt'));
     await page.locator('footer').getByRole('link', { name: 'Terms', exact: true }).click();
     await page.getByRole('heading', { name: 'Terms', exact: true }).waitFor();
-    await page.getByText('Last updated 26 November 2026').waitFor();
+    await page.getByText('Last updated 2 December 2026').waitFor();
     assert.equal(await page.locator('main a[href^="mailto:"]').getAttribute('href'), 'mailto:privacy@domainhound.dev');
   });
 }
@@ -867,10 +867,20 @@ for (const mode of ['personal']) {
       assert.equal(call.query.size, 0);
       return { json: { results: [{ ...domainRow('alexsample.me'), bestPrice: price('alexsample.me') }], complete: true } };
     });
+    await page.goto(site + '/#panel-personal');
     await search(page, mode, 'Alex Sample');
     await page.getByText('alexsample.me', { exact: true }).waitFor();
     const book = page.getByRole('link', { name: /Buy .* at Gandi/ });
     assert.equal(await book.getAttribute('href'), domainRow('alexsample.me').prices[0].buyUrl);
+    const how = page.getByRole('region', { name: 'How the Hound works' });
+    const note = page.locator('.buyline .referral-note');
+    assert.equal(await how.isVisible(), false);
+    assert.equal(await note.innerText(), 'We may earn a referral. It never changes the order. How the Hound works');
+    await note.getByRole('link').click();
+    assert.equal(await how.isVisible(), true);
+    await page.goBack();
+    assert.equal(await how.isVisible(), false);
+    assert.equal(await book.isVisible(), true);
     assert.equal(new URL(page.url()).search, '');
   });
 }
