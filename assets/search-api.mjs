@@ -1,7 +1,7 @@
 // All search requests and wire formats stay here.
 import { shareDomain, sharePage, shareUrlLimit } from '../r/share-format.mjs';
 
-import { readApiOrigin } from './api-origin.mjs';
+import { hostedOrigin, readApiOrigin } from './api-origin.mjs';
 import { isInternalTraffic } from './usage.mjs';
 
 const apiOrigin = readApiOrigin();
@@ -37,14 +37,40 @@ function validPrice(offer) {
     numericPrices.every(key => Number.isFinite(offer[key]) && offer[key] >= 0);
 }
 
-function shopUrl(value) {
+const referralDisclosure = 'We may earn a referral. It never changes the order.';
+
+function parseShopUrl(value) {
   if (typeof value !== 'string') return null;
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password ? value : null;
+    return url.protocol === 'https:' && !url.username && !url.password ? url : null;
   } catch {
     return null;
   }
+}
+
+// The Worker's exact-domain destinations. Keep a malformed paid offer at its original shop.
+const registrarSearch = new Map([
+  ['Spaceship', 'https://www.spaceship.com/domain-search/?query='],
+  ['Dynadot', 'https://www.dynadot.com/domain/search?domain='],
+  ['Porkbun', 'https://porkbun.com/checkout/search?q='],
+  ['Namecheap', 'https://www.namecheap.com/domains/registration/results/?domain='],
+  ['Cloudflare', 'https://www.cloudflare.com/domains/search/?q='],
+]);
+
+function websiteQuote(offer, domain) {
+  const url = parseShopUrl(offer.buyUrl);
+  const { paidLink, referralDisclosure: disclosure, ...quote } = offer;
+  const marked = paidLink !== undefined || disclosure !== undefined || /^\/go(?:\/|$)/i.test(url?.pathname ?? '');
+  if (!marked) return { ...quote, buyUrl: url ? quote.buyUrl : null };
+
+  const registrar = registrarSearch.get(quote.shop);
+  const exact = encodeURIComponent(domain);
+  if (registrar && !quote.dataOnly && paidLink === true && disclosure === referralDisclosure
+    && quote.buyUrl === hostedOrigin + '/go/' + quote.shop.toLowerCase() + '?d=' + exact + '&s=website') {
+    return { ...quote, paidLink: true, referralDisclosure };
+  }
+  return { ...quote, buyUrl: registrar && quote.buyUrl && !quote.dataOnly ? registrar + exact : null };
 }
 
 function domainItem(row, cap = Infinity) {
@@ -54,9 +80,8 @@ function domainItem(row, cap = Infinity) {
   const status = confirmed ? 'available' : row.status === 'taken' ? 'taken' : row.reason === 'reserved' ? 'reserved' : 'unknown';
   const premium = row.premium || (row.reason === 'reserved' && 'Reserved');
   const prices = confirmed && !premium && row.priceShown && Array.isArray(row.prices) ? row.prices : [];
-  const quotes = prices.filter(validPrice).map(offer => ({
-    ...offer, buyUrl: shopUrl(offer.buyUrl)
-  })).sort((a, b) => a.threeYearUsd - b.threeYearUsd || a.firstPaymentUsd - b.firstPaymentUsd);
+  const quotes = prices.filter(validPrice).map(offer => websiteQuote(offer, row.domain))
+    .sort((a, b) => a.threeYearUsd - b.threeYearUsd || a.firstPaymentUsd - b.firstPaymentUsd);
   const offer = quotes.find(quote => quote.buyUrl && quote.threeYearUsd <= cap) || null;
   return { domain: row.domain, status, premium, eligibility: row.eligibility, quotes, offer, cap,
     ...(row.checkedFrom === 'browser' && { checkedFrom: 'browser' }) };
@@ -115,8 +140,9 @@ function bestItem(data) {
   const row = data.domains.find(candidate => candidate?.domain === pick.domain);
   const item = row && !row.eligibility ? domainItem(row) : null;
   if (item?.status !== 'available' || item.premium || !row.priceShown || !Array.isArray(row.prices)) return null;
+  const pickUrl = websiteQuote(pick, pick.domain).buyUrl;
   const pickPrice = item.quotes.find(offer => offer.buyUrl && offer.shop === pick.shop &&
-    offer.buyUrl === pick.buyUrl && pickTerms.every(key => offer[key] === pick[key]) &&
+    (offer.buyUrl === pick.buyUrl || offer.buyUrl === pickUrl) && pickTerms.every(key => offer[key] === pick[key]) &&
     Boolean(offer.needsCloudflareDns) === Boolean(pick.needsCloudflareDns));
   const cap = data.choice.capUsd;
   return pickPrice ? { ...item, pickPrice, pickBudget: Number.isFinite(cap) && cap >= pick.threeYearUsd ? cap : null } : null;

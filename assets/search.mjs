@@ -58,6 +58,7 @@ const topEndings = ['.com', '.ai', '.io'];
 const endingOf = domain => domain.slice(domain.indexOf('.'));
 
 const visibleShops = 3;
+let comparisonNoteId = 0;
 const trackedShops = new Set(['Spaceship', 'Porkbun', 'Namecheap', 'Dynadot', 'Gandi', 'Cloudflare']);
 
 function trackBuy(anchor, shop, domain) {
@@ -69,6 +70,18 @@ function trackBuy(anchor, shop, domain) {
   anchor.addEventListener('auxclick', event => {
     if (event.button === 1) count();
   });
+}
+
+function configureBuyLink(anchor, offer, domain, noteTag) {
+  if (!offer.paidLink) {
+    trackBuy(anchor, offer.shop, domain);
+    return;
+  }
+  anchor.rel = 'sponsored';
+  anchor.referrerPolicy = 'no-referrer';
+  const note = el(noteTag, 'offer-condition buy-note', offer.referralDisclosure);
+  note.append(' ', link('Terms', '/terms/'));
+  return note;
 }
 
 function shopTable(item, canBuy) {
@@ -91,20 +104,26 @@ function shopTable(item, canBuy) {
     shop.scope = 'row';
     const linked = canBuy && quote.buyUrl && quote.threeYearUsd <= item.cap;
     const name = el(linked ? 'a' : 'span', 'shop-name', quote.shop);
-    if (linked) {
-      name.href = quote.buyUrl;
-      trackBuy(name, quote.shop, item.domain);
-    }
     shop.append(name);
+    if (linked) name.href = quote.buyUrl;
     if (quote.threeYearUsd === item.quotes[0].threeYearUsd) shop.append(el('small', 'lowest', 'Cheapest'));
     if (!quote.buyUrl) shop.append(el('small', '', 'Price only'));
     row.append(shop);
     for (const amount of [quote.firstYearUsd, quote.renewalUsd, quote.threeYearUsd]) {
       row.insertCell().textContent = usd.format(amount);
     }
+    const note = linked && configureBuyLink(name, quote, item.domain, 'small');
+    if (note) {
+      const cell = body.insertRow().insertCell();
+      cell.colSpan = 4;
+      cell.className = 'shop-disclosure';
+      note.id = 'shop-disclosure-' + ++comparisonNoteId;
+      name.setAttribute('aria-describedby', note.id);
+      cell.append(note);
+    }
   }
   if (!body.hidden) return table;
-  const extra = body.rows.length;
+  const extra = item.quotes.length - visibleShops;
   const label = '+' + extra + (extra === 1 ? ' more shop' : ' more shops');
   const more = el('button', 'more-shops', label);
   more.type = 'button';
@@ -155,8 +174,9 @@ function domainCard(item, best, requested) {
     const total = shop.threeYearUsd !== offer.threeYearUsd ? ' · ' + usd.format(shop.threeYearUsd) + ' for 3 years' : '';
     const buy = link('Buy at ' + shop.shop + total, shop.buyUrl, 'action');
     buy.setAttribute('aria-label', 'Buy ' + item.domain + ' at ' + shop.shop);
-    trackBuy(buy, shop.shop, item.domain);
     card.append(buy);
+    const note = configureBuyLink(buy, shop, item.domain, 'p');
+    if (note) card.append(note);
     if (shop.shop === 'Cloudflare') card.append(el('p', 'offer-condition buy-note', 'Cloudflare requires its own DNS.'));
     if (shop.renewalUsd > 3 * shop.firstYearUsd) {
       card.append(el('p', 'renewal-warning buy-note', 'Renewal at ' + shop.shop + ' costs more than 3 times the first year.'));
