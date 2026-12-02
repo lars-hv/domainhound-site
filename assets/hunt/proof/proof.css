@@ -27,6 +27,10 @@
 .case dt svg, .how-copy li svg { width: var(--space-4); height: var(--space-4); flex-shrink: 0; }
 .case dd { font-size: var(--body-text); }
 .how-it-works { background: var(--red); color: var(--paper); }
+.how-it-works .review-width { container-type: inline-size; }
+/* Keep the longest word whole when readers enlarge the headline on a narrow screen. */
+.how-it-works h2 span { display: block; zoom: min(1, tan(atan2(100cqi, 5.85em))); }
+.how-it-works .dateline { text-transform: uppercase; }
 .how-copy .promise {
   margin-block: var(--space-5) var(--space-6);
   padding-block: var(--space-5);
@@ -68,7 +72,7 @@
 }
 .study-stat { display: grid; gap: var(--space-3); }
 .study-stat strong { min-width: 0; font: 400 var(--display)/1 var(--serif); zoom: var(--figure-scale); }
-.study-stat span { font: 600 var(--intro)/1.35 var(--sans); letter-spacing: normal; text-wrap: balance; }
+.study-stat span { font: 600 var(--intro)/1.35 var(--sans); letter-spacing: normal; word-spacing: .08em; text-wrap: balance; }
 .yc-study ul {
   display: grid;
   --study-column: calc((100% - 2 * var(--space-4)) / 3);

@@ -15,6 +15,7 @@ html, body { margin: 0; background: var(--paper); color: var(--ink); color-schem
 body { font: 400 var(--body-text)/var(--text-leading) var(--sans); }
 p, h1, h2, h3, h4, ul, dl, dd, blockquote, figure { margin: 0; }
 h1, h2, h3 { font: 400 var(--heading)/var(--headline-leading) var(--serif); letter-spacing: var(--tracking-display); }
+h2 { letter-spacing: -.02em; word-spacing: .08em; }
 a { color: inherit; text-underline-offset: var(--space-1); }
 button, input, select { font: inherit; color: inherit; }
 button, summary { cursor: pointer; }
@@ -26,6 +27,7 @@ button { border: 0; background: none; }
   margin-inline: auto;
 }
 .plate {
+  container: plate / inline-size;
   margin: var(--frame);
   padding: var(--space-4) var(--gutter) var(--space-6);
   border: var(--hairline) solid var(--green);
@@ -75,7 +77,7 @@ h1 {
   text-transform: uppercase;
   text-wrap: balance;
 }
-.pack { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(46%); align-items: end; position: relative; width: min(100%, calc(var(--art-width) + var(--tag-width))); margin: var(--space-3) auto 0; }
+.pack { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(46%); align-items: end; column-gap: var(--space-4); width: min(100%, var(--hero-width)); margin: var(--space-3) auto 0; }
 .pack .etching { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
 .pack figcaption { position: relative; }
 .pack figcaption svg {
@@ -87,24 +89,22 @@ h1 {
   pointer-events: none;
 }
 .find-tag {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 var(--space-3);
+  text-align: right;
+  font: 600 var(--caption-size)/1.25 var(--mono);
   max-width: 100%;
 }
 .pack figcaption a {
   position: relative;
-  display: flex;
+  display: inline-flex;
+  vertical-align: middle;
+  max-width: 100%;
   align-items: center;
   min-height: var(--target);
   background: var(--paper);
   color: var(--green);
   text-decoration-thickness: var(--hairline);
 }
-.tag-price { white-space: nowrap; }
-.find-tag span { font: 600 var(--lead)/1.25 var(--mono); zoom: var(--caption-scale); }
+.tag-price { display: inline-block; vertical-align: middle; white-space: nowrap; }
 .tools {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -194,8 +194,15 @@ dialog button { border: var(--hairline) solid currentColor; }
   .clients > :hover, .choices > :hover, .client-button:hover { text-decoration: underline; }
   .mast a:hover, .bar a:hover { text-decoration: underline; }
 }
+@media (min-width: 761px) {
+  /* Use the open margin for the engraving while its caption stays on the rule. */
+  .pack .etching {
+    justify-self: end;
+    width: min(var(--art-width), calc(100% + max(0px, (100cqi - var(--hero-width)) / 2)));
+  }
+}
 @media (max-width: 760px) {
-  .plate { container: plate / inline-size; padding: var(--space-2) var(--space-3) var(--space-5); }
+  .plate { padding: var(--space-2) var(--space-3) var(--space-5); }
   .mast > a:first-child, .mast > a:last-child { font-family: var(--sans); }
   .intro { margin-top: var(--space-4); }
   h1 { --headline-measure: 12ch; }
@@ -218,11 +225,15 @@ dialog button { border: var(--hairline) solid currentColor; }
   .bar .ai { width: 100%; margin-left: 0; }
 }
 @media (max-width: 440px) {
-  .pack {
+  .pack .etching {
     width: calc(100% + 2 * var(--space-3));
     margin-inline: calc(-1 * var(--space-3));
+    aspect-ratio: 2.14;
+    object-fit: cover;
+    object-position: 34% bottom;
   }
-  .pack figcaption { padding-inline: var(--space-1); }
-  .find-tag { column-gap: var(--space-1); letter-spacing: var(--tracking-caption); }
   .clients, .choices { --pair-min: calc((100% - var(--space-1)) / 2); }
+}
+@media (max-width: 320px) {
+  .mast .watch-detail { display: none; }
 }

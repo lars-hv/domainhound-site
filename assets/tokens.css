@@ -18,9 +18,9 @@
   --intro: 1.25rem;
   --body-text: 1.0625rem;
   --label: .8125rem;
-  /* Optical sizes on the caption, study figure and directory labels.
+  --caption-size: 1.5rem;
+  /* Optical sizes on the study figure and directory labels.
      Only their text scales. Controls keep their full touch area. */
-  --caption-scale: calc(24 / 28);
   --figure-scale: calc(96 / 113);
   --check-label-scale: 1;
 
@@ -39,16 +39,13 @@
   --frame: 1rem;
   --logo-width: 11.875rem;
   --logo-height: 4.375rem;
-  --art-height: 15rem;
-  --art-width: calc(var(--art-height) * 3);
-  --tag-width: 18rem;
+  --art-width: 45rem;
   --hero-width: 57rem;
   --target: 2.75rem;
   --button: 3rem;
   --mark: 2rem;
   --company-mark: 2.5rem;
   --tracking-display: -.04em;
-  --tracking-caption: -.025em;
   --tracking-label: .075em;
   --text-leading: 1.5;
   --headline-leading: 1.04;
@@ -67,7 +64,7 @@
     --logo-width: 7.5rem;
     --logo-height: var(--target);
     --mark: 1.5rem;
-    --caption-scale: calc(24 / 22);
+    --caption-size: 1.25rem;
     --figure-scale: 1;
     --check-label-scale: calc(16 / 17);
   }
