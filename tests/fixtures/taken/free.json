@@ -1,0 +1,7 @@
+{
+  "fixtureSource": "https://rdap.verisign.com/com/v1/domain/dh-fixture-unregistered-20261130.com",
+  "recordedAt": "2026-12-01",
+  "status": 404,
+  "contentType": "application/rdap+json",
+  "body": ""
+}

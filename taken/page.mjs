@@ -1,0 +1,175 @@
+const form = document.querySelector('#lookup-form');
+const input = document.querySelector('#domain');
+const check = document.querySelector('#check');
+const cancel = document.querySelector('#cancel');
+const status = document.querySelector('#status');
+const results = document.querySelector('#results');
+let currentRequest;
+
+const verdicts = new Map([
+  ['taken', 'Taken'],
+  ['free', 'May be available'],
+  ['unknown', 'Couldn’t check'],
+]);
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
+});
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (typeof text === 'string') node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function safeDestination(value) {
+  if (value === '/#search' || value === 'https://domainhound.dev/#search') return '/#search';
+  if (typeof value !== 'string' || !/^https?:\/\//i.test(value) || /[\s\\\u0000-\u001f\u007f]/u.test(value)) return null;
+  try {
+    const url = new URL(value);
+    // Public domain links only. Keep local addresses, credentials and custom ports out of results.
+    if (url.username || url.password || url.port ||
+        !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*$/i.test(url.hostname) ||
+        /\.(?:local|localhost|internal|home\.arpa)$/i.test(url.hostname)) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function link(label, value) {
+  const href = safeDestination(value);
+  if (!href || typeof label !== 'string' || !label.trim()) return null;
+  const anchor = element('a', label);
+  anchor.href = href;
+  anchor.rel = 'noreferrer noopener';
+  return anchor;
+}
+
+function checkTime(value) {
+  if (!value) return 'Check time unavailable';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Check time unavailable';
+  return 'Checked ' + dateFormat.format(date) + ' UTC';
+}
+
+function recordContent(row, container, text = row.text) {
+  if (text) container.append(element('p', text));
+  const routes = element('div', '', 'routes');
+  for (const route of row.links ?? []) {
+    const anchor = link(route.label, route.url);
+    if (anchor) routes.append(anchor);
+  }
+  if (routes.childElementCount) container.append(routes);
+  const source = element('p', '', 'source');
+  const label = row.source || 'Source unavailable';
+  source.append(link(label, row.url) ?? label, ' · ', checkTime(row.checkedAt));
+  container.append(source);
+}
+
+function recordRow(row) {
+  const group = element('div', '', 'record-row');
+  const description = element('dd');
+  // The lookup returns the elapsed time and full date together, e.g. “Taken 2 days ago, on …”.
+  const isStartDate = row.label === 'Current registration' && row.text.startsWith('Taken ');
+  const label = isStartDate ? 'Current registration began' : row.label;
+  const text = isStartDate ? row.text.slice('Taken '.length) : row.text;
+  recordContent(row, description, text);
+  group.append(element('dt', label), description);
+  return group;
+}
+
+function renderResult(result) {
+  const verdict = verdicts.get(result.state);
+  if (!verdict || typeof result.domain !== 'string' || !Array.isArray(result.rows)) throw new Error('Unexpected lookup result');
+  const header = element('div', '', 'result-head');
+  header.append(element('p', verdict, 'verdict'), element('h2', result.domain));
+  const [first, ...rest] = result.rows;
+  let rows = result.rows;
+  if (first?.label === 'Availability') {
+    recordContent(first, header, first.text === verdict + '.' ? '' : first.text);
+    rows = rest;
+  }
+  const list = element('dl');
+  for (const row of rows) list.append(recordRow(row));
+  results.replaceChildren(header, list);
+  if (result.state === 'free' && !results.querySelector('a[href="/#search"]')) {
+    results.append(link('Check the price and buy through Domain Hound', '/#search'));
+  } else if (result.state === 'unknown' && !results.querySelector('a[href^="https://lookup.icann.org/"]')) {
+    results.append(link('Check the registry record at ICANN Lookup', 'https://lookup.icann.org/en'));
+  } else if (result.state === 'taken' && !list.textContent.toLowerCase().includes('escrow')) {
+    results.append(element('p', 'Buying from the owner? Use an escrow service that holds payment until the domain transfers.'));
+  }
+  results.hidden = false;
+  status.classList.add('sr-only');
+  status.textContent = verdict + ' · ' + result.domain;
+}
+
+function clearResults() {
+  status.classList.remove('sr-only');
+  results.hidden = true;
+  results.replaceChildren();
+}
+
+function endRequest() {
+  currentRequest = undefined;
+  if (document.activeElement === cancel) input.focus();
+  cancel.hidden = true;
+  results.setAttribute('aria-busy', 'false');
+}
+
+function stopRequest() {
+  currentRequest?.abort();
+  endRequest();
+}
+
+input.addEventListener('input', () => {
+  const wasPending = Boolean(currentRequest);
+  stopRequest();
+  clearResults();
+  status.textContent = wasPending ? 'Check cancelled. Submit the new name to check it.' : '';
+});
+
+cancel.addEventListener('click', () => {
+  stopRequest();
+  status.textContent = 'Check cancelled.';
+});
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  stopRequest();
+  clearResults();
+  const value = input.value.trim();
+  if (!value) {
+    status.textContent = 'Enter a name or domain to check.';
+    input.focus();
+    return;
+  }
+
+  const controller = new AbortController();
+  currentRequest = controller;
+  cancel.hidden = false;
+  results.setAttribute('aria-busy', 'true');
+  status.textContent = 'Checking public records…';
+  try {
+    const { lookup } = await import('./lookup.mjs');
+    if (currentRequest !== controller) return;
+    const result = await lookup(value, { signal: controller.signal });
+    if (currentRequest === controller) renderResult(result);
+  } catch {
+    if (currentRequest !== controller) return;
+    results.replaceChildren(link('Open ICANN Lookup', 'https://lookup.icann.org/en'));
+    results.hidden = false;
+    status.textContent = 'Couldn’t check this name. Check the spelling, try again, or use ICANN Lookup.';
+  } finally {
+    if (currentRequest === controller) endRequest();
+  }
+});
+
+const draftNote = document.querySelector('#draft-note');
+if (document.documentElement.dataset.edition === 'draft' &&
+    !/(^|\.)domainhound\.dev$/i.test(location.hostname)) {
+  draftNote.after(draftNote.content.cloneNode(true));
+}
+document.querySelector('#module-note').hidden = true;
+check.disabled = false;
