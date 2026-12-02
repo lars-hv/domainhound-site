@@ -1,16 +1,17 @@
+.case { container: receipt / inline-size; }
 .case, .leash { color: var(--paper); background: var(--green); }
 .case-inner, .how-it-works .review-width, .source-index .review-width, .yc-study .review-width, .leash .wrap {
   padding-block: var(--section-space);
 }
 .case-inner {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(min-content, 1fr));
   gap: var(--space-6);
 }
 .case-inner > div + div { border-left: var(--hairline) solid var(--rule-color); padding-left: var(--space-6); }
 .dateline { margin-bottom: var(--space-5); font: 600 var(--label)/1.3 var(--mono); letter-spacing: var(--tracking-label); }
-.case blockquote { font: 400 var(--lead)/1.25 var(--serif); overflow-wrap: anywhere; }
-.case h2 { margin-block: var(--space-2) var(--space-4); font: 600 var(--lead)/1.2 var(--mono); overflow-wrap: anywhere; }
+.case blockquote { font: 400 var(--lead)/1.25 var(--serif); }
+.case h2 { margin-block: var(--space-2) var(--space-4); font: 600 var(--receipt-name)/1.2 var(--mono); }
 .tariff { display: block; font: 600 var(--body-text)/var(--text-leading) var(--mono); }
 .purchase { margin-top: var(--space-3); }
 .case dl > div {
@@ -35,7 +36,7 @@
 }
 .how-copy ul {
   display: grid;
-  grid-template-columns: minmax(0, .65fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(min-content, .65fr) repeat(2, minmax(min-content, 1fr));
   gap: var(--space-6);
   list-style: none;
   padding: 0;
@@ -46,7 +47,9 @@
 .check-lead { margin-top: var(--space-3); max-width: var(--copy-width); font-size: var(--intro); }
 .source-index ul {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  --check-column: calc((100% - 5 * var(--space-5)) / 6);
+  --check-min: 5.6em;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--check-column), var(--check-min))), 1fr));
   gap: var(--space-6) var(--space-5);
   margin-top: var(--space-6);
   padding: var(--space-6) 0 0;
@@ -68,7 +71,8 @@
 .study-stat span { font: 600 var(--intro)/1.35 var(--sans); letter-spacing: normal; text-wrap: balance; }
 .yc-study ul {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  --study-column: calc((100% - 2 * var(--space-4)) / 3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(6em, var(--study-column))), 1fr));
   gap: var(--space-5) var(--space-4);
   list-style: none;
   padding: 0 0 var(--space-5);
@@ -88,25 +92,31 @@
 .leash p { max-width: var(--copy-width); margin-top: var(--space-4); }
 .leash p:first-of-type { font-size: var(--intro); }
 .close-actions { margin-top: var(--space-5); }
-.access { gap: var(--space-2); }
-.access svg { width: var(--space-4); height: var(--space-4); }
 .leash figure { padding: var(--space-3); background: var(--paper); }
 .leash img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
 
+/* Reflow the receipt whenever its three columns stop fitting at the reader's text size. */
+@container receipt (width <= max(760px, 32em)) {
+  .case-inner { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .case-inner > div + div { border-left: 0; padding-left: 0; border-top: var(--hairline) solid var(--rule-color); padding-top: var(--space-5); }
+}
 @media (max-width: 960px) {
-  .source-index ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .yc-study ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .source-index ul { --check-column: calc((100% - 3 * var(--space-5)) / 4); }
+  .yc-study ul { --study-column: calc((100% - var(--space-4)) / 2); }
 }
 @media (max-width: 760px) {
-  .case-inner, .how-copy ul, .yc-study .review-width, .leash .wrap {
+  .how-copy ul, .yc-study .review-width, .leash .wrap {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
   }
-  .case-inner > div + div { border-left: 0; padding-left: 0; border-top: var(--hairline) solid var(--rule-color); padding-top: var(--space-5); }
   .dateline { margin-bottom: var(--space-3); }
   .how-copy ul { gap: var(--space-4); }
-  .source-index ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); }
-  .source-index li { grid-template-columns: var(--mark) minmax(0, 1fr); align-items: center; align-content: center; gap: var(--space-2); overflow-wrap: anywhere; }
+  .source-index ul {
+    --check-column: calc((100% - var(--space-3)) / 2);
+    --check-min: calc(var(--mark) + var(--space-2) + 5.6em);
+    gap: var(--space-4) var(--space-3);
+  }
+  .source-index li { grid-template-columns: var(--mark) minmax(0, 1fr); align-items: center; align-content: center; gap: var(--space-2); }
   .leash figure { grid-row: 1; }
 }
 @media (max-width: 360px) {

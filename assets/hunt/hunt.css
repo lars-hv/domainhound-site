@@ -40,7 +40,7 @@ button { border: 0; background: none; }
   align-items: center;
   gap: var(--space-2);
 }
-.mast a, .bar > a, .hunt-footer a, .search-paths a, .access, .setup-dialog a {
+.mast a, .bar > a, .hunt-footer a, .search-paths a, .setup-dialog a {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
@@ -49,26 +49,35 @@ button { border: 0; background: none; }
   font: 600 var(--label)/1.3 var(--mono);
   text-decoration: none;
   text-align: start;
-  overflow-wrap: anywhere;
+  min-width: var(--target);
 }
 .mast > a:first-child { justify-self: start; }
-.mast > a:last-child { justify-self: end; }
+.mast > a:last-child { justify-self: end; justify-content: flex-end; }
 .snarl-lockup { width: var(--logo-width); height: var(--logo-height); }
 .snarl-lockup img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.intro { margin: var(--space-5) auto 0; }
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  container: intro / inline-size;
+  margin: var(--space-5) auto 0;
+}
 .eyeline, .subline { font: italic var(--intro)/1.25 var(--italic); }
 .subline { font-size: var(--lead); }
 h1 {
+  /* Fit a whole word without changing the proportions of the display face. */
+  --longest-word: 4.5em;
+  width: max(var(--longest-word), min(100%, var(--headline-measure, 100%)));
+  scale: min(1, tan(atan2(100cqi, var(--longest-word))));
   margin-block: var(--space-2);
   font-size: var(--display);
   line-height: 1;
   text-transform: uppercase;
   text-wrap: balance;
-  overflow-wrap: anywhere;
 }
-.pack { position: relative; width: min(100%, calc(var(--art-width) + var(--tag-width))); margin: var(--space-3) auto 0; }
-.pack .etching { display: block; width: min(calc(100% - var(--tag-width)), var(--art-width)); height: auto; mix-blend-mode: multiply; }
-.pack figcaption { position: absolute; right: 0; bottom: 0; }
+.pack { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(46%); align-items: end; position: relative; width: min(100%, calc(var(--art-width) + var(--tag-width))); margin: var(--space-3) auto 0; }
+.pack .etching { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+.pack figcaption { position: relative; }
 .pack figcaption svg {
   position: absolute;
   width: var(--space-7);
@@ -94,7 +103,8 @@ h1 {
   color: var(--green);
   text-decoration-thickness: var(--hairline);
 }
-.find-tag span { min-width: 0; overflow-wrap: anywhere; font: 600 var(--lead)/1.25 var(--mono); zoom: var(--caption-scale); }
+.tag-price { white-space: nowrap; }
+.find-tag span { font: 600 var(--lead)/1.25 var(--mono); zoom: var(--caption-scale); }
 .tools {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -113,7 +123,9 @@ h1 {
 }
 .clients, .choices {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* ChatGPT, the widest label in Mulish 750, measures 4.33em. */
+  --client-min: calc(4.33em + 2 * var(--space-4) + 2 * var(--hairline));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--pair-min, 0px), var(--client-min))), 1fr));
   gap: var(--space-1);
 }
 .clients > *, .choices > *, .client-button, .buyline .action, .inside .action {
@@ -129,7 +141,9 @@ h1 {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.client-button { padding-inline: var(--space-6); }
+.clients > *, .choices > *, .client-button { padding-inline: var(--space-4); overflow-wrap: normal; }
+.clients > *, .choices > * { white-space: nowrap; }
+.client-button { text-align: center; }
 .trust { margin-top: var(--space-2); font-size: var(--label); }
 .small-field { display: flex; flex-wrap: wrap; border: var(--hairline) solid var(--green); }
 .small-field input {
@@ -181,13 +195,24 @@ dialog button { border: var(--hairline) solid currentColor; }
   .mast a:hover, .bar a:hover { text-decoration: underline; }
 }
 @media (max-width: 760px) {
-  .plate { padding: var(--space-2) var(--space-3) var(--space-5); }
+  .plate { container: plate / inline-size; padding: var(--space-2) var(--space-3) var(--space-5); }
   .mast > a:first-child, .mast > a:last-child { font-family: var(--sans); }
   .intro { margin-top: var(--space-4); }
-  h1 { max-width: 12ch; margin-inline: auto; }
-  .pack { width: 100%; max-width: var(--form-width); margin-top: var(--space-4); }
+  h1 { --headline-measure: 12ch; }
+  /* Use the authored case when enlarged capitals would exceed the phone frame. */
+  @container intro (width < 14.1em) {
+    h1 { text-transform: none; --longest-word: 3.21em; }
+  }
+  /* Allow room for the centered 120px mark and the longer nav label on either side. */
+  @container plate (width < calc(7.5rem + 1rem + 12em)) {
+    .mast { grid-template-columns: minmax(0, 1fr) auto; }
+    .mast .snarl-lockup { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+    .mast > a:first-child { grid-column: 1; grid-row: 2; }
+    .mast > a:last-child { grid-column: 2; grid-row: 2; }
+  }
+  .pack { display: block; width: 100%; max-width: var(--form-width); margin-top: var(--space-4); }
   .pack .etching { width: 100%; }
-  .pack figcaption { position: relative; display: flex; justify-content: flex-end; }
+  .pack figcaption { position: relative; display: flex; justify-content: flex-end; max-width: 100%; }
   .pack figcaption svg { left: auto; right: 0; bottom: 95%; }
   .tools { grid-template-columns: minmax(0, 1fr); max-width: var(--form-width); gap: var(--space-3); text-align: center; }
   .bar .ai { width: 100%; margin-left: 0; }
@@ -199,5 +224,5 @@ dialog button { border: var(--hairline) solid currentColor; }
   }
   .pack figcaption { padding-inline: var(--space-1); }
   .find-tag { column-gap: var(--space-1); letter-spacing: var(--tracking-caption); }
-  .clients, .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .clients, .choices { --pair-min: calc((100% - var(--space-1)) / 2); }
 }

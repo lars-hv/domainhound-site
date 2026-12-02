@@ -14,6 +14,7 @@
   --display: 7.0625rem;
   --heading: 3.5rem;
   --lead: 1.75rem;
+  --receipt-name: 2.25rem;
   --intro: 1.25rem;
   --body-text: 1.0625rem;
   --label: .8125rem;
@@ -59,6 +60,7 @@
     --display: 3.3125rem;
     --heading: 2.25rem;
     --lead: 1.375rem;
+    --receipt-name: var(--lead);
     --intro: 1.125rem;
     --section-space: 3.5rem;
     --frame: .5rem;
