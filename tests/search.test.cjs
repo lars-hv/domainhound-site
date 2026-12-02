@@ -294,6 +294,87 @@ test('Google Play shows the listing and developer or a manual search at phone an
   }
 });
 
+test('all four setup choices share two columns on a 320px phone', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search'), { width: 320 });
+  await page.evaluate(() => document.fonts.ready);
+  const [claude, chatgpt, codex, more] = await page.locator('.clients > *').evaluateAll(choices =>
+    choices.map(choice => choice.getBoundingClientRect().toJSON()));
+  assert.equal(chatgpt.top, claude.top);
+  assert.equal(more.top, codex.top);
+  assert.ok(codex.top >= claude.bottom);
+  assert.equal(codex.left, claude.left);
+  assert.equal(more.left, chatgpt.left);
+  for (const choice of [claude, chatgpt, codex, more]) {
+    assert.ok(Math.abs(choice.width - claude.width) < 1);
+    assert.ok(choice.height >= 44);
+  }
+});
+
+test('homepage artwork, labels and promise follow the viewport', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search'));
+  for (const width of [320, 321, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate(() => document.fonts.ready);
+    const watch = page.locator('.mast a[href="/watch/"]');
+    assert.equal(await watch.innerText(), width === 320 ? 'Watch' : 'Watch a domain');
+    assert.equal(await page.locator('#setup-label').innerText(), 'Use it in your AI chat. Free.');
+    const heading = page.locator('#how-it-works h2');
+    assert.equal(await heading.textContent(), 'Money never changes what we recommend.');
+    assert.equal(await heading.evaluate(el => getComputedStyle(el).fontSize), width === 1440 ? '56px' : '36px');
+    const price = await page.locator('.tag-price').boundingBox();
+    const rule = await page.locator('.tools').boundingBox();
+    assert.ok(Math.abs(price.x + price.width - rule.x - rule.width) < 1, 'price aligns with the setup rule');
+    const art = await page.locator('.etching').boundingBox();
+    if (width === 1440) {
+      const name = await page.locator('.find-tag a').boundingBox();
+      assert.ok(name.x - art.x - art.width >= 15, 'clearance for the leading hound');
+    } else {
+      assert.ok(art.height >= (width === 390 ? 160 : 130), 'engraving height');
+      assert.equal(await page.locator('.tag-price').evaluate(el => getComputedStyle(el).fontSize), '20px');
+    }
+  }
+});
+
+for (const width of [320, 390, 768, 1440]) {
+  test('homepage keeps whole words at double text size at ' + width + 'px', async t => {
+    const { page } = await openPage(t, () => assert.fail('Unexpected search'), { width });
+    const issues = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const elements = [...document.querySelectorAll('body, body *')];
+      const sizes = elements.map(el => parseFloat(getComputedStyle(el).fontSize));
+      elements.forEach((el, i) => el.style.setProperty('font-size', sizes[i] * 2 + 'px', 'important'));
+
+      const problems = [];
+      const range = document.createRange();
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.parentElement.closest('script, style, .sr-only')) continue;
+        for (const match of node.textContent.matchAll(/\S+/g)) {
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          const rects = [...range.getClientRects()].filter(rect => rect.width > 0);
+          if (new Set(rects.map(rect => rect.top)).size > 1) problems.push('split ' + match[0]);
+          const cell = node.parentElement.closest('li, .clients > *, .case-inner > div');
+          const bounds = cell?.getBoundingClientRect() ?? { left: 0, right: innerWidth };
+          if (rects.some(rect => rect.left < bounds.left - 1 || rect.right > bounds.right + 1)) {
+            problems.push('overflow ' + match[0]);
+          }
+        }
+      }
+      const clients = [...document.querySelector('.clients').children];
+      const longest = clients.find(el => el.textContent === 'ChatGPT');
+      range.selectNodeContents(longest);
+      const required = range.getBoundingClientRect().width + 32 + 2; // Padding and borders.
+      if (clients.some(el => el.getBoundingClientRect().width + 1 < required)) problems.push('narrow client');
+      const [watch, logo, setup] = [...document.querySelector('.mast').children].map(el => el.getBoundingClientRect());
+      if (innerWidth <= 390 && (logo.bottom > Math.min(watch.top, setup.top) || watch.right > setup.left)) problems.push('masthead rows');
+      if (document.documentElement.scrollWidth > innerWidth) problems.push('page overflow');
+      return problems;
+    });
+    assert.deepEqual(issues, []);
+  });
+}
+
 for (const width of [390, 1440]) {
   test('homepage search and installer at ' + width + 'px', async t => {
     const { page } = await openPage(t, () => assert.fail('Unexpected search'), { width });
@@ -308,16 +389,29 @@ for (const width of [390, 1440]) {
     assert.equal(await field.getAttribute('placeholder'), 'Name or idea');
     assert.equal(await page.locator('#watch-domain').inputValue(), '');
     assert.match(await page.locator('#real-search').innerText(), /tripfixer\.app[\s\S]*\$8\.28[\s\S]*\$14\.49/i);
+    const closingAction = page.locator('#close').getByRole('link', { name: 'Use it in your AI chat. Free.', exact: true });
+    assert.equal(await closingAction.getAttribute('href'), '#install');
+    assert.equal((await closingAction.boundingBox()).height, 48);
+    if (width === 1440) {
+      const size = selector => page.locator(selector).evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+      assert.equal(await size('.case h2'), 36);
+      assert.ok(await size('.case blockquote') < 36);
+    }
     assert.deepEqual(await page.locator('.clients > *').allTextContents(), ['Claude', 'ChatGPT', 'Codex', 'More']);
     assert.equal(await hero.getByRole('link', { name: 'Watch a domain' }).getAttribute('href'), '/watch/');
+    const study = require('../data/sf/endings.json');
+    const otherShare = Math.round(100 * (study.websites - study.endings['.com'].count) / study.websites);
+    assert.equal(await page.locator('.study-stat strong').textContent(), otherShare + '%');
     assert.equal(await page.getByRole('link', { name: 'Read the study' }).getAttribute('href'), '/sf/');
-    assert.ok(await field.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight));
+    assert.ok(await field.evaluate(node => node.getBoundingClientRect().bottom <= Math.min(innerHeight, 800)));
     assert.equal(await page.locator('#faq').count(), 0);
     const graph = await page.locator('script[type="application/ld+json"]').evaluate(node =>
       JSON.parse(node.textContent)['@graph'].map(entity => entity['@type']));
     assert.deepEqual(graph, ['Organization', 'WebSite', 'SoftwareApplication', 'SoftwareSourceCode']);
     await screenshot(page, 'front-' + width);
-    await page.locator('#close a').click();
+    await closingAction.focus();
+    await closingAction.press('Enter');
+    assert.ok(await page.locator('#install').evaluate(el => el === document.activeElement));
     assert.equal(new URL(page.url()).hash, '#install');
     await field.focus();
     const opener = hero.getByRole('link', { name: 'Use my own name' });
@@ -351,7 +445,7 @@ for (const width of [390, 1440]) {
     await more.getByRole('button', { name: 'Close' }).click();
     assert.equal(await page.locator('#close').isVisible(), false);
     await page.getByRole('link', { name: 'Domain Hound home' }).click();
-    await page.locator('#close a').click();
+    await page.locator('#close').getByRole('link', { name: 'Use it in your AI chat. Free.' }).click();
     await page.locator('#install').getByRole('link', { name: 'Codex', exact: true }).waitFor();
     assert.equal(new URL(page.url()).hash, '#install');
   });
