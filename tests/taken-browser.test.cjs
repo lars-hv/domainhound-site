@@ -25,7 +25,7 @@ test('a visitor can edit or cancel without sending stale results, names or analy
       return route.fulfill({ status:429,contentType:'application/rdap+json',body:'{"errorCode":429}' }).catch(() => {});
     });
     await page.goto(origin+'/taken/');
-    const input = page.getByLabel('Name or domain');
+    const input = page.getByLabel('Type a .com');
     await input.fill('example');
     const pending = page.waitForRequest('https://rdap.verisign.com/com/v1/domain/example.com', {timeout:5000});
     await input.press('Enter');
@@ -34,7 +34,7 @@ test('a visitor can edit or cancel without sending stale results, names or analy
     assert.match(await page.locator('#status').innerText(),/cancelled/i);
     await input.fill('example.net');
     await input.press('Enter');
-    await page.getByRole('heading',{name:'example.net',exact:true}).waitFor();
+    await page.getByRole('heading',{name:/^example\.net ·/}).waitFor();
     release();
     await page.waitForLoadState('networkidle');
     assert.match(await page.locator('#results').innerText(),/rate limit/i);

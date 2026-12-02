@@ -85,7 +85,7 @@ function dates(record, at) {
   if (statuses.includes('redemptionperiod')) timing += ' The owner can still restore it during redemption.';
   else if (statuses.includes('pendingdelete')) timing += ' Pending deletion. It may become available after the registry releases it.';
   else if (statuses.includes('expired') || (end && end <= now)) timing += ' The owner may still renew. A release date is unconfirmed.';
-  return [registered, timing];
+  return { registered, timing, registration: start && start <= now ? { date: dateFormat.format(start), days: ageDays } : null };
 }
 
 const pricePage = 'https://www.spaceship.com/domain-search/pricing/';
@@ -118,7 +118,11 @@ async function freePrice(domain, checkedAt, premium, fetchImpl, signal) {
   const showPrice = !premium && price;
   const text = showPrice ? 'Standard .' + suffix + ' list price: $' + price[0].toFixed(2) + ' first year, $' + price[1].toFixed(2) + ' renewal (USD). Confirm this name’s price at checkout.' :
     'Exact price unavailable. Check this name’s price and availability in Domain Hound search.';
-  return { label: 'Registration price', text, source: showPrice ? source : 'Domain Hound search',
+  const offer = showPrice ? {
+    shop: source.replace(' price list', ''), firstYear: price[0].toFixed(2), renewal: price[1].toFixed(2),
+    checked: dateFormat.format(new Date(checked)),
+  } : null;
+  return { label: 'Registration price', offer, text, source: showPrice ? source : 'Domain Hound search',
     url: showPrice ? url : search, checkedAt: showPrice ? checked : checkedAt, links: [{ label: 'Check the price and buy', url: search }] };
 }
 
@@ -174,7 +178,7 @@ export async function lookup(input, { signal, fetchImpl = globalThis.fetch, now 
   }
   const { ownershipRows } = await import('./ownership.mjs');
   const {saleRows, ownerRows, contactRows} = await ownershipRows({domain,record,registrarRecord,registryUrl:url,registrarUrl,fetchImpl,signal,checkedAt});
-  const [registered,expiry] = dates(record,checkedAt);
-  return {domain,state:'taken',rows:[row('Availability','Taken.',source,url), ...saleRows,...ownerRows,
-    row('Current registration',registered,source,url),row('Expiry',expiry,source,url), ...contactRows]};
+  const { registered, timing, registration } = dates(record,checkedAt);
+  return {domain,state:'taken',registration,rows:[row('Availability','Taken.',source,url), ...saleRows,...ownerRows,
+    row('Current registration',registered,source,url),row('Expiry',timing,source,url), ...contactRows]};
 }

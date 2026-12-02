@@ -8,7 +8,7 @@ let currentRequest;
 
 const verdicts = new Map([
   ['taken', 'Taken'],
-  ['free', 'May be available'],
+  ['free', 'Available'],
   ['unknown', 'Couldn’t check'],
 ]);
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -82,17 +82,54 @@ function recordRow(row) {
 function renderResult(result) {
   const verdict = verdicts.get(result.state);
   if (!verdict || typeof result.domain !== 'string' || !Array.isArray(result.rows)) throw new Error('Unexpected lookup result');
-  const header = element('div', '', 'result-head');
-  header.append(element('p', verdict, 'verdict'), element('h2', result.domain));
+  const header = element('div', '', 'receipt');
+  const line = element('h3', result.domain + ' · ' + verdict, 'result-line');
+  const { registration } = result;
+  let elapsed;
+  if (result.state === 'taken' && registration) {
+    const { days, date } = registration;
+    elapsed = days.toLocaleString('en-US') + (days === 1 ? ' day' : ' days');
+    line.append(' · since ' + date + ' · ' + elapsed + ' before you looked');
+  }
+  const offer = result.rows.find(row => row.offer)?.offer;
+  if (result.state === 'free' && offer) {
+    line.append(' · ' + offer.shop + ' · $' + offer.firstYear + ' first year · renews at $' +
+      offer.renewal + ' · checked ' + offer.checked);
+  }
+  header.append(line);
   const [first, ...rest] = result.rows;
-  let rows = result.rows;
   if (first?.label === 'Availability') {
     recordContent(first, header, first.text === verdict + '.' ? '' : first.text);
-    rows = rest;
+  }
+  if (elapsed) {
+    const sentence = result.domain + ' was taken ' + elapsed + ' before I looked.';
+    const share = element('div', '', 'copy-row');
+    const copy = element('button', 'Copy');
+    copy.type = 'button';
+    const feedback = element('span', '');
+    feedback.setAttribute('role', 'status');
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(sentence);
+        feedback.textContent = 'Copied.';
+      } catch {
+        feedback.textContent = 'Select the sentence to copy it.';
+      }
+    });
+    share.append(element('p', sentence, 'copy-line'), copy, feedback);
+    header.append(share);
   }
   const list = element('dl');
-  for (const row of rows) list.append(recordRow(row));
-  results.replaceChildren(header, list);
+  for (const row of first?.label === 'Availability' ? rest : result.rows) list.append(recordRow(row));
+  const details = element('details');
+  details.append(element('summary', 'Public records and contact routes'), list);
+  results.replaceChildren(header);
+  if (result.state === 'taken') {
+    const action = link('Find a name you can actually get', '/#search');
+    action.className = 'action';
+    results.append(action);
+  }
+  if (list.childElementCount) results.append(details);
   if (result.state === 'free' && !results.querySelector('a[href="/#search"]')) {
     results.append(link('Check the price and buy through Domain Hound', '/#search'));
   } else if (result.state === 'unknown' && !results.querySelector('a[href^="https://lookup.icann.org/"]')) {
@@ -166,10 +203,5 @@ form.addEventListener('submit', async event => {
   }
 });
 
-const draftNote = document.querySelector('#draft-note');
-if (document.documentElement.dataset.edition === 'draft' &&
-    !/(^|\.)domainhound\.dev$/i.test(location.hostname)) {
-  draftNote.after(draftNote.content.cloneNode(true));
-}
 document.querySelector('#module-note').hidden = true;
 check.disabled = false;

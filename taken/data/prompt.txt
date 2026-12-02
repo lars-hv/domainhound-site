@@ -1,0 +1,13 @@
+Suggest 10 names and domains for each founder brief below. Match the requested ending. Give one exact domain for each name. Respond as a JSON object keyed by brief id, with each value an array of exactly 10 objects with only "name" and "domain" string fields. Output only the JSON object.
+01 We help independent dental clinics fill last-minute cancellations by texting patients who asked for an earlier appointment. The name should feel calm and practical, and we need a .com.
+02 We make crisp pantry crackers from rescued sourdough and sell them in neighborhood grocery shops. The name should sound like food people want to eat and work on a small package. We need a .com.
+03 We help apartment building managers spot heating systems that waste energy overnight. We want a grounded name a superintendent could say over the phone, with a .com.
+04 We help freelance illustrators write clear licensing terms and track when clients need to renew them. We want a name that fits a creative business and a .com.
+05 We pair adult beginners with local music teachers for short, regular practice sessions. We want a friendly, encouraging name with a .com.
+06 We help volunteer wildlife rehabilitators coordinate who will collect an injured animal and where to take it. The name should feel dependable, work across species, and have a .com.
+07 We help small factories keep track of spare machine parts and which technician last used them. We want a compact, sturdy name with a .com.
+08 We run a membership service that lets parents swap outgrown outdoor clothes for the next size. We want a warm, lively name with a .com.
+09 We help event organizers publish venue accessibility details, from step-free routes to quiet spaces, so attendees can plan their visit. We want a practical name with a .com.
+10 Vi lager en tjeneste som hjelper små borettslag med å holde oversikt over vedlikehold og følge opp håndverkere. Navnet skal være norsk, lett å si og passe med et .no-domene. Selskapet er registrert i Norge.
+11 We help independent cinemas sell unused seats for weekday screenings. We liked Matinee, but matinee.com is taken. We want a name with similar warmth that works for evening shows too, and we need a .com.
+12 We make low-cost sensors that warn market gardeners when beds need watering. The name should be easy to remember and work on a little sensor label. We need a .com.
