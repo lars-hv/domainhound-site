@@ -1337,6 +1337,56 @@ test('a taken exact domain leads with watch and offer actions, then normal alter
   assert.equal(calls.length, 3);
 });
 
+const saleListing = {
+  listing_url: 'https://listings.example/mapfern.com', venue: 'own site',
+  kind: 'fixed', price: 2990, currency: 'USD', checked_at: checkedAt
+};
+
+for (const [kind, fields, expected] of [
+  ['fixed', {}, 'For sale on its own site · $2,990'],
+  ['offer', { venue: 'Example Market', price: null, currency: null }, 'For sale on Example Market · Open to offers'],
+  ['minimum', { venue: 'Example Market', price: 1200.5, currency: 'EUR' }, 'For sale on Example Market · Offers from €1,200.50'],
+  ['minimum without an amount', { kind: 'minimum', price: null, currency: null }, 'For sale on its own site · Minimum offer required']
+]) {
+  test('a taken exact domain shows its ' + kind + ' sale terms', async t => {
+    const reply = exactReply('mapfern.com', 'taken');
+    reply.domains[0].sale = { ...saleListing, kind, ...fields };
+    const { page } = await openPage(t, call => ({
+      json: call.query.get('name') === 'mapfern.com' ? reply : bareReply('mapfern', { dev: 'available' })
+    }));
+    await search(page, 'name', 'mapfern.com');
+    const header = page.locator('#search-results .results-head');
+    await header.getByText(expected, { exact: true }).waitFor();
+    const listing = header.getByRole('link', { name: 'See listing' });
+    assert.equal(await listing.getAttribute('href'), saleListing.listing_url);
+    assert.equal(await listing.getAttribute('target'), '_blank');
+    assert.equal(await listing.getAttribute('rel'), 'noopener');
+    const checked = header.locator('time');
+    assert.equal(await checked.innerText(), 'Checked Nov 25, 2026');
+    assert.equal(await checked.getAttribute('datetime'), '2026-11-25');
+  });
+}
+
+test('a taken exact domain without a sale shows only its original actions after a listed result', async t => {
+  const listed = exactReply('mapfern.com', 'taken');
+  listed.domains[0].sale = saleListing;
+  const bare = bareReply('mapfern', { dev: 'available' });
+  bare.domains[0].sale = saleListing;
+  const { page } = await openPage(t, call => {
+    const name = call.query.get('name');
+    if (name === 'mapfern.com') return { json: listed };
+    if (name === 'mapfern.ai') return { json: exactReply('mapfern.ai', 'taken') };
+    return { json: bare };
+  });
+  const header = page.locator('#search-results .results-head');
+  await search(page, 'name', 'mapfern.com');
+  await header.getByText('For sale on its own site · $2,990', { exact: true }).waitFor();
+  await search(page, 'name', 'mapfern.ai');
+  await header.getByRole('heading', { name: 'mapfern.ai is taken.' }).waitFor();
+  assert.equal((await header.innerText()).replace(/\s+/g, ' '),
+    'mapfern.ai is taken. Watch it or ask your agent to draft an offer.');
+});
+
 test('when all checked endings are taken, Find new names runs an idea search for the same word', async t => {
   const { page, calls } = await openShortlistPage(t, call => {
     if (call.path === '/v1/generate') {
