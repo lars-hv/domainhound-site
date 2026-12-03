@@ -1,0 +1,113 @@
+{
+ "about": "Public asking prices for the exact name of 54 YC startups, seen 2 Dec 2026 (names withheld). Examples rechecked by the hosted Domain Hound 3 Dec 2026 11:32 UTC.",
+ "census": {
+  "companies": 4419,
+  "notOnExactCom": 2745,
+  "snapshot": "2026-11-30",
+  "checked": "2026-12-02"
+ },
+ "picks": {
+  "total": 43,
+  "unregistered": 40,
+  "underCap": 3,
+  "capUsd": 5000
+ },
+ "asks": {
+  "count": 54,
+  "medianUsd": 22444,
+  "underCap": 9,
+  "usd": [
+   599,
+   799,
+   888,
+   1949,
+   1999,
+   2450,
+   2990,
+   3861,
+   4988,
+   7900,
+   9888,
+   9888,
+   9888,
+   9998,
+   9998,
+   11111,
+   12888,
+   14888,
+   18000,
+   19888,
+   19888,
+   20000,
+   20000,
+   20000,
+   20000,
+   20000,
+   20000,
+   24888,
+   24995,
+   24995,
+   24999,
+   30000,
+   30000,
+   39995,
+   48000,
+   49900,
+   50000,
+   50000,
+   50000,
+   70000,
+   85000,
+   95000,
+   99888,
+   100000,
+   100000,
+   100000,
+   150000,
+   180000,
+   333333,
+   350000,
+   499888,
+   750000,
+   794888,
+   1111111
+  ]
+ },
+ "chatbot": {
+  "suggested": 2398,
+  "taken": 1669
+ },
+ "examples": [
+  {
+   "company": "Nodus Compute",
+   "batch": "YC Fall 2026",
+   "what": "AI infrastructure",
+   "today": "nodus-compute.ai",
+   "found": "noduscompute.com",
+   "usd": 2990,
+   "kind": "fixed",
+   "venue": "own site",
+   "checked": "2026-12-03"
+  },
+  {
+   "company": "Supadock",
+   "what": "Self-running logistics sites",
+   "today": "getsupadock.com",
+   "found": "supadock.com",
+   "usd": 2450,
+   "kind": "fixed",
+   "venue": "own site",
+   "checked": "2026-12-03"
+  },
+  {
+   "company": "Kaagaz",
+   "what": "Office suite for mobile businesses",
+   "today": "kaagaz.app",
+   "found": "kaagaz.ai",
+   "usd": 888,
+   "kind": "fixed",
+   "venue": "own site",
+   "checked": "2026-12-03"
+  }
+ ]
+}
