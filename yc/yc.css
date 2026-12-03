@@ -21,13 +21,15 @@
 .price-chart figcaption { font-size: var(--type-h3); }
 .price-chart svg { width: 100%; height: auto; font-family: var(--font-mono); }
 .pictogram { width: 24rem; height: auto; }
-.foot-note { max-width: none; }
+.foot-note { max-width: none; font-family: var(--font-body); }
 @media (min-width: 47.5rem) {
   .proof-card { grid-column: 2; grid-row: 1; padding: var(--space-5); }
   .step-list.numbered { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .domain-arrow { display: inline-block; width: 1em; height: .75em; }
 .watch-controls .action:focus-visible {
-  outline-color: var(--color-brand);
+  outline: 3px solid var(--color-brand);
+  outline-offset: 3px;
   box-shadow: none;
+  transition: none;
 }
