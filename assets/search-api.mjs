@@ -331,7 +331,8 @@ export async function runSearch(mode, input, signal, cap = Infinity) {
   const result = {
     items: items.filter(Boolean), complete: data.complete,
     shareUrl: shareUrl(data.share), generationSource: data.path,
-    detailsPath: mode === 'name' && (items.some(item => item?.status === 'available') || [data.appStore, data.googlePlay, data.trademarks?.us].some(row => row?.status === 'pending')) &&
+    detailsPath: mode === 'name' && (items.some(item => item?.status === 'available') ||
+      [data.appStore, data.googlePlay, data.trademarks?.us, data.trademarks?.eu].some(row => ['pending', 'checking'].includes(row?.status))) &&
       detailsPath.test(data.details?.path) ? data.details.path : null
   };
   if (mode === 'name') {
@@ -367,14 +368,28 @@ export function closeIdeas(name, signal) {
 }
 
 export function mergeChecks(first, next) {
-  const best = (before, after) => before && !['pending', 'unknown'].includes(before.status) ? before : after ?? before;
+  const best = (before, after) => before && !['pending', 'checking', 'unknown'].includes(before.status) ? before : after ?? before;
   return { ...first, ...next, appStore: best(first.appStore, next.appStore),
-    googlePlay: best(first.googlePlay, next.googlePlay), trademarks: { us: best(first.trademarks?.us, next.trademarks?.us) } };
+    googlePlay: best(first.googlePlay, next.googlePlay), trademarks: {
+      us: best(first.trademarks?.us, next.trademarks?.us),
+      eu: best(first.trademarks?.eu, next.trademarks?.eu),
+    } };
 }
 
 export function loadDetails(path, signal) {
   if (!detailsPath.test(path)) throw new Error('Invalid details path');
   return request(path, signal);
+}
+
+export async function finishEuTrademark(path, signal) {
+  if (!detailsPath.test(path)) throw new Error('Invalid details path');
+  for (const delay of [500, 1000, 2000, 4000]) {
+    await pause(delay, signal);
+    const result = await request(path + '&eu=1', signal);
+    const row = result.trademarks?.eu;
+    if (row?.status !== 'checking') return row;
+  }
+  return null;
 }
 
 export async function checkAppStore(name, signal) {

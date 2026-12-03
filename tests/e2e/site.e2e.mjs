@@ -23,7 +23,7 @@ const screenshots = process.env.SCREENSHOT_DIR;
 const platformHosts = {
   'App Store': ['apps.apple.com'], 'Google Play': ['play.google.com'], LinkedIn: ['linkedin.com'],
   X: ['x.com', 'twitter.com'], Instagram: ['instagram.com'], Threads: ['threads.com', 'threads.net'],
-  TikTok: ['tiktok.com'], YouTube: ['youtube.com'], GitHub: ['github.com'], Facebook: ['facebook.com'],
+  TikTok: ['tiktok.com'], YouTube: ['youtube.com'], Facebook: ['facebook.com'],
   Twitch: ['twitch.tv'], Reddit: ['reddit.com']
 };
 const shops = {
