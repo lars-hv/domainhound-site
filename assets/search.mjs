@@ -195,8 +195,32 @@ function dateOf(value) {
   return Number.isFinite(Date.parse(value)) ? new Date(value).toISOString().slice(0, 10) : 'unknown';
 }
 
+function saleLine(sale) {
+  const { venue, kind, price, currency, listingUrl, checkedAt } = sale;
+  const amount = Number.isFinite(price) && price > 0 && typeof currency === 'string' && /^[a-z]{3}$/i.test(currency)
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency,
+      ...(Number.isInteger(price) && { minimumFractionDigits: 0 }) }).format(price) : '';
+  let terms = amount;
+  if (kind === 'minimum') terms = amount ? 'Offers from ' + amount : 'Minimum offer required';
+  if (kind === 'offer' && !amount) terms = 'Open to offers';
+
+  const label = 'For sale on ' + (venue === 'own site' ? 'its own site' : venue);
+  const listing = link('See listing', listingUrl);
+  listing.target = '_blank';
+  listing.rel = 'noopener';
+  const line = el('p', 'first-price');
+  line.append(el('span', '', terms ? label + ' · ' + terms : label), ' · ', listing);
+  const date = dateOf(checkedAt);
+  if (date !== 'unknown') {
+    const time = el('time', 'quote-caption', 'Checked ' + priceDay.format(new Date(date)));
+    time.dateTime = date;
+    line.append(' · ', time);
+  }
+  return line;
+}
+
 function updateFootnote() {
-  const note = pages.querySelector('.quote-caption');
+  const note = pages.querySelector('.result-sharing > .quote-caption');
   if (!note) return;
   const dates = new Set();
   let unknown = 0;
@@ -829,6 +853,7 @@ function renderPage(mode, input, response, signal) {
   const page = document.createDocumentFragment();
   page.append(head);
   if (taken) {
+    if (requested.sale) head.append(saleLine(requested.sale));
     const suggestWatch = () => document.dispatchEvent(new CustomEvent('watch-suggestion', { detail: exact }));
     suggestWatch();
     const watch = link('Watch it', '#watch-domain');

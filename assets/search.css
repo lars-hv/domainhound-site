@@ -80,6 +80,7 @@
 .hunt-results { overflow-wrap: anywhere; }
 .results-head { margin-bottom: 12px; }
 .results-head:has(.requested-actions) { justify-content: flex-start; align-items: baseline; }
+.results-head > .first-price { flex-basis: 100%; margin: 0; }
 .hunt-card > .alternatives-title { display: block; margin: 16px 0 8px; }
 .hunt-list { margin: 16px 0 0; list-style: none; padding: 0; display: grid; gap: 22px; }
 .hunt-card + .hunt-card { margin-top: 24px; }
