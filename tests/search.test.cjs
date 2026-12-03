@@ -728,7 +728,7 @@ function ideas(names) {
       const score = { total: scoreTotal,
         band: scoreTotal >= 80 ? 'Strong' : scoreTotal >= 60 ? 'Workable' : 'Risky',
         reasons: ['.' + row.ending + ' is available.', 'US trademarks not checked.',
-          name === 'Trailfin' ? 'The GitHub handle is taken.' : name === 'Mossfold' ? 'The .com is taken.' : 'One obvious spelling.'] };
+          name === 'Trailfin' ? 'The npm name is taken.' : name === 'Mossfold' ? 'The .com is taken.' : 'One obvious spelling.'] };
       return { name, score, domain: pick, domains: [
         { domain, status, evidence: row.evidence, checkedAt }
       ], share: { url: receipt(name, domain) } };
@@ -981,6 +981,7 @@ test('details use manual links for unknowns and restrict platform destinations',
       handles: [
         { platform: 'GitHub', state: 'not-found', link: 'https://github.com/mapfern' },
         { platform: 'Instagram', state: 'check', link: 'https://social.example/mapfern' },
+        { platform: 'YouTube', state: 'not-found', link: 'https://www.youtube.com/@mapfern' },
         { platform: 'Community', state: 'check', link: 'http://social.example/reader' },
         { platform: 'Reader', state: 'check', link: 'https://reader.example/profile?name=mapfern' }
       ]
@@ -1003,6 +1004,33 @@ test('details use manual links for unknowns and restrict platform destinations',
   assert.match(await details.innerText(), /LinkedIn\s+Couldn't check/);
   assert.equal(await details.getByRole('link', { name: "Instagram · Couldn't check" }).getAttribute('href'),
     'https://www.instagram.com/mapfern');
+});
+
+test('EU trademarks fill in after a checking reply without rechecking other sources', async t => {
+  const eu = { status: 'checking', marks: [] };
+  const { page, calls } = await openPage(t, call => {
+    if (call.path === '/v1/check') return { json: { ...checkReply(true), trademarks: { eu } } };
+    assert.equal(call.path, '/v1/check/details');
+    if (!call.query.has('eu')) {
+      const details = profileChecks('mapfern');
+      return { json: { ...details, trademarks: { ...details.trademarks, eu } } };
+    }
+    assert.equal(call.query.get('eu'), '1');
+    return { json: { complete: true, trademarks: { eu: { status: 'exact_match_found', marks: [
+      { mark: 'Mapfern', status: 'applied', url: 'https://euipo.europa.eu/eSearch/#details/trademarks/000123456' },
+    ] } } } };
+  });
+  await search(page, 'name', 'Mapfern');
+  await page.getByText('Still checking EU trademarks.').waitFor();
+  const filing = page.getByRole('link', { name: 'Read the EU filing' });
+  await filing.waitFor();
+  assert.match(await filing.getAttribute('href'), /^https:\/\/euipo\.europa\.eu\//);
+  await page.getByText('EU trademark application pending', { exact: false }).waitFor();
+  await page.getByText('US trademark: no exact live match found.').waitFor();
+  assert.deepEqual(calls.map(call => [call.path, call.query.get('eu')]), [
+    ['/v1/check', null], ['/v1/check/details', null], ['/v1/check/details', '1'],
+  ]);
+  await screenshot(page, 'eu-trademark-390', page.locator('.best-domain'));
 });
 
 test('details show checked store and archive outcomes and every requested platform', async t => {
@@ -1489,8 +1517,9 @@ for (const width of [390, 1440]) {
     release();
     await details.getByRole('link', { name: /No profile found/ }).waitFor();
     assert.equal(await details.locator('a[href*="social.example"]').count(), 0);
+    assert.equal(await details.locator('a[href*="github.com"]').count(), 0);
     assert.deepEqual(await details.locator('.check-line b').allTextContents(),
-      ['LinkedIn', 'X', 'Instagram', 'Threads', 'TikTok', 'YouTube', 'GitHub', 'Facebook', 'Twitch', 'Reddit']);
+      ['LinkedIn', 'X', 'Instagram', 'Threads', 'TikTok', 'YouTube', 'Facebook', 'Twitch', 'Reddit']);
     assert.ok(await details.evaluate(box => box.previousElementSibling.matches('.taken-group')));
     assert.equal(await details.locator('a[href="https://www.instagram.com/mapfern"]').count(), 1);
     assert.match(await details.innerText(), /No profile found/i);

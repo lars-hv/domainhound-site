@@ -330,7 +330,7 @@ function sourceLink(label, href, hosts) {
 const platforms = [
   ['LinkedIn', 'www.linkedin.com/company/'], ['X', 'x.com/'], ['Instagram', 'www.instagram.com/'],
   ['Threads', 'www.threads.com/@'], ['TikTok', 'www.tiktok.com/@'], ['YouTube', 'www.youtube.com/@'],
-  ['GitHub', 'github.com/'], ['Facebook', 'www.facebook.com/'], ['Twitch', 'www.twitch.tv/'],
+  ['Facebook', 'www.facebook.com/'], ['Twitch', 'www.twitch.tv/'],
   ['Reddit', 'www.reddit.com/user/']
 ];
 
@@ -412,6 +412,27 @@ function trademarkNotice(us, name) {
   return notice;
 }
 
+function euTrademarkNotice(eu, name) {
+  if (['pending', 'checking'].includes(eu.status)) return el('p', 'trademark-pending', 'Still checking EU trademarks.');
+  if (eu.status === 'no_exact_match_found') return el('p', 'mark-result', 'No exact EU trademark match found.');
+  if (eu.status !== 'exact_match_found') {
+    const message = eu.status === 'unavailable' && typeof eu.message === 'string' ? eu.message : 'Couldn’t check EU trademarks.';
+    return el('p', 'trademark-pending', message);
+  }
+  const notice = el('aside', 'trademark-warning');
+  const statuses = { registered: 'Live EU trademark match', applied: 'EU trademark application pending', dead: 'Inactive EU trademark match' };
+  const marks = Array.isArray(eu.marks) && eu.marks.length ? eu.marks : [{ mark: name }];
+  for (const mark of marks) {
+    if (!mark) continue;
+    const line = el('p', '', statuses[mark.status] ?? 'EU trademark match');
+    line.append(' · ', el('strong', '', mark.mark || name), mark.owner ? ' (' + mark.owner + '). ' : '. ',
+      sourceLink('Read the EU filing', mark.url, ['euipo.europa.eu']) ||
+      link('Search EU trademarks', 'https://euipo.europa.eu/eSearch/'));
+    notice.append(line);
+  }
+  return notice;
+}
+
 let panelNumber = 0;
 let selectedDomain;
 
@@ -455,6 +476,7 @@ function checksPanel(name, source, signal, firstChecks = {}, appleName = name) {
   let pending = Boolean(source);
   let browserApple;
   let checkingApple = false;
+  let pollingEu = false;
   list.append(handleChecks(data, name));
 
   function showChecks() {
@@ -483,6 +505,11 @@ function checksPanel(name, source, signal, firstChecks = {}, appleName = name) {
     else if (us?.status === 'pending' || (!us && pending)) slot.append(el('p', 'trademark-pending', 'Trademark check still running.'));
     else if (us?.status === 'no_exact_match_found') slot.append(el('p', 'mark-result', 'US trademark: no exact live match found.'));
     else slot.append(el('p', 'trademark-pending', 'US trademark: couldn’t check.'));
+    const eu = data.trademarks?.eu;
+    if (eu) {
+      slot.append(euTrademarkNotice(eu, name));
+      if (eu.status === 'exact_match_found') track?.outcome('trademark');
+    }
   }
 
   function mount(card) {
@@ -510,6 +537,17 @@ function checksPanel(name, source, signal, firstChecks = {}, appleName = name) {
         data = api.mergeChecks(data, details);
         list.replaceChildren(handleChecks(data, name));
         retry.hidden = data.complete !== false;
+        if (data.trademarks?.eu?.status === 'checking' && !pollingEu) {
+          pollingEu = true;
+          void api.finishEuTrademark(path, signal).catch(() => null).then(eu => {
+            pollingEu = false;
+            if (signal.aborted) return;
+            if (data.trademarks?.eu?.status !== 'checking') return;
+            data = { ...data, trademarks: { ...data.trademarks, eu: eu ?? { status: 'unknown' } } };
+            if (!eu || eu.status === 'unknown') retry.hidden = false;
+            showChecks();
+          });
+        }
       }
       status.textContent = retry.hidden ? '' : 'Some checks are still pending.';
     } catch (error) {
