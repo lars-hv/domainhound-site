@@ -1,0 +1,33 @@
+/* The longer article headline uses the same masthead and display face. */
+[data-section="hero"] #hero-title {
+  max-width: 19ch;
+  font-size: var(--type-display);
+}
+.proof-card {
+  --stack-space: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4);
+}
+.proof-card .action { margin-top: var(--space-3); }
+.found-name { font-size: var(--type-h3); }
+.mono { overflow-wrap: anywhere; }
+.finds {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+.finds .price-total { margin-top: auto; }
+.price-chart, .pictogram { color: var(--color-brand); }
+.price-chart figcaption { font-size: var(--type-h3); }
+.price-chart svg { width: 100%; height: auto; font-family: var(--font-mono); }
+.pictogram { width: 24rem; height: auto; }
+.foot-note { max-width: none; }
+@media (min-width: 47.5rem) {
+  .proof-card { grid-column: 2; grid-row: 1; padding: var(--space-5); }
+  .step-list.numbered { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.domain-arrow { display: inline-block; width: 1em; height: .75em; }
+.watch-controls .action:focus-visible {
+  outline-color: var(--color-brand);
+  box-shadow: none;
+}
