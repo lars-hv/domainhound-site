@@ -212,6 +212,7 @@ function ideaResult(data) {
   return {
     items, complete: data.complete, shareUrl: shareUrl(data.share), generationSource: data.path,
     generationDetails: initial ? generationDetails(data.details) : null,
+    namingUnavailable: data.namingStatus === 'generation-unavailable',
     suggestions: initial && Array.isArray(data.suggestions) ? data.suggestions
       .filter(entry => ['qwen', 'llama'].includes(entry?.source) && typeof entry.name === 'string' && entry.name.length <= 60)
       .slice(0, 4).map(entry => entry.name) : []
@@ -321,7 +322,7 @@ async function checkEndings(input, signal, playCacheOnly) {
 
 export async function runSearch(mode, input, signal, cap = Infinity) {
   let data;
-  if (mode === 'idea') data = await request('/v1/generate', signal, { ...input, idea: input.idea.replace(/\s+/g, ' ').trim() });
+  if (mode === 'idea') data = await request('/v1/generate', signal, { ...input, method: 'site', idea: input.idea.replace(/\s+/g, ' ').trim() });
   else if (mode === 'personal') data = await request('/v1/personal', signal, input);
   else if (mode === 'name') data = await checkEndings(input.name, signal, input.playCacheOnly);
   else throw new Error('Unknown search mode');
