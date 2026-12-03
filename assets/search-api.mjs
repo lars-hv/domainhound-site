@@ -39,7 +39,7 @@ function validPrice(offer) {
 
 const referralDisclosure = 'We may earn a referral. It never changes the order.';
 
-function parseShopUrl(value) {
+function parseHttpsUrl(value) {
   if (typeof value !== 'string') return null;
   try {
     const url = new URL(value);
@@ -59,7 +59,7 @@ const registrarSearch = new Map([
 ]);
 
 function websiteQuote(offer, domain) {
-  const url = parseShopUrl(offer.buyUrl);
+  const url = parseHttpsUrl(offer.buyUrl);
   const { paidLink, referralDisclosure: disclosure, ...quote } = offer;
   const marked = paidLink !== undefined || disclosure !== undefined || /^\/go(?:\/|$)/i.test(url?.pathname ?? '');
   if (!marked) return { ...quote, buyUrl: url ? quote.buyUrl : null };
@@ -73,6 +73,14 @@ function websiteQuote(offer, domain) {
   return { ...quote, buyUrl: registrar && quote.buyUrl && !quote.dataOnly ? registrar + exact : null };
 }
 
+function domainSale(sale) {
+  const listing = parseHttpsUrl(sale?.listing_url);
+  const venue = typeof sale?.venue === 'string' && sale.venue.trim();
+  if (!listing || !venue) return null;
+  const { kind, price, currency, checked_at: checkedAt } = sale;
+  return { listingUrl: listing.href, venue, kind, price, currency, checkedAt };
+}
+
 function domainItem(row, cap = Infinity) {
   if (typeof row?.domain !== 'string' || row.domain.length > 253 || !shareDomain.test(row.domain)) return null;
   const confirmed = row.status === 'available' && ['rdap-404', 'whois-not-found', 'client-rdap-404'].includes(row.evidence) &&
@@ -83,7 +91,9 @@ function domainItem(row, cap = Infinity) {
   const quotes = prices.filter(validPrice).map(offer => websiteQuote(offer, row.domain))
     .sort((a, b) => a.threeYearUsd - b.threeYearUsd || a.firstPaymentUsd - b.firstPaymentUsd);
   const offer = quotes.find(quote => quote.buyUrl && quote.threeYearUsd <= cap) || null;
+  const sale = status === 'taken' && domainSale(row.sale);
   return { domain: row.domain, status, premium, eligibility: row.eligibility, quotes, offer, cap,
+    ...(sale && { sale }),
     ...(row.checkedFrom === 'browser' && { checkedFrom: 'browser' }) };
 }
 
