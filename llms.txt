@@ -70,6 +70,7 @@ Website DNS presets cover GitHub Pages, Vercel, Netlify and Cloudflare Pages (ww
 - [Use Domain Hound in Claude Code or Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/)
 - [What makes a good startup name?](https://domainhound.dev/guides/good-startup-name/)
 - [6 in 10 YC startups aren't on their own .com](https://domainhound.dev/yc/)
+- [The AI did it all. We just picked the name.](https://domainhound.dev/bought/)
 
 ## Full text
 

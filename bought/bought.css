@@ -1,0 +1,48 @@
+/* Use the kit's chat outside the phone frame, on the article's proof band. */
+.replay {
+  padding: 0;
+  gap: var(--space-2);
+}
+.replay .bubble {
+  padding: var(--space-2) var(--space-3);
+  overflow-wrap: anywhere;
+}
+.replay .outgoing .bubble {
+  border: 1px solid currentColor;
+}
+.replay .outgoing .bubble::after { display: none; }
+.replay .bubble .small { display: inline-block; }
+.checks, #checks-title { overflow-wrap: anywhere; }
+.replay .checks {
+  margin-top: var(--space-1);
+  gap: var(--space-1);
+}
+.replay .stamp {
+  display: inline-block;
+  padding-inline: var(--space-1);
+  border: 1px solid currentColor;
+  color: var(--color-brand);
+}
+.proof-card .cluster { margin-top: var(--space-3); }
+.proof-card .cluster .action { margin: 0; }
+.story-cue { display: inline-flex; align-items: center; min-height: 44px; }
+.setup-links .action:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 3px;
+  box-shadow: none;
+  transition: none;
+}
+.price-lines { padding-block: var(--space-3); }
+@container setup (width < 21em) {
+  .setup-links { grid-template-columns: 1fr; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .replay .message, .replay .checks li::before {
+    animation: receipt-appear .22s ease-out var(--at) backwards;
+  }
+}
+@keyframes receipt-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
