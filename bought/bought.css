@@ -1,50 +1,84 @@
-/* Use the kit's chat outside the phone frame, on the article's proof band. */
 .replay {
-  padding: 0;
-  gap: var(--space-2);
-}
-.replay .bubble {
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: .5rem;
+  background: color-mix(in srgb, var(--color-ground) 45%, white);
+  color: var(--color-ink);
+  font-family: system-ui, sans-serif;
+  line-height: 1.45;
+  letter-spacing: normal;
   overflow-wrap: anywhere;
 }
+.replay .outgoing { max-width: 90%; }
 .replay .outgoing .bubble {
-  border: 1px solid currentColor;
+  padding: .4em .8em;
+  background: var(--color-ground);
+  color: inherit;
 }
 .replay .outgoing .bubble::after { display: none; }
-.replay .elapsed { display: inline-block; }
-.checks, #checks-title { overflow-wrap: anywhere; }
-.replay .checks {
-  margin-top: var(--space-1);
-  gap: var(--space-1);
+.replay .incoming {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .2em;
+  margin: 0;
 }
+.tool-use { color: #585858; font-size: .875em; }
 .replay .stamp {
-  display: inline-block;
-  padding-inline: var(--space-1);
+  margin-top: .25em;
+  padding: .12em .5em;
   border: 1px solid currentColor;
   color: var(--color-brand);
+  font-size: .875em;
+  font-weight: 650;
 }
+.proof-card figcaption { margin-top: var(--space-2); }
 .proof-card .cluster { margin-top: var(--space-3); }
 .proof-card .cluster .action { margin: 0; }
 .story-cue { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 30rem) {
+  .proof-card .cluster { flex-direction: column; align-items: stretch; }
+  .story-cue { align-self: center; }
+}
+
+.story { align-items: start; }
+.story-beats { list-style: none; padding: 0; }
+.story-beats > li + li {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+.story-beats h3 { margin-bottom: var(--space-2); overflow-wrap: break-word; }
+.story-beats s { text-decoration-color: var(--color-accent); }
+.price-strip, .story-beats .price-card { margin-top: var(--space-3); }
+.price-strip {
+  width: 100%;
+  max-width: 22rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.price-strip caption { text-align: start; font-size: var(--type-small); }
+.price-strip :is(th, td) { padding-block: .35em; border-bottom: 1px solid var(--rule); }
+.price-strip th { text-align: start; }
+.price-strip td { text-align: end; }
+.story-beats .price-card { max-width: 26rem; }
+.price-card .price-total { border-top: 0; }
+.price-lines { padding-block: var(--space-3) 0; }
+.sources { margin-top: var(--space-2); }
+
+.setup-links { display: flex; }
+.setup-links .action { flex: 0 1 auto; white-space: normal; }
 .setup-links .action:focus-visible {
   outline: 3px solid var(--color-brand);
   outline-offset: 3px;
   box-shadow: none;
   transition: none;
 }
-.price-lines { padding-block: var(--space-3); }
-.setup-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@container setup (width < 21em) {
-  .setup-links { grid-template-columns: 1fr; }
-}
 @container setup (width < 18rem) {
   .watch-field input { padding-inline: var(--space-1); }
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .replay .message, .replay .checks li::before {
-    animation: receipt-appear .22s ease-out var(--at) backwards;
-  }
+  .replay .message { animation: receipt-appear .22s ease-out var(--at) backwards; }
 }
 @keyframes receipt-appear {
   from { opacity: 0; }
