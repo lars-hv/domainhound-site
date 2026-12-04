@@ -1,35 +1,131 @@
-.replay {
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: .5rem;
-  background: color-mix(in srgb, var(--color-ground) 45%, white);
-  color: var(--color-ink);
-  font-family: system-ui, sans-serif;
-  line-height: 1.45;
+.replay-phone {
+  --color-device-case: #20211f;
+  --color-device-trim: #767875;
+  --color-device-screen: #faf9f5;
+  max-width: 320px;
+  display: flex;
+  padding: 5px;
+  border-radius: 42px;
+  color: #292a27;
+  box-shadow: inset 0 0 0 1px var(--color-device-trim), 0 5px 12px #0003;
+}
+.replay-phone .screen {
+  position: static;
+  transform: none;
+  width: 100%;
+  aspect-ratio: auto;
+  border-radius: 37px;
+  overflow: visible;
+  container-type: inline-size;
+}
+.replay-phone .status-bar { color: #242522; font-size: 13px; }
+.chat-title {
+  position: relative;
+  padding: 7px 28px 10px;
+  border-bottom: 1px solid #deddd7;
+  text-align: center;
+  font: 600 15px/1.2 system-ui, sans-serif;
+}
+.chat-title::before, .tool-use::after {
+  content: "";
+  width: .48em;
+  height: .48em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.chat-title::before {
+  position: absolute;
+  top: 11px;
+  left: 18px;
+  width: .6em;
+  height: .6em;
+  transform: rotate(135deg);
+}
+.screen > .replay {
+  flex: 1 0 auto;
+  justify-content: space-evenly;
+  gap: 11px;
+  padding: 12px clamp(10px, 4cqi, 15px);
+  overflow: visible;
+  mask-image: none;
+  font: 400 clamp(14px, 5cqi, 16px)/1.35 system-ui, sans-serif;
   letter-spacing: normal;
   overflow-wrap: anywhere;
 }
-.replay .outgoing { max-width: 90%; }
+.replay .outgoing { max-width: 89%; }
 .replay .outgoing .bubble {
-  padding: .4em .8em;
-  background: var(--color-ground);
+  padding: .48em .8em;
+  background: #eeeae2;
+  border-radius: 16px;
   color: inherit;
 }
 .replay .outgoing .bubble::after { display: none; }
 .replay .incoming {
   flex-direction: column;
   align-items: flex-start;
-  gap: .2em;
+  gap: .44em;
   margin: 0;
+  font-family: Georgia, serif;
 }
-.tool-use { color: #585858; font-size: .875em; }
+.tool-use {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: .24em 8px;
+  overflow-wrap: normal;
+  border-radius: 7px;
+  background: #eeede8;
+  color: #575854;
+  font: 500 14px/1.3 system-ui, sans-serif;
+}
+.tool-use svg, .chat-composer svg {
+  width: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tool-use::after { margin-inline: .2em .1em; }
+.replay .checks { gap: .28em; max-width: 100%; overflow-wrap: anywhere; }
+.replay .checks li { padding-inline-start: 18px; }
+.replay .checks li::before { left: 3px; width: 5px; height: 10px; color: var(--color-brand); }
 .replay .stamp {
-  margin-top: .25em;
   padding: .12em .5em;
   border: 1px solid currentColor;
   color: var(--color-brand);
-  font-size: .875em;
+  font-size: 14px;
   font-weight: 650;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.chat-composer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 2px 12px 5px;
+  padding: 5px 6px 5px 13px;
+  border: 1px solid #d8d7d0;
+  border-radius: 2rem;
+  background: #fffefa;
+  color: #62635e;
+  font: 400 14px/1.3 system-ui, sans-serif;
+}
+.chat-composer svg {
+  width: 26px;
+  padding: 5px;
+  border-radius: 50%;
+  color: white;
+  background: #555650;
+}
+@container (max-width: 265px) {
+  .screen > .replay { padding-inline: 6px; }
+  .replay .incoming { font-family: "Times New Roman", serif; }
+}
+@media (max-width: 22rem) {
+  .proof-card { padding-inline: 10px; }
 }
 .proof-card figcaption { margin-top: var(--space-2); }
 .proof-card .cluster { margin-top: var(--space-3); }
@@ -78,7 +174,7 @@
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .replay .message { animation: receipt-appear .22s ease-out var(--at) backwards; }
+  .replay :is(.message, .checks li, .buy-prompt) { animation: receipt-appear .22s ease-out var(--at) backwards; }
 }
 @keyframes receipt-appear {
   from { opacity: 0; }
