@@ -32,7 +32,6 @@ const shops = {
   Cloudflare: ['www.cloudflare.com', 'q'], Gandi: ['shop.gandi.net', 'search']
 };
 const installText = {
-  Claude: 'https://mcp.domainhound.dev/mcp',
   'Claude Code': 'claude mcp add --transport http domain-hound https://mcp.domainhound.dev/mcp',
   'Codex app': 'https://mcp.domainhound.dev/mcp',
   'Codex (terminal)': 'codex mcp add domain-hound --url https://mcp.domainhound.dev/mcp',
@@ -428,6 +427,9 @@ async function runViewport(browser, engine, width, watchWorker) {
     await check('Agent setup, keyboard, copy and coverage', async () => {
       await openSearch();
       const install = page.locator('#install');
+      const directory = install.getByRole('link', exact('Claude'));
+      assert.equal(await directory.getAttribute('href'), 'https://claude.ai/directory/domain-hound');
+      assert.equal(await directory.getAttribute('target'), '_blank');
       for (const [client, content] of Object.entries(installText)) {
         await page.evaluate(() => { window.__qaClipboard = null; });
         if (client === 'Other MCP') {
@@ -445,7 +447,7 @@ async function runViewport(browser, engine, width, watchWorker) {
           }
           if (client === 'Codex app') await install.getByText(/Settings > MCP servers > Add server > Streamable HTTP/).waitFor();
           else assert.equal(await install.locator('[data-for-client]:visible code').first().innerText(), content);
-          assert.equal(await install.getByRole('link', exact('Full guide')).isVisible(), ['Claude', 'Claude Code', 'Codex (terminal)'].includes(client));
+          assert.equal(await install.getByRole('link', exact('Full guide')).isVisible(), ['Claude Code', 'Codex (terminal)'].includes(client));
           assert.equal(await install.locator('#plugins').isVisible(), client === 'ChatGPT');
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Installer fits viewport');
           await shot('installer-' + client.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, ''), install);

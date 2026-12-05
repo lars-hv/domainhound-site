@@ -349,10 +349,12 @@ export async function runSearch(mode, input, signal, cap = Infinity) {
 }
 
 // Close names for a taken name: prefixed and suffixed forms without hyphens.
-export function variantLabels({ ascii, name }) {
+export function variantLabels({ ascii, name }, { includeTry = true } = {}) {
   const stem = (ascii.startsWith('xn--') ? name : ascii).toLowerCase().replace(/[\s-]/g, '');
   if (!/^[\p{L}\p{M}\p{N}]+$/u.test(stem)) return [];
-  return ['get' + stem, 'try' + stem, stem + 'hq', stem + 'app'].filter(label => label.length <= 63);
+  const labels = ['get' + stem, stem + 'hq', stem + 'app'];
+  if (includeTry) labels.splice(1, 0, 'try' + stem);
+  return labels.filter(label => label.length <= 63);
 }
 
 export async function closeVariant(label, signal) {

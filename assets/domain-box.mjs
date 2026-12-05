@@ -77,32 +77,53 @@ function showOptions(container, choices, title, showNames = false) {
 
 async function alternatives(container, response, requested, signal) {
   const stem = requested.domain.split('.')[0];
-  // A single-domain reply can show the watch before the remaining endings arrive.
-  if (response.query?.exactDomain && response.items.length === 1) {
-    response = await runSearch('name', { name: stem, playCacheOnly: true }, signal);
-    if (signal.aborted) return;
+  const siDomain = stem + '.si';
+  const priority = [stem + '.ai', siDomain, stem + '.io'];
+  let exactSi;
+  const variants = [];
+
+  function rank(domain) {
+    const index = priority.indexOf(domain);
+    if (index >= 0) return index;
+    return domain.startsWith(stem + '.') ? priority.length : priority.length + 1;
   }
-  const items = response.items.filter(item => item.domain !== requested.domain);
-  const sameName = item => item.domain.split('.')[0] === stem;
-  const sorted = rows => availableOffers(rows).sort((a, b) => byPrice(a.offer, b.offer) || a.item.domain.localeCompare(b.item.domain));
-  const endings = sorted(items.filter(sameName));
-  const variants = items.filter(item => !sameName(item));
-  const show = () => {
-    const choices = [...endings, ...sorted(variants)].slice(0, 5);
+
+  function show() {
+    if (signal.aborted) return 0;
+    const rows = response.items.filter(item => item.domain !== requested.domain && item.domain !== exactSi?.domain);
+    if (exactSi) rows.push(exactSi);
+    const choices = availableOffers([...rows, ...variants]).sort((a, b) =>
+      rank(a.item.domain) - rank(b.item.domain) || byPrice(a.offer, b.offer) || a.item.domain.localeCompare(b.item.domain)
+    ).slice(0, 6);
     showOptions(container, choices, 'Free right now:');
     return choices.length;
-  };
-  if (show() === 5 || response.endingsError || !response.query) return;
-
-  // Older checks return endings only. Use the same close-name checks as /search/.
-  const results = await Promise.allSettled(variantLabels(response.query).map(name =>
-    runSearch('name', { name, playCacheOnly: true }, signal)));
-  if (signal.aborted) return;
-  for (const result of results) {
-    if (result.status === 'fulfilled') variants.push(...result.value.items.filter(item => !sameName(item)));
   }
-  const count = show();
-  if (!count && results.some(result => result.status === 'rejected')) container.textContent = busyMessage;
+
+  async function checkSi() {
+    const exact = await runSearch('name', { name: siDomain, expandExact: false, playCacheOnly: true }, signal);
+    exactSi = exact.items.find(item => item.domain === siDomain);
+    if (exactSi) show();
+  }
+
+  async function checkEndingsAndVariants() {
+    if (response.query?.exactDomain && response.items.length === 1) {
+      response = await runSearch('name', { name: stem, playCacheOnly: true }, signal);
+    }
+    if (signal.aborted || show() === 6 || response.endingsError || !response.query) return;
+    const checks = variantLabels(response.query, { includeTry: false }).map(async name => {
+      const result = await runSearch('name', { name, playCacheOnly: true }, signal);
+      variants.push(...result.items.filter(item => !item.domain.startsWith(stem + '.')));
+    });
+    const results = await Promise.allSettled(checks);
+    if (!show() && !signal.aborted && results.some(result => result.status === 'rejected')) container.textContent = busyMessage;
+  }
+
+  const checks = [checkEndingsAndVariants()];
+  if (requested.domain === stem + '.com') checks.push(checkSi());
+  const results = await Promise.allSettled(checks);
+  if (!signal.aborted && !container.childElementCount && results.some(result => result.status === 'rejected')) {
+    container.textContent = busyMessage;
+  }
 }
 
 function renderDomain(answer, response, value, signal) {

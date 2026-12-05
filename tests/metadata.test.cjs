@@ -17,7 +17,7 @@ test('every sitemap page provides a social card and parseable structured data', 
   }
 });
 
-test('the approved home page links to the three setup guides', () => {
+test('the approved home page keeps its setup links', () => {
   const home = read('../index.html');
   const title = 'Domain Hound: Name it already.';
   assert.ok(home.includes(`<title>${title}</title>`));
@@ -27,7 +27,7 @@ test('the approved home page links to the three setup guides', () => {
   assert.deepEqual(graph['@graph'].map(entity => entity['@type']),
     ['Organization', 'WebSite', 'SoftwareApplication', 'SoftwareSourceCode']);
   assert.ok(home.includes('/assets/front/assets/huntsman-hound-barking.webp'));
-  for (const client of ['claude', 'chatgpt', 'codex']) {
+  for (const client of ['chatgpt', 'codex']) {
     assert.equal(home.match(new RegExp(`href="/docs/${client}/"`, 'g'))?.length, 2, client);
   }
   assert.equal(home.match(/<form\b/g)?.length, 1);

@@ -2,12 +2,12 @@ import { recordUsage } from './usage.mjs';
 import { copyCode, manualCopy } from './setup-copy.mjs';
 
 const byId = id => document.getElementById(id);
-const clients = document.querySelectorAll('[data-client]');
+const clients = document.querySelectorAll('button[data-client]');
 const instructions = document.querySelectorAll('[data-for-client]');
 const step = byId('setup-step');
 const copied = byId('copied');
 step.hidden = true;
-document.querySelector('.clients').hidden = false;
+document.querySelector('a[data-client="claude"]').addEventListener('click', () => recordUsage('install', 'claude'));
 byId('chatgpt-copy').hidden = false;
 byId('other-copy').hidden = false;
 
@@ -23,7 +23,7 @@ for (const button of clients) {
     if (!code) return;
     const ok = await copyCode(code);
     if (button.getAttribute('aria-pressed') === 'true') {
-      const success = ['claude', 'codex-app'].includes(button.dataset.client) ? 'URL copied.' : 'Command copied. Then ask “Is lanternbay.com available?”';
+      const success = button.dataset.client === 'codex-app' ? 'URL copied.' : 'Command copied. Then ask “Is lanternbay.com available?”';
       copied.textContent = ok ? success : manualCopy;
     }
   });

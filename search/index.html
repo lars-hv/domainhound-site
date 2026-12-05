@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="/assets/search.css">
   <link rel="stylesheet" href="/assets/home.css">
   <meta name="domain-hound-api" content="https://domainhound-mcp.domainhound.workers.dev">
-  <noscript><style>#main-search, .clients, .hunt-form { display: none; }</style></noscript>
+  <noscript><style>#main-search, .clients button, .hunt-form { display: none; }</style></noscript>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -66,24 +66,15 @@
         </div>
         <div class="setup" id="install" tabindex="-1">
           <p id="setup-label">Choose one setup for your agent</p>
-          <div class="clients" role="group" aria-labelledby="setup-label" hidden>
-            <button type="button" data-client="claude">Claude</button>
+          <div class="clients" role="group" aria-labelledby="setup-label">
+            <a href="https://claude.ai/directory/domain-hound" target="_blank" rel="noopener" data-client="claude">Claude</a>
             <button type="button" data-client="claude-code">Claude Code</button>
             <button type="button" data-client="codex">Codex (terminal)</button>
             <button type="button" data-client="codex-app">Codex app</button>
             <button type="button" data-client="chatgpt">ChatGPT</button>
           </div>
+          <p><a href="/docs/claude/">Setup guide</a></p>
           <div class="install-step" id="setup-step">
-            <div data-for-client="claude">
-              <noscript><h3>Claude</h3></noscript>
-              <ol>
-                <li>Open Settings &gt; Connectors &gt; Add custom connector.</li>
-                <li>Name it Domain Hound and paste the URL.</li>
-                <li>Ask “Is brightboard.com available? Find me the best domain.”</li>
-              </ol>
-              <code data-copy tabindex="0">https://mcp.domainhound.dev/mcp</code>
-              <a href="/docs/claude/">Full guide</a>
-            </div>
             <div data-for-client="claude-code">
               <noscript><h3>Claude Code</h3></noscript>
               <p>Paste in your terminal, not in the chat. Then start a new Claude Code session.</p>

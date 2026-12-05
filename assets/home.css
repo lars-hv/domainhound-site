@@ -42,9 +42,10 @@ h1 { max-width: 13ch; margin: .2em 0 .18em; font-size: clamp(2.7rem, 12.1vw, 4.7
 .setup { container-type: inline-size; max-width: 36rem; margin-top: 1.5rem; scroll-margin-top: 1rem; }
 #setup-label { margin-bottom: .45rem; font-size: 1.15rem; font-weight: 850; }
 .clients { display: inline-grid; grid-auto-flow: column; gap: 1px; background: var(--pine); overflow: hidden; border: 1px solid var(--pine); border-radius: 5px; box-shadow: 3px 4px 0 var(--pine); }
-.clients button { min-height: 44px; padding: .55em .65em; border: 0; background: var(--leaf); color: var(--pine); font-weight: 850; }
-.clients button:focus-visible { outline: 2px solid var(--pine); outline-offset: -4px; }
-.clients button:hover, .clients button[aria-pressed="true"] { background: var(--paper); }
+.clients :is(button, a) { min-height: 44px; padding: .55em .65em; border: 0; background: var(--leaf); color: var(--pine); font-weight: 850; }
+.clients a { display: grid; place-items: center; text-decoration: none; }
+.clients :is(button, a):focus-visible { outline: 2px solid var(--pine); outline-offset: -4px; }
+.clients :is(button, a):hover, .clients button[aria-pressed="true"] { background: var(--paper); }
 .install-step { padding-top: .6rem; }
 .install-step p + p, .install-step p + ol, .install-step li + li { margin-top: .45rem; }
 .install-step ol { padding-left: 1.5em; }
@@ -60,7 +61,7 @@ h1 { max-width: 13ch; margin: .2em 0 .18em; font-size: clamp(2.7rem, 12.1vw, 4.7
 #main-search textarea, .small-field .hunt-submit { border: 0; background: transparent; color: var(--paper); min-height: 44px; }
 #main-search textarea {
   flex: 1; min-width: 0; padding: .6rem .25rem; border-radius: 0;
-  resize: vertical; field-sizing: content; font: 500 1rem/1.4 var(--mono);
+  resize: none; field-sizing: content; font: 500 1rem/1.4 var(--mono);
 }
 #main-search textarea::placeholder { color: var(--mist); }
 .small-field button { font-size: 1rem; text-decoration: underline; text-underline-offset: .2em; }
@@ -261,7 +262,7 @@ footer small { flex-basis: 100%; font: 500 .8rem/1.5 Mulish,sans-serif; }
 #search .small-field { width: 100%; }
 #main-search .small { width: 100%; }
 .clients { max-width: 100%; }
-.clients button { min-width: 0; overflow-wrap: anywhere; }
+.clients :is(button, a) { min-width: 0; overflow-wrap: anywhere; }
 @container (max-width: 18em) {
   .clients { display: grid; grid-template-columns: minmax(0, 1fr); }
 }

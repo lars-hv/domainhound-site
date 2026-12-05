@@ -89,10 +89,11 @@ test('the hero keeps the purchase story and quiet links to each naming guide', a
       assert.equal(await hero.getByRole('button', { name: 'Check', exact: true }).count(), 1);
       assert.match(await hero.locator('.domain-box').innerText(), /Want the AI to name it and buy it too/);
       assert.equal(await page.locator('footer a[href*="spaceship.com"]').count(), 0);
-      await hero.locator('[data-client="' + client + '"]').click();
+      const link = client === 'claude' ? hero.getByRole('link', { name: 'Setup guide' }) : hero.locator('[data-client="' + client + '"]');
+      await link.click();
       assert.equal(page.url(), site + '/docs/' + client + '/');
-      const contact = page.locator('h1 + p');
-      assert.equal(await contact.innerText(), 'Setting up on a phone? Send yourself this link.');
+      const contact = page.getByRole('paragraph').filter({ hasText: 'Setting up on a phone?' });
+      assert.equal((await contact.innerText()).replace(/\s+/g, ' '), 'Setting up on a phone? Send yourself this link.');
       const mail = new URL(await contact.getByRole('link').getAttribute('href'));
       assert.equal(mail.protocol, 'mailto:');
       assert.equal(mail.pathname, '');

@@ -19,7 +19,7 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  resize: vertical;
+  resize: none;
   field-sizing: content;
   padding: 10px 12px;
   border: 1px solid var(--color-brand);
@@ -30,6 +30,7 @@
 }
 .domain-box textarea::placeholder { color: #526158; }
 .domain-answer :is(h2, h3)[tabindex]:focus { outline: none; }
+[data-section="story"] { padding-block-end: 0; }
 [data-section="story"] .price-card { overflow-wrap: anywhere; }
 .domain-box .watch-submit { background: var(--color-accent); color: var(--color-on-accent); }
 .domain-box .action:focus-visible, .domain-box textarea:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; }
