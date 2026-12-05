@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Use Domain Hound in Codex | Domain Hound</title>
-  <meta name="description" content="Connect Domain Hound to the Codex CLI and verify it with an example domain.">
+  <meta name="description" content="Connect Domain Hound to Codex in the desktop app or terminal and verify it with an example domain.">
   <link rel="canonical" href="https://domainhound.dev/docs/codex/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Domain Hound">
   <meta property="og:url" content="https://domainhound.dev/docs/codex/">
   <meta property="og:title" content="Use Domain Hound in Codex | Domain Hound">
-  <meta property="og:description" content="Connect Domain Hound to the Codex CLI and verify it with an example domain.">
+  <meta property="og:description" content="Connect Domain Hound to Codex in the desktop app or terminal and verify it with an example domain.">
   <meta property="og:image" content="https://domainhound.dev/assets/social-preview.png">
   <meta property="og:image:alt" content="Domain Hound. Name it already.">
   <meta name="twitter:card" content="summary_large_image">
@@ -37,20 +37,20 @@
 <main class="guide wrap">
   <p><a href="/docs/">Install guides</a></p>
   <h1>Use Domain Hound in Codex</h1>
-  <p>Setting up on a phone? <a href="mailto:?body=https%3A%2F%2Fdomainhound.dev%2Fdocs%2Fcodex%2F">Send yourself this link.</a></p>
+  <p>On iPhone, <a href="https://learn.chatgpt.com/docs/mobile">use Codex in the ChatGPT mobile app</a> with your paired computer’s setup.</p>
   <section aria-labelledby="app">
-    <h2 id="app">Codex app</h2>
+    <h2 id="app">Codex in the ChatGPT desktop app</h2>
     <ol>
       <li>Open Settings &gt; MCP servers &gt; Add server &gt; Streamable HTTP.</li>
-      <li>Name it <strong>domain-hound</strong> and paste the URL below.</li>
+      <li>Name it <strong>domain-hound</strong> and paste the address below into the URL field.</li>
       <li>Select Save, then Restart. Open a new local Codex chat.</li>
     </ol>
     <pre aria-label="Server URL"><code>https://mcp.domainhound.dev/mcp</code></pre>
   </section>
-  <p>Install Codex and check your sign-in with <code>codex login status</code>. If you’re signed out, run <code>codex login</code> and finish signing in. For terminal setup, choose one connection below.</p>
+  <p>For the CLI, install Codex and run <code>codex login status</code>. If signed out, run <code>codex login</code>.</p>
   <section aria-labelledby="hosted">
-    <h2 id="hosted">Connect to the hosted server</h2>
-    <p>This connection needs no Node.js or Domain Hound account. It checks names and domains, and opens the registrar when you choose to buy.</p>
+    <h2 id="hosted">Connect from the Codex CLI</h2>
+    <p>Check names and domains and get registrar links where available. No Node.js or Domain Hound account needed.</p>
     <pre aria-label="Hosted install command"><code>codex mcp add domain-hound --url https://mcp.domainhound.dev/mcp</code></pre>
   </section>
   <section aria-labelledby="local">

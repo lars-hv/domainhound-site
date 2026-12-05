@@ -61,11 +61,11 @@
       <li><a class="action" href="https://claude.ai/directory/domain-hound" target="_blank" rel="noopener">Add it from Claude's directory</a></li>
       <li>Choose <strong>Connect</strong>.</li>
     </ol>
-    <p>Setting up on a phone? <a class="guide-link" href="mailto:?body=https%3A%2F%2Fdomainhound.dev%2Fdocs%2Fclaude%2F">Send yourself this link.</a></p>
+    <p>Connect on web or desktop. <a class="guide-link" href="https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities">Use on iOS or Android</a></p>
     <details class="guide-disclosure">
       <summary>What the connector checks</summary>
-      <p>Check whether a domain is available, compare its first-year and renewal prices at six shops, and see if an app, public profile or exact US trademark already uses the name.</p>
-      <p>The connector is read-only. Any purchase or registration happens at the registrar.</p>
+      <p>Check domains, compare dated prices from up to six shops, and screen names for US App Store and exact US and EU trademark matches. Follow the link for Google Play.</p>
+      <p>You register and pay at the registrar.</p>
     </details>
   </section>
 
@@ -73,14 +73,13 @@
     <details class="guide-disclosure">
       <summary>Manual setup</summary>
       <ol>
-        <li>In Claude, open <a href="https://claude.ai/customize/connectors">Settings &gt; Connectors</a> and choose <strong>Add custom connector</strong>. If your app shows <strong>Customize</strong>, open <strong>Customize &gt; Connectors &gt; Add &gt; Custom &gt; Web</strong>.</li>
-        <li>Name the connector <strong>Domain Hound</strong>.</li>
-        <li>Paste this URL and continue.</li>
+        <li>On Pro or Max, open <a href="https://claude.ai/customize/connectors">Customize &gt; Connectors</a>. Select <strong>+ Add</strong>, then <strong>Add custom connector</strong>.</li>
+        <li>Paste the URL below and select <strong>Continue</strong>.</li>
+        <li>Confirm the name <strong>Domain Hound</strong>, select <strong>No sign-in</strong>, then select <strong>Add</strong>.</li>
       </ol>
       <pre aria-label="Connector URL"><code>https://mcp.domainhound.dev/mcp</code></pre>
-      <p>A connector you add on the web or desktop also works in the Claude phone app.</p>
-      <p>Choose <strong>No sign in</strong> for authentication and finish adding the connector. Enable Domain Hound from the <strong>+</strong> menu under <strong>Connectors</strong> in your chat.</p>
-      <p>If you cannot add it, check whether your organization allows custom connectors. See <a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude’s setup help</a>.</p>
+      <p>In a chat, enable Domain Hound from <strong>+ &gt; Connectors</strong>.</p>
+      <p>Team and Enterprise owners add it under <strong>Organization settings &gt; Connectors &gt; Add &gt; Custom &gt; Web</strong>. Members then select <strong>Connect</strong>. See <a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude’s setup help</a> for eligible Enterprise roles.</p>
     </details>
     <p><a class="guide-link" href="/docs/claude-code/">Claude Code setup guide</a></p>
   </section>
@@ -91,18 +90,18 @@
     <dl>
       <dt>“Use Domain Hound to check if example.com is available.”</dt>
       <dd>The status of that exact domain. The result says whether it is taken, available or could not be confirmed.</dd>
-      <dt>“Compare .com, .dev and .app for Fern Quartz Studio. Show three-year costs and any exact US trademark matches.”</dt>
+      <dt>“Compare .com, .dev and .app for Fern Quartz Studio. Show three-year costs and any exact US or EU trademark matches.”</dt>
       <dd>The three endings, published prices for available domains, a pick if one fits the budget, and name-check results. A trademark match includes a link when a record is available.</dd>
       <dt>“Check the US App Store for an app named Fern Quartz Studio.”</dt>
       <dd>Matching US App Store titles and links, or a message that no match was found or the check could not finish.</dd>
     </dl>
-    <p>Trademark results cover exact live US word marks. Search aid, not legal advice.</p>
+    <p>Use exact US and EU trademark matches as a starting point for clearance.</p>
   </section>
 
   <section aria-labelledby="sources">
     <h2 id="sources">Where the results come from</h2>
-    <p>Domain Hound checks public registry and DNS records. It compares published list prices from Spaceship, Porkbun, Namecheap, Dynadot, Cloudflare and Gandi where they list the ending. A shop can quote a different price at checkout.</p>
-    <p>Name checks use the US Patent and Trademark Office, Apple’s US App Store catalog, Google Play, and public profile pages, embeds and archives. If a source cannot answer, the result says so.</p>
+    <p>Domain Hound checks registry and DNS records. It compares dated list prices from Spaceship, Porkbun, Namecheap, Dynadot, Cloudflare and Gandi where available. Checkout prices can differ.</p>
+    <p>Name checks use the US Patent and Trademark Office, the EU Intellectual Property Office and Apple’s US App Store catalog. If a source cannot answer, the result says so.</p>
     <p>Claude sends the names you ask to check to Domain Hound. See the <a href="/privacy/#hosted">privacy policy</a>.</p>
   </section>
 

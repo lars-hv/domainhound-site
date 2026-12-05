@@ -95,22 +95,17 @@ test('the homepage offers a domain check and one setup block with the naming gui
     const setup = page.locator('[data-section="steps"] #install');
     assert.equal(await page.getByText('Use it in your AI chat. Free.', { exact: true }).count(), 1);
     assert.equal(await setup.getByText('Use it in your AI chat. Free.', { exact: true }).count(), 1);
-    for (const [client, domainCheck] of [
-      ['claude', 'Use Domain Hound to check if example.com is available.'],
-      ['chatgpt', 'Is brightboard.com available?'],
-      ['codex', 'Use Domain Hound to check whether example.com is available.']
+    for (const [client, domainCheck, mobilePath] of [
+      ['claude', 'Use Domain Hound to check if example.com is available.', /Connect on web or desktop\.\s+Use on iOS or Android/],
+      ['chatgpt', 'Is brightboard.com available?', /Custom MCP setup is web-only/],
+      ['codex', 'Use Domain Hound to check whether example.com is available.', /iPhone.*ChatGPT mobile app/]
     ]) {
       await page.goto(site);
       const link = client === 'claude' ? setup.getByRole('link', { name: 'Setup guide', exact: true }) : setup.locator('[data-client="' + client + '"]');
       await link.click();
       assert.equal(page.url(), site + '/docs/' + client + '/');
-      const contact = page.getByRole('paragraph').filter({ hasText: 'Setting up on a phone?' });
-      assert.equal((await contact.innerText()).replace(/\s+/g, ' '), 'Setting up on a phone? Send yourself this link.');
-      const mail = new URL(await contact.getByRole('link').getAttribute('href'));
-      assert.equal(mail.protocol, 'mailto:');
-      assert.equal(mail.pathname, '');
-      assert.equal(mail.searchParams.get('body'), 'https://domainhound.dev/docs/' + client + '/');
       const body = await page.locator('main').innerText();
+      assert.match(body, mobilePath, client + ' mobile setup');
       const prompt = body.indexOf('Find a name for my [product], with a .com I can buy.');
       assert.ok(prompt >= 0 && body.indexOf(domainCheck) > prompt, client + ' prompt order');
     }

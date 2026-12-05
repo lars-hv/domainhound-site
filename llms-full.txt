@@ -1,49 +1,34 @@
 # Domain Hound
 
-> Ask Claude or ChatGPT for a name or domain. Get one you can buy.
->
-> It checks the domain, the cheapest shop including renewal, the app stores and US trademarks, in one answer. Free.
+> Find and check names and domains with Domain Hound in Claude, ChatGPT, Codex or Claude Code. Free to use.
 
-Use this when you want to know if a domain is available and where it is cheapest, or when you need a good name for your business and have none yet. Domain Hound checks ten endings (.com, .ai, .io, .dev, .app, .co, .so, .sh, .tech, .inc) and finds the cheapest of six shops, renewal included. It shows the first-year price, renewal price and total cost over three years, and suggests cheaper endings. If your name is taken, it helps you find names with a meaning behind them, each with an available domain. It also checks app names on the App Store and Google Play, shows exact US trademark matches only, and shows other businesses found using the name. Similar names aren't checked for trademarks.
+The hosted MCP server checks ten domain endings (.com, .ai, .io, .dev, .app, .co, .so, .sh, .tech, .inc). For available domains, it compares dated first-year, renewal and three-year list prices, with sources, from up to six registrars: Spaceship, Dynadot, Porkbun, Cloudflare, Gandi and Namecheap. It can suggest names and report which ones have confirmed domain availability. Name screening covers the US App Store, exact live US word marks and exact EU trademark matches. The app-name tool links to Google Play search and, for supported names, the full Google Play check on the website.
 
-Buy opens the shop. Dated list prices, source shown. Trademark results are a search aid, not legal advice. No account, no cost.
+Registration and payment take place with the registrar. Use trademark results as a starting point for clearance. The hosted server needs no Domain Hound account or API key. For a taken domain, [sign up for free email alerts](https://domainhound.dev/watch/) on the website.
 
-Use Domain Hound on the web, as a custom Claude connector, or through the hosted server or local npm package in Claude Code and Codex. Made by BrightBoard AS. Privacy policy https://domainhound.dev/privacy/ and terms of service https://domainhound.dev/terms/
+Use Domain Hound on the web, as a custom connector in Claude or ChatGPT, or through the hosted server or local npm package in Claude Code and Codex. Made by BrightBoard AS. Privacy policy https://domainhound.dev/privacy/ and terms of service https://domainhound.dev/terms/
 
 ## Use Domain Hound
 
-- [Website](https://domainhound.dev/). Search domains and find names in your browser. Buy opens the shop.
-- [Custom Claude connector](https://domainhound.dev/docs/claude/). Connect through Claude settings. Buy opens the shop.
-- [Install guides](https://domainhound.dev/docs/). The local npm package requires Node.js 20 or later. With your Spaceship key and your approval, your agent can buy a domain and set up DNS.
+- [Web search](https://domainhound.dev/search/). Search domains and find names in your browser. Buy opens the shop.
+- [Claude setup](https://domainhound.dev/docs/claude/). Start in [Claude’s Connectors Directory](https://claude.ai/directory/domain-hound).
+- [ChatGPT setup](https://domainhound.dev/docs/chatgpt/). Add Domain Hound as a custom MCP server through ChatGPT Plugins.
+- [Install guides](https://domainhound.dev/docs/).
   - [Claude Code](https://domainhound.dev/docs/claude-code/). Run `claude mcp add --transport http domain-hound https://mcp.domainhound.dev/mcp` from your project folder.
   - [Codex](https://domainhound.dev/docs/codex/). In the Codex app, add a Streamable HTTP server with the connector URL, save and restart.
-  - [Other MCP clients](https://domainhound.dev/docs/npm/). Use stdio with command `npx` and arguments `-y` and `domain-hound`.
+  - [Local npm setup](https://domainhound.dev/docs/npm/). Use stdio with command `npx` and arguments `-y` and `domain-hound`. Requires Node.js 20 or later.
 
 ## Hosted connector tools
 
-- `domainhound_check_domains` checks a name or domain, compares endings and prices, and checks app names on the App Store and Google Play. Exact US trademark matches only. Similar names aren't checked.
-- `domainhound_generate_names` generates name ideas and checks their domains.
-- `naming_brief` supplies a creative brief when your agent writes the candidates.
-- `check_batch` checks up to 60 names from your agent and returns up to five picks with domain, app and trademark results.
-- `domainhound_check_app_name` checks the US App Store and Google Play for a proposed app name.
+- `domainhound_check_domains` checks up to three names or domains, compares dated registrar prices, and screens the US App Store and exact US and EU trademarks.
+- `domainhound_generate_names` suggests names and starts checking their domains. Use the returned result ID to retrieve later results if checks are still running.
+- `naming_brief` supplies a creative brief for your agent to write candidates.
+- `check_batch` accepts up to 60 candidates from your agent and can return up to five picks with domain, app and trademark results. Some checks may still be unresolved.
+- `domainhound_check_app_name` searches the US App Store and provides links for Google Play.
 
-## npm package tools
+## npm package only
 
-- `check_domains` checks availability and compares dated list prices, including renewal.
-- `triage_names` finds names for an idea or checks a list of candidates.
-- `check_batch` checks up to 60 names from your agent and returns up to five picks.
-- `naming_guide` explains the naming method.
-- `quote_domain` gets a live quote from Spaceship.
-- `buy_domain` orders through your Spaceship account after you approve the exact price. Direct ordering is opt-in.
-- `setup_domain` previews and applies approved website or email DNS changes in your Spaceship account.
-- `taken_domain_dossier` looks for public information about a taken domain and available alternatives.
-- `watch_domain` checks the registry, expiry and website for a taken domain.
-- `move_domain` compares transfer and renewal prices.
-- `my_domains` checks domains you own for expiry, DNS and renewal prices.
-
-Share up to five shortlisted names from the results page. The shortlist travels after the # in a domainhound.dev/r/ link. The viewer reads it in the browser. Anyone with the full link can read it.
-
-Website DNS presets cover GitHub Pages, Vercel, Netlify and Cloudflare Pages (www only). Mail presets cover Google Workspace, Microsoft 365, Fastmail, Proton and iCloud.
+See the [local npm setup](https://domainhound.dev/docs/npm/) and [npm README](https://www.npmjs.com/package/domain-hound) for the separate package, including its optional Spaceship purchase and DNS tools.
 
 ## Reference
 
@@ -51,6 +36,7 @@ Website DNS presets cover GitHub Pages, Vercel, Netlify and Cloudflare Pages (ww
 - [npm package](https://www.npmjs.com/package/domain-hound): Published software.
 - [Source and MIT license](https://github.com/lars-hv/domain-hound): Code, configuration and documentation.
 - [Watch a domain](https://domainhound.dev/watch/): Email alerts for a taken domain.
+- [Terms of service](https://domainhound.dev/terms/)
 - [Privacy](https://domainhound.dev/privacy/): Local lookups and hosted watch alerts.
 - [Data](https://domainhound.dev/data/): Dated samples, registrar sources and downloadable tables.
 - [Guide index](https://domainhound.dev/guides/): Answers with measured examples.
@@ -68,10 +54,13 @@ Website DNS presets cover GitHub Pages, Vercel, Netlify and Cloudflare Pages (ww
 - [Use Domain Hound in Claude Code or Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/)
 - [What makes a good startup name?](https://domainhound.dev/guides/good-startup-name/)
 - [6 in 10 YC startups aren't on their own .com](https://domainhound.dev/yc/)
+- [Naming and purchase case study](https://domainhound.dev/bought/). Domain Hound found the name. The purchase ran through Spaceship’s own connector.
 
 ## Full text
 
 - [Full guide text and tables](https://domainhound.dev/llms-full.txt)
+
+The tables below record dated research samples, including earlier npm releases and domain endings outside the hosted server’s ten-ending list.
 
 ## How to check if a domain is available
 
@@ -101,13 +90,9 @@ Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25
 
 ### How Domain Hound does it
 
-Give it a full name such as brindleledger.com. It asks the registry over RDAP or WHOIS. When the registry stays quiet, it says unsettled instead of guessing. Ask a shop to confirm before you pay.
+Give it a full name such as brindleledger.com. It checks public registry and DNS records and reports when availability could not be confirmed. Ask a shop to confirm before you pay.
 
-Install in Claude Code, or [use Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/).
-
-```sh
-claude mcp add domain-hound -- npx -y domain-hound
-```
+Connect the hosted server in [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/).
 
 ### FAQ
 
@@ -154,13 +139,9 @@ Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25
 
 ### How Domain Hound does it
 
-Describe the product and ask for names. It checks domains in batches of up to 20, then screens the shortlist against apps, US marks, search results and handles.
+Describe the product and ask for names. The hosted server suggests candidates and checks domains. It can also screen shortlisted names against the US App Store and exact US and EU trademarks.
 
-Install in Claude Code, or [use Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/).
-
-```sh
-claude mcp add domain-hound -- npx -y domain-hound
-```
+Connect the hosted server in [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/).
 
 ### FAQ
 
@@ -189,7 +170,7 @@ The hound won’t claim the handle for you.
 
 https://domainhound.dev/guides/best-domain-name-mcp-servers/
 
-4 of 7 naming tools run locally (checked 2026-11-25). Domain Hound also checks renewal prices, both US app stores and US word marks.
+In the November 25, 2026 comparison, four of seven naming tools ran locally. The Domain Hound row describes the npm package tested that day.
 
 What each tool documents · Checked 2026-11-25 UTC
 
@@ -205,25 +186,21 @@ What each tool documents · Checked 2026-11-25 UTC
 
 Our assistant tests named [dorukardahan’s Domain Search MCP](https://github.com/dorukardahan/domain-search-mcp/blob/80be3dce51564bf511295b88ad62500e6bb20a96/README.md). GoDaddy checks its own inventory. Instant searches a daily index. A cell marked “not documented” links to the source we checked.
 
-Domain Hound checks up to 20 names per call. The US app and trademark screens cover one market. The registry left 261 of 400 .ai and .io lookups unsettled. GoDaddy supplied the [follow-up results](https://domainhound.dev/data/2026-11-25/registrar-rechecks.csv). Confirm the price with the registrar before paying.
+In the dated domain study, the registry left 261 of 400 .ai and .io lookups unsettled. GoDaddy supplied the [follow-up results](https://domainhound.dev/data/2026-11-25/registrar-rechecks.csv). Confirm the price with the registrar before paying.
 
 Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25/tables/best-domain-name-mcp-servers.csv) · [Domain Hound run](https://domainhound.dev/data/2026-11-25/mcp-results.json) · [All sources](https://domainhound.dev/data/2026-11-25/sources.json) · [Domain Hound on npm](https://www.npmjs.com/package/domain-hound/v/0.1.3)
 
 ### How Domain Hound does it
 
-Give the assistant a product idea and it gets a naming recipe. Send a shortlist and Domain Hound checks domains, renewal prices, apps, US marks, Google results and handles.
+Give the assistant a product idea to get names and domain checks. The hosted server can also screen its own candidates or names your assistant supplies against the US App Store and exact US and EU trademarks.
 
-Install in Claude Code, or [use Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/).
-
-```sh
-claude mcp add domain-hound -- npx -y domain-hound
-```
+Connect the hosted server in [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/).
 
 ### FAQ
 
 Which one generates names?
 
-Domain Hound gives your assistant a naming recipe. The assistant writes the shortlist, then Domain Hound checks it.
+The hosted server can suggest names and start checking their domains. It can also supply a brief, then check candidates your assistant writes.
 
 Are Domain Hound prices binding?
 
@@ -231,7 +208,7 @@ No. They are dated list prices. The shop’s checkout has the final price, and p
 
 Will it clear a trademark or buy a domain?
 
-It screens marks for possible conflicts. You handle clearance. Your agent can buy an available domain through your Spaceship account after you approve the price.
+The hosted server screens exact US and EU trademark matches. You handle clearance and buy through the registrar. Direct ordering through your Spaceship account is an opt-in feature of the npm package only.
 
 ### Related guides
 
@@ -262,13 +239,9 @@ Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25
 
 ### How Domain Hound does it
 
-Ask it to screen the name for your kind of app. It brings back titles and publishers from both US stores. Repeat the search in each country where you launch.
+Ask it to screen the name for your kind of app. The hosted app-name tool returns matching US App Store listings and links for Google Play. Search each country where you plan to launch.
 
-Install in Claude Code, or [use Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/).
-
-```sh
-claude mcp add domain-hound -- npx -y domain-hound
-```
+Connect the hosted server in [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/).
 
 ### FAQ
 
@@ -297,9 +270,9 @@ The hound won’t reserve your spot in the store.
 
 https://domainhound.dev/guides/domain-renewal-prices/
 
-.co: $3.11 today, $31.05 next year (2026-11-25). Spaceship listed both rates for the same domain ending.
+On November 25, 2026, Spaceship listed .co at $3.11 for the first year and $31.05 at renewal.
 
-Lowest renewal among ranked shops, USD per year · Checked 2026-11-25 UTC
+Historical price sample across 14 endings, lowest renewal among ranked shops in USD per year · Checked 2026-11-25 UTC
 
 | Ending | First year | Renewal | Shop |
 | --- | --- | --- | --- |
@@ -324,19 +297,15 @@ Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25
 
 ### How Domain Hound does it
 
-Ask about an exact domain. You get the first year and the renewal side by side, from dated public price lists. Standard rates, before fees and tax. Premium names, coupons and resale deals change the bill.
+Ask about an exact domain. For available domains with list prices, you get the first year and renewal side by side. These are dated standard rates before fees and tax. Premium names and coupons can change the bill.
 
-Install in Claude Code, or [use Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/).
-
-```sh
-claude mcp add domain-hound -- npx -y domain-hound
-```
+Connect the hosted server in [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/).
 
 ### FAQ
 
 How much is due for .ai?
 
-Spaceship sells .ai for 2 years minimum at $79.98 a year. That is $159.96 up front.
+In the November 2026 sample, Spaceship listed a two-year minimum for .ai at $79.98 per year, or $159.96 up front.
 
 Does the cheapest first year win?
 
@@ -376,13 +345,9 @@ Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25
 
 ### How Domain Hound does it
 
-Ask for the same name under each ending. You get the availability and both prices together. At Spaceship, .ai requires 2 years at $79.98 per year. The first payment is $159.96 before tax.
+Ask for the same name under each ending. The hosted server reports availability and dated prices where listed. In the November 2026 sample, Spaceship required two years for .ai at $79.98 per year, or $159.96 before tax.
 
-Install in Claude Code, or [use Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/).
-
-```sh
-claude mcp add domain-hound -- npx -y domain-hound
-```
+Connect the hosted server in [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/).
 
 ### FAQ
 
@@ -411,35 +376,35 @@ The hound won’t pick up the renewal bill.
 
 https://domainhound.dev/guides/trademark-check-before-naming/
 
-On November 25, 2026, only one of three names had no close US word mark. That was Brindle Ledger. Moss Loom turned up MOSSLOO.
+Domain Hound screens for exact US and EU trademark matches. In our November 25, 2026 US sample, only Spotify returned an exact match.
 
-US word mark screen for a software product · Checked 2026-11-25 UTC
+Exact matches in our US word mark sample · Checked 2026-11-25 UTC
 
-| Name | Screen result | Mark returned | Owner and classes |
+| Name | Screen result | Mark | Owner and classes |
 | --- | --- | --- | --- |
 | Spotify | Exact | [SPOTIFY](https://tsdr.uspto.gov/#caseNumber=79037568&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch) | Spotify AB (9, 35, 38, 41) |
-| Moss Loom | Similar spelling | [MOSSLOO](https://tsdr.uspto.gov/#caseNumber=86576849&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch) | Eagle Rox Electronics USA Inc. (9) |
-| Brindle Ledger | No close hit | None returned | None |
+| Moss Loom | No exact match | None | None |
+| Brindle Ledger | No exact match | None | None |
 
-The tool flagged MOSSLOO in class 9. Check the USPTO record for its current status and listed goods. Not legal advice.
+The table shows exact matches from the dated sample. Open the registry record for its current status and listed goods.
 
-Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25/tables/trademark-check-before-naming.csv) · [Lookup data](https://domainhound.dev/data/2026-11-25/name-screens.json) · [USPTO clearance guidance](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks) · [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability) · [Norwegian Industrial Property Office register](https://search.patentstyret.no/)
+Domain Hound measurements · [Historical CSV](https://domainhound.dev/data/2026-11-25/tables/trademark-check-before-naming.csv) · [Lookup data](https://domainhound.dev/data/2026-11-25/name-screens.json) · [USPTO clearance guidance](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks) · [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability) · [Norwegian Industrial Property Office register](https://search.patentstyret.no/)
 
 ### How Domain Hound does it
 
-It screens US word marks for exact and similar spellings. With free keys it also screens EU and Norwegian marks. Without keys, use the search links. Check business names and real use too.
+Domain Hound checks exact live US word marks and exact EU matches. For broader clearance, search related marks, local registers, business names and actual use.
 
-Install in Claude Code, or [use Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/).
-
-```sh
-claude mcp add domain-hound -- npx -y domain-hound
-```
+Connect the hosted server in [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/).
 
 ### FAQ
 
-What does “no close hit” tell me?
+Which trademarks does the agent check?
 
-Only that this US screen returned no close mark. A related mark, an unregistered business or a mark abroad can still matter.
+Exact live US word marks and exact EU matches.
+
+What does “no exact match” tell me?
+
+The screen returned no exact word mark in the results shown. Search related marks and other markets separately before choosing the name.
 
 What should I do with a hit?
 
@@ -454,7 +419,7 @@ No. Buying a web address does not settle who may trade under the name.
 - [Is my app name available?](https://domainhound.dev/guides/is-my-app-name-available/)
 - [How to find an available startup name](https://domainhound.dev/guides/find-an-available-startup-name/)
 
-Last updated 25 November 2026.
+Last updated 5 December 2026.
 
 The hound won’t play trademark lawyer.
 
@@ -478,13 +443,9 @@ Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25
 
 ### How Domain Hound does it
 
-Ask for a dossier on the exact domain to see owner clues, any public asking price and screened alternatives. To wait for it, [set a watch](https://domainhound.dev/watch/) and confirm your email. You get an alert when the name comes loose.
+Check whether the exact domain is registered and look for available alternatives. The taken-domain dossier is an npm package tool. To wait for a taken domain, [set a free watch on the website](https://domainhound.dev/watch/) and confirm your email.
 
-Install in Claude Code, or [use Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/).
-
-```sh
-claude mcp add domain-hound -- npx -y domain-hound
-```
+Connect the hosted server in [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/).
 
 ### FAQ
 
@@ -513,7 +474,7 @@ The hound keeps watch. It won’t place a bid.
 
 https://domainhound.dev/guides/domain-hound-claude-code-codex/
 
-Follow the setup guide for [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/). The local npm package requires Node.js 20 or later. Codex also supports a hosted connection.
+Follow the setup guide for [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/) to connect to the hosted server. Both also support the separate npm package, which requires Node.js 20 or later.
 
 Prompts and results from npm version 0.1.3 · Checked 2026-11-25 UTC
 
@@ -523,13 +484,13 @@ Prompts and results from npm version 0.1.3 · Checked 2026-11-25 UTC
 | Suggest names for a bookkeeping app. | naming_method | Pair a word with a familiar animal or object. |
 | Screen Moss Loom for a bookkeeping app. | triage_names | Check first. Similar US mark: MOSSLOO. |
 
-This table records three calls to the published npm package on November 25, 2026. The current package uses `naming_brief` for new naming rounds and reports exact US trademark matches.
+This table records three calls to npm version 0.1.3 on November 25, 2026. The hosted server’s tools and trademark scope are listed above.
 
 Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25/tables/domain-hound-claude-code-codex.csv) · [Lookup data](https://domainhound.dev/data/2026-11-25/mcp-results.json) · [Domain Hound on npm](https://www.npmjs.com/package/domain-hound/v/0.1.3)
 
 ### How Domain Hound does it
 
-The npm package runs on your machine and uses Domain Hound’s hosted search, which checks public registries, registrar price lists, app stores and the USPTO. The local `check_domains` tool takes up to 20 names per call.
+The hosted server checks public registries, dated registrar price lists, the US App Store and exact US and EU trademarks. See the [npm README](https://www.npmjs.com/package/domain-hound) for the local package’s tool list.
 
 ### FAQ
 
@@ -543,7 +504,7 @@ Ask your assistant to use Domain Hound to check example.com. Look for the tool c
 
 Can my agent buy a domain?
 
-You hold the leash. Direct buying requires your own Spaceship account and your permission. The default quote cap is $30. If an order’s status is unclear, the agent won’t retry it.
+The hosted server provides registrar links. Direct buying is an npm package feature that requires your own Spaceship account and approval of the exact price.
 
 ### Related guides
 
@@ -575,13 +536,9 @@ Domain Hound measurements · [Table CSV](https://domainhound.dev/data/2026-11-25
 
 ### How Domain Hound does it
 
-Ask for candidates. Say each one aloud and write it from memory. Then screen the keepers for the exact domain, similar marks and apps with the same name.
+Ask for candidates. Say each one aloud and write it from memory. Use Domain Hound to check the exact domain, US App Store and exact US and EU marks. Search related marks separately.
 
-Install in Claude Code, or [use Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/).
-
-```sh
-claude mcp add domain-hound -- npx -y domain-hound
-```
+Connect the hosted server in [Claude Code](https://domainhound.dev/docs/claude-code/) or [Codex](https://domainhound.dev/docs/codex/).
 
 ### FAQ
 
