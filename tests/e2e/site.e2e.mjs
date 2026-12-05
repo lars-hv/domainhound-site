@@ -32,12 +32,11 @@ const shops = {
   Cloudflare: ['www.cloudflare.com', 'q'], Gandi: ['shop.gandi.net', 'search']
 };
 const installText = {
-  Claude: publishedApi + '/mcp',
-  'Claude Code': 'claude mcp add domain-hound -- npx -y domain-hound',
-  'Codex app': null,
-  'Codex (terminal)': 'codex mcp add domain-hound -- npx -y domain-hound',
-  ChatGPT: publishedApi + '/mcp',
-  'Other MCP': '{"mcpServers":{"domain-hound":{"command":"npx","args":["-y","domain-hound"]}}}'
+  'Claude Code': 'claude mcp add --transport http domain-hound https://mcp.domainhound.dev/mcp',
+  'Codex app': 'https://mcp.domainhound.dev/mcp',
+  'Codex (terminal)': 'codex mcp add domain-hound --url https://mcp.domainhound.dev/mcp',
+  ChatGPT: 'https://mcp.domainhound.dev/mcp',
+  'Other MCP': '{"mcpServers":{"domain-hound":{"type":"http","url":"https://mcp.domainhound.dev/mcp"}}}'
 };
 const idea = 'an app that fixes delayed flights';
 const allTaken = 'qaorchidfern';
@@ -428,6 +427,9 @@ async function runViewport(browser, engine, width, watchWorker) {
     await check('Agent setup, keyboard, copy and coverage', async () => {
       await openSearch();
       const install = page.locator('#install');
+      const directory = install.getByRole('link', exact('Claude'));
+      assert.equal(await directory.getAttribute('href'), 'https://claude.ai/directory/domain-hound');
+      assert.equal(await directory.getAttribute('target'), '_blank');
       for (const [client, content] of Object.entries(installText)) {
         await page.evaluate(() => { window.__qaClipboard = null; });
         if (client === 'Other MCP') {
@@ -443,9 +445,9 @@ async function runViewport(browser, engine, width, watchWorker) {
             assert.equal(await page.evaluate(() => window.__qaClipboard), null);
             await install.getByRole('button', exact('Copy URL')).click();
           }
-          if (client === 'Codex app') await install.getByText(/Settings > MCP servers > Add server > STDIO/).waitFor();
-          else assert.equal(await install.locator('[data-for-client]:visible code').innerText(), content);
-          assert.equal(await install.getByRole('link', exact('Full guide')).isVisible(), client === 'Claude');
+          if (client === 'Codex app') await install.getByText(/Settings > MCP servers > Add server > Streamable HTTP/).waitFor();
+          else assert.equal(await install.locator('[data-for-client]:visible code').first().innerText(), content);
+          assert.equal(await install.getByRole('link', exact('Full guide')).isVisible(), ['Claude Code', 'Codex (terminal)'].includes(client));
           assert.equal(await install.locator('#plugins').isVisible(), client === 'ChatGPT');
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Installer fits viewport');
           await shot('installer-' + client.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, ''), install);
@@ -539,7 +541,7 @@ async function runViewport(browser, engine, width, watchWorker) {
       await submit('brightboard.ai');
       await sawHeading('brightboard.ai is taken.');
       const watch = region.locator('.requested-actions').getByRole('link', exact('Watch brightboard.ai'));
-      assert.equal(await page.locator('#watch-domain').inputValue(), 'brightboard.ai');
+      assert.equal(await watch.getAttribute('href'), '/watch/?domain=brightboard.ai');
       assert.equal(await region.locator('.taken-list').getByRole('link', exact('Watch brightboard.ai')).count(), 0);
       await region.getByRole('heading', exact('Available instead')).waitFor();
       await region.locator('.offer-row').first().waitFor();
@@ -548,8 +550,8 @@ async function runViewport(browser, engine, width, watchWorker) {
       await region.locator('.requested-actions a[href="#install"]').click();
       assert.equal(new URL(page.url()).hash, '#install');
       await watch.click();
-      await page.waitForURL(url => url.pathname === '/search/' && url.hash === '#watch-domain');
-      await shot('taken-watch', page.locator('.watch-band'));
+      await page.waitForURL(url => url.pathname === '/watch/' && url.searchParams.get('domain') === 'brightboard.ai');
+      await shot('taken-watch', page.locator('form#watch'));
       assert.equal(await page.locator('#watch-domain').inputValue(), 'brightboard.ai');
     });
 
@@ -700,22 +702,6 @@ async function runViewport(browser, engine, width, watchWorker) {
     });
 
     await check('Watch validation, consent, payload and manage page', async () => {
-      await openSearch();
-      const inline = page.locator('form#watch');
-      assert.equal(await inline.locator('#watch-domain').inputValue(), '');
-      await inline.getByRole('button').click();
-      await inline.getByText('Enter a domain like brightname.com.', { exact: true }).waitFor();
-      await inline.locator('#watch-domain').fill('example.com');
-      await inline.getByRole('button').click();
-      await inline.getByText('Enter an email like you@example.com.', { exact: true }).waitFor();
-      assert.equal(watchCalls.length, 0);
-      const inlineAddress = 'site-qa-search-' + unique + '-' + id + '@example.com';
-      await inline.locator('#watch-name').fill('Alex');
-      await inline.locator('#watch-email').fill(inlineAddress);
-      await inline.getByRole('button').click();
-      await inline.getByText('Check your email to start your watch.', { exact: true }).waitFor();
-      assert.deepEqual(watchCalls[0], { email: inlineAddress, domain: 'example.com', name: 'Alex', source: 'site', website: '' });
-      const manageLink = await watchWorker.manageLink(inlineAddress);
       await page.goto(new URL('/watch/?domain=Example.COM&email=ignored@example.com', site).href);
       const domain = page.locator('#watch-domain');
       const email = page.locator('#watch-email');
@@ -737,7 +723,7 @@ async function runViewport(browser, engine, width, watchWorker) {
       await button.click();
       await page.getByText('Enter an email like you@example.com.', { exact: true }).waitFor();
       assert.equal(await email.getAttribute('aria-invalid'), 'true');
-      assert.equal(watchCalls.length, 1);
+      assert.equal(watchCalls.length, 0);
       for (const optIn of [false, true]) {
         const address = 'site-qa-' + unique + '-' + id + '-' + Number(optIn) + '@example.com';
         await domain.fill('https://Example.com/hello');
@@ -751,13 +737,13 @@ async function runViewport(browser, engine, width, watchWorker) {
         assert.equal(await email.inputValue(), '');
       }
       await shot('watch-accepted');
-      const manage = await page.goto(manageLink);
+      const manage = await page.goto(await watchWorker.manageLink(watchCalls[0].email));
       assert.equal(manage.status(), 200);
       await page.getByRole('heading', exact('You hold the leash.')).waitFor();
       await page.getByRole('heading', exact('Watches')).waitFor();
       await page.getByRole('button', exact('Erase everything')).waitFor();
       await shot('manage');
-      assert.equal(watchCalls.length, 3);
+      assert.equal(watchCalls.length, 2);
       assert.deepEqual(watchWorker.unexpected, []);
     });
 

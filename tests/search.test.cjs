@@ -178,7 +178,7 @@ async function search(page, mode, value) {
     await page.getByRole('button', { name: 'Find my domain', exact: true }).click();
     return;
   }
-  await page.getByRole('textbox', { name: 'Or try it here', exact: true }).fill(value);
+  await page.getByRole('textbox', { name: 'Is your .com free?', exact: true }).fill(value);
   const wanted = mode === 'name' ? 'Name search' : 'Name ideas';
   if (await page.locator('#search-hint-text').textContent() !== wanted) {
     await page.getByRole('button', { name: mode === 'name' ? 'Search as a name' : 'Search as an idea' }).click();
@@ -281,25 +281,24 @@ for (const width of [390, 1440]) {
   test('search page and installer at ' + width + 'px', async t => {
     const { page } = await openPage(t, () => assert.fail('Unexpected search'), { width });
     const hero = page.locator('.hero');
-    const field = hero.getByRole('textbox', { name: 'Or try it here', exact: true });
+    const field = hero.getByRole('textbox', { name: 'Is your .com free?', exact: true });
     const submit = hero.getByRole('button', { name: 'Check', exact: true });
     await field.waitFor();
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await hero.locator('h1').innerText(), 'Ask Claude or ChatGPT for a name or domain. Get one you can buy.');
     assert.equal(await hero.locator('.subline').innerText(), 'It checks the domain, the cheapest shop including renewal, the app stores and US trademarks, in one answer. Free.');
-    assert.equal(await field.inputValue(), 'concierge.com');
-    assert.equal(await page.locator('#watch-domain').inputValue(), '');
-    assert.equal(await page.locator('#watch-stamp').isVisible(), false);
+    assert.equal(await field.inputValue(), '');
+    assert.equal(await page.locator('form#watch').count(), 0);
     assert.match(await hero.locator('#real-search').innerText(), /tripfixer\.app[\s\S]*\$8\.28[\s\S]*\$14\.49/);
     assert.equal(await page.locator('#setup-step').isVisible(), false);
-    const buttons = page.locator('.clients button');
+    const buttons = page.locator('.clients [data-client]');
     assert.deepEqual(await buttons.allTextContents(), ['Claude', 'Claude Code', 'Codex (terminal)', 'Codex app', 'ChatGPT']);
     const rows = await buttons.evaluateAll(nodes => nodes.map(node => node.offsetTop));
     assert.equal(rows[0], rows[1]);
     assert.equal(rows[2], rows[3]);
     if (width === 390) assert.ok(rows[2] > rows[0]);
     else assert.equal(rows[2], rows[0]);
-    assert.ok((await buttons.first().boundingBox()).y < (await submit.boundingBox()).y);
+    assert.ok((await buttons.first().boundingBox()).y > (await submit.boundingBox()).y);
     assert.ok(await field.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight));
     assert.equal(await page.locator('#faq').count(), 0);
     await screenshot(page, 'search-' + width);
@@ -586,18 +585,16 @@ test('internal mode labels beacons and API calls until cleared', async t => {
   await checkTraffic(null);
 });
 
-test('home page ChatGPT links record install clicks and open a copyable setup guide', async t => {
+test('the single homepage ChatGPT link records an install click and opens a copyable setup guide', async t => {
   const { page } = await openPage(t, () => assert.fail('Unexpected search'));
-  const mcp = 'https://domainhound-mcp.domainhound.workers.dev/mcp';
-  for (const index of [0, 1]) {
-    await page.goto(site);
-    const links = page.getByRole('link', { name: 'ChatGPT', exact: true });
-    assert.equal(await links.count(), 2);
-    await Promise.all([captureBeacon(page, 'install', ['chatgpt']), links.nth(index).click()]);
-    await page.waitForURL(site + '/docs/chatgpt/');
-    assert.equal(await page.getByRole('link', { name: 'ChatGPT Plugins' }).getAttribute('href'), 'https://chatgpt.com/plugins');
-    assert.equal(await page.locator('#chatgpt-url').innerText(), mcp);
-  }
+  const mcp = 'https://mcp.domainhound.dev/mcp';
+  await page.goto(site);
+  const link = page.getByRole('link', { name: 'ChatGPT', exact: true });
+  assert.equal(await link.count(), 1);
+  await Promise.all([captureBeacon(page, 'install', ['chatgpt']), link.click()]);
+  await page.waitForURL(site + '/docs/chatgpt/');
+  assert.equal(await page.getByRole('link', { name: 'ChatGPT Plugins' }).getAttribute('href'), 'https://chatgpt.com/plugins');
+  assert.equal(await page.locator('#chatgpt-url').innerText(), mcp);
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
     value: { writeText(text) { window.copiedSetup = text; } }
   }));
@@ -606,14 +603,55 @@ test('home page ChatGPT links record install clicks and open a copyable setup gu
   await page.getByText('URL copied.', { exact: true }).waitFor();
 });
 
+test('the one-box field starts at one line and grows to fit an idea', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search'));
+  for (const pathname of ['/', '/bought/', '/search/']) {
+    await page.goto(site + pathname);
+    await page.waitForURL(site + (pathname === '/bought/' ? '/#proof' : pathname));
+    const field = page.getByRole('textbox', { name: 'Is your .com free?' });
+    const initial = await field.boundingBox();
+    assert.equal(await field.evaluate(node => getComputedStyle(node).resize), 'none');
+    assert.ok(initial.height >= 44 && initial.height <= 52, pathname);
+    await field.fill('An app that helps founders schedule meetings around the world. '.repeat(4));
+    assert.ok((await field.boundingBox()).height > initial.height, pathname);
+    await field.fill('Mapfern');
+    assert.equal((await field.boundingBox()).height, initial.height);
+  }
+});
+
+test('each Claude link opens the directory in a new tab beside one setup guide', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search'));
+  const directory = 'https://claude.ai/directory/domain-hound';
+  await page.context().route(directory, route => route.fulfill({ contentType: 'text/html', body: 'Mock directory' }));
+  for (const [pathname, destination] of [['/', '/'], ['/bought/', '/#proof'], ['/search/', '/search/']]) {
+    await page.goto(site + pathname);
+    await page.waitForURL(site + destination);
+    const guide = page.getByRole('link', { name: 'Setup guide', exact: true });
+    assert.equal(await guide.count(), 1);
+    assert.equal(await guide.getAttribute('href'), '/docs/claude/');
+    const link = page.getByRole('link', { name: 'Claude', exact: true });
+    assert.equal(await link.count(), 1);
+    const [popup] = await Promise.all([page.waitForEvent('popup'), link.click()]);
+    await popup.waitForURL(directory);
+    await popup.close();
+    assert.equal(page.url(), site + destination);
+    await guide.click();
+    const first = page.locator('main a').first();
+    assert.equal(await first.innerText(), "Add it from Claude's directory");
+    assert.equal(await first.getAttribute('href'), directory);
+    await page.getByText('Manual setup', { exact: true }).click();
+    assert.ok(await page.getByText('Add custom connector', { exact: true }).isVisible());
+  }
+});
+
 test('search has a readable fallback when scripts are off', async t => {
   const { page } = await openPage(t, () => assert.fail('Unexpected request'), { javaScriptEnabled: false });
   assert.match(await page.locator('#search').innerText(), /Turn on JavaScript to search/i);
   const setup = page.locator('#install');
   for (const command of ['claude mcp add', 'codex mcp add']) {
-    assert.ok(await setup.locator('code').filter({ hasText: command }).isVisible());
+    assert.ok(await setup.locator('code').filter({ hasText: command }).first().isVisible());
   }
-  await setup.getByText(/Settings > MCP servers > Add server > STDIO/).waitFor();
+  await setup.getByText(/Settings > MCP servers > Add server > Streamable HTTP/).waitFor();
   await setup.getByText(/Pro supports read-only connections/).waitFor();
   assert.equal(await setup.getByRole('button').count(), 0);
 });
@@ -625,12 +663,11 @@ for (const width of [390, 1440]) {
       value: { writeText(text) { window.copiedSetup = text; } }
     }));
     const setup = page.locator('#install');
-    const url = 'https://domainhound-mcp.domainhound.workers.dev/mcp';
+    const url = 'https://mcp.domainhound.dev/mcp';
     for (const [client, expected, instructions] of [
-      ['Claude', url, ['Add custom connector', 'Full guide']],
-      ['Claude Code', 'claude mcp add domain-hound -- npx -y domain-hound', ['Node.js 20+', 'Paste in your terminal, not in the chat.']],
-      ['Codex (terminal)', 'codex mcp add domain-hound -- npx -y domain-hound', ['Node.js 20+', 'codex login', 'new Codex session']],
-      ['Codex app', null, ['Node.js 20+', 'Settings > MCP servers > Add server > STDIO', 'domain-hound', 'npx', '-y', 'Restart', 'new local Codex chat']],
+      ['Claude Code', 'claude mcp add --transport http domain-hound https://mcp.domainhound.dev/mcp', ['Paste in your terminal, not in the chat.']],
+      ['Codex (terminal)', 'codex mcp add domain-hound --url https://mcp.domainhound.dev/mcp', ['Install Codex', 'codex login', 'new Codex session']],
+      ['Codex app', url, [ 'Settings > MCP servers > Add server > Streamable HTTP', 'domain-hound', 'Save', 'Restart', 'new local Codex chat']],
       ['ChatGPT', url, ['web', 'desktop', 'Pro', 'Business', 'Enterprise', 'Edu', 'Add custom MCP server', 'Connection', 'No authentication', 'Create as a plugin', '@Domain Hound']]
     ]) {
       await page.evaluate(() => { window.copiedSetup = 'untouched'; });
@@ -644,14 +681,6 @@ for (const width of [390, 1440]) {
       const panel = setup.locator('[data-for-client]:visible');
       const text = await panel.innerText();
       for (const step of instructions) assert.ok(text.includes(step), client + ': ' + step);
-      if (client === 'Claude') {
-        assert.equal(await panel.getByRole('link', { name: 'Full guide' }).getAttribute('href'), '/docs/claude/');
-        assert.deepEqual(await panel.getByRole('listitem').allTextContents(), [
-          'Open Settings > Connectors > Add custom connector.',
-          'Name it Domain Hound and paste the URL.',
-          'Ask “Is brightboard.com available? Find me the best domain.”'
-        ]);
-      }
       if (client === 'ChatGPT') {
         assert.equal(await page.evaluate(() => window.copiedSetup), 'untouched');
         const copy = panel.getByRole('button', { name: 'Copy URL' });
@@ -664,7 +693,7 @@ for (const width of [390, 1440]) {
       if (['Codex app', 'ChatGPT'].includes(client)) await screenshot(page, client.toLowerCase().replace(' ', '-') + '-' + width, setup);
     }
     assert.deepEqual(beacons.filter(row => row.event === 'install').map(row => row.values[0]),
-      ['claude', 'claude_code', 'codex', 'codex_app', 'chatgpt']);
+      ['claude_code', 'codex', 'codex_app', 'chatgpt']);
     assert.equal(beacons.filter(row => row.event === 'copy_confirmed').length, 4);
     await page.locator('footer').getByRole('link', { name: 'Terms', exact: true }).click();
     await page.getByRole('heading', { name: 'Terms', exact: true }).waitFor();
@@ -895,7 +924,7 @@ test('editing the main field stops a pending second shortlist', async t => {
   await page.getByRole('button', { name: 'Find more names' }).click();
   const results = page.locator('#search-results');
   await results.getByText(collectingNames, { exact: true }).waitFor();
-  await page.getByRole('textbox', { name: 'Or try it here', exact: true }).fill('Cedar');
+  await page.getByRole('textbox', { name: 'Is your .com free?', exact: true }).fill('Cedar');
   assert.equal(await results.getByText(collectingNames, { exact: true }).count(), 0);
   release();
   await page.waitForLoadState('networkidle');
@@ -1110,7 +1139,7 @@ test('the field guesses a name or an idea', async () => {
     ['my trip app', 'name'], ['  my   trip   app  ', 'name'], ['trip-app', 'name'], ['Grønn Stue', 'name'],
     ['abcdefghijklmnopqrstuvwxyz1234', 'name'], ['abcdefghijklmnopqrstuvwxyz12345', 'idea'],
     ['four words make ideas', 'idea'], ['A trip planner for people who travel by train', 'idea'],
-    ['Name my trip app.', 'name'], ['A planner for trains. Simple.', 'name'],
+    ['Name my trip app.', 'idea'], ['A planner for trains. Simple.', 'idea'],
     ['Hello, world', 'idea'], ['what?', 'idea'], ['Wren & Willow', 'idea'], ['Mira’s app', 'idea'],
     ['-mapfern', 'idea'], ['trip app!', 'idea']
   ];
@@ -1133,7 +1162,7 @@ test('the hint follows typing and one click switches name and idea before, durin
     assert.deepEqual(call.body, { method: 'site', idea: 'my trip app' });
     return { json: ideas([['Railnest', 'railnest.com']]) };
   });
-  const field = page.getByRole('textbox', { name: 'Or try it here', exact: true });
+  const field = page.getByRole('textbox', { name: 'Is your .com free?', exact: true });
   const hint = page.locator('#search-hint-text');
   const toIdea = page.getByRole('button', { name: 'Search as an idea' });
   const toName = page.getByRole('button', { name: 'Search as a name' });
@@ -1353,8 +1382,7 @@ test('a taken exact domain leads with watch and offer actions, then normal alter
   const watch = results.getByRole('link', { name: 'Watch mapfern.ai' });
   assert.equal(await watch.innerText(), 'Watch it');
   assert.equal(await results.locator('header').getByRole('link', { name: 'ask your agent to draft an offer' }).getAttribute('href'), '#install');
-  assert.equal(await page.locator('#watch-domain').inputValue(), 'mapfern.ai');
-  assert.equal(await watch.getAttribute('href'), '#watch-domain');
+  assert.equal(await watch.getAttribute('href'), '/watch/?domain=mapfern.ai');
   await results.getByRole('heading', { name: 'Available instead' }).waitFor();
   assert.equal(await results.locator('.taken-list').getByText('.ai', { exact: true }).count(), 0);
   assert.deepEqual(await results.locator('.domain-title').allTextContents(), ['mapfern.dev', 'mapfern.so']);
@@ -1466,7 +1494,7 @@ test('editing a taken name aborts its close-name lookups before the next search'
   await search(page, 'name', 'Mapfern');
   await started;
   const results = page.locator('#search-results');
-  await page.getByRole('textbox', { name: 'Or try it here' }).fill('Trail');
+  await page.getByRole('textbox', { name: 'Is your .com free?' }).fill('Trail');
   await results.waitFor({ state: 'hidden' });
   await search(page, 'name', 'Trailfin');
   await results.locator('.best-domain').getByText('trailfin.com', { exact: true }).waitFor();
@@ -1897,4 +1925,200 @@ test('Name ideas opens the website generator and explains when the free generato
   await page.getByText('Name ideas are temporarily unavailable. Try again later.', { exact: true }).waitFor();
   assert.equal(calls[0].body.method, 'site');
   assert.equal(await page.locator('#search-results article').count(), 0);
+});
+
+for (const pathname of ['/', '/bought/']) {
+  test('inline check, watch, alternatives and retries on ' + pathname, async t => {
+    let limited = false;
+    const { page } = await openPage(t, () => assert.fail('Unexpected search-page request'));
+    const requests = [];
+    const watches = [];
+    let watchLimited = false;
+    await page.route('**/v1/check?*', route => {
+      const name = new URL(route.request().url()).searchParams.get('name');
+      requests.push(name);
+      if (limited) return route.fulfill({ status: 429 });
+      if (name === 'runwaykeeper.si') return route.fulfill({ json: exactReply(name, 'available') });
+      const base = name.toLowerCase().split('.')[0];
+      const reply = bareReply(base, base === 'runwaykeeper' ? { ai: 'available', io: 'available', dev: 'available', app: 'available' } : { com: 'available' });
+      const dev = reply.domains.find(row => row.ending === 'dev');
+      dev.prices = [price(dev.domain, { firstYearUsd: 3, firstPaymentUsd: 3 })];
+      return route.fulfill({ json: reply });
+    });
+    await page.route('**/v1/generate', route => {
+      assert.equal(route.request().postDataJSON().method, 'site');
+      return route.fulfill({ json: ideas([['ClearSlot', 'clearslot.com']]) });
+    });
+    await page.route('https://domainhound-alerts.domainhound.workers.dev/watch', route => {
+      watches.push(route.request().postDataJSON());
+      if (watchLimited) return route.fulfill({ status: 429 });
+      return route.fulfill({ status: 202, json: { ok: true } });
+    });
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+      await page.goto(site + pathname);
+      await page.waitForURL(site + (pathname === '/bought/' ? '/#proof' : pathname));
+      const field = page.getByRole('textbox', { name: 'Is your .com free?' });
+      const check = page.getByRole('button', { name: 'Check', exact: true });
+      const capture = async state => {
+        if (!process.env.HOUND_BOX_SHOTS || width === 320) return;
+        await page.locator('.domain-box').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: path.join(process.env.HOUND_BOX_SHOTS,
+          (pathname === '/' ? 'home' : 'bought') + '-' + state + '-' + width + '.png') });
+      };
+      await field.fill('ClearSlot');
+      await check.click();
+      await page.getByRole('heading', { name: 'clearslot.com is free.' }).waitFor();
+      const shop = page.getByRole('link', { name: 'Buy at Spaceship', exact: true });
+      assert.equal(await shop.getAttribute('href'), price('clearslot.com').buyUrl);
+      await page.getByText('$6.25 first year at Spaceship, the cheapest of 3 shops. Renews at $16.50.',
+        { exact: true }).waitFor();
+      await capture('free');
+      await field.fill('runwaykeeper.com');
+      await check.click();
+      await page.getByRole('heading', { name: 'runwaykeeper.com is taken.' }).waitFor();
+      const alertForm = page.getByRole('form', { name: 'Get a free email when it comes free.', exact: true });
+      const email = alertForm.getByRole('textbox', { name: 'Email', exact: true });
+      const submit = alertForm.getByRole('button', { name: 'Email me', exact: true });
+      assert.equal(await email.getAttribute('placeholder'), 'you@company.com');
+      assert.equal(await alertForm.locator('input[type="checkbox"]').count(), 0);
+      const alternatives = page.locator('.domain-options a');
+      await alternatives.nth(5).waitFor();
+      await page.getByRole('link', { name: /^runwaykeeper.si ·/ }).waitFor();
+      assert.deepEqual(await alternatives.allTextContents(), [
+        'runwaykeeper.ai · $6.25 at Spaceship', 'runwaykeeper.si · $6.25 at Spaceship',
+        'runwaykeeper.io · $6.25 at Spaceship', 'runwaykeeper.dev · $3.00 at Spaceship',
+        'runwaykeeper.app · $6.25 at Spaceship', 'getrunwaykeeper.com · $6.25 at Spaceship'
+      ]);
+      assert.ok((await submit.boundingBox()).y < (await alternatives.first().boundingBox()).y);
+      if (width < 400) {
+        for (const [input, button] of [[field, check], [email, submit]]) {
+          assert.equal(Math.round((await input.boundingBox()).width), Math.round((await button.boundingBox()).width));
+          for (const control of [input, button]) {
+            assert.ok((await control.boundingBox()).height >= 44);
+            assert.ok(await control.evaluate(node => parseFloat(getComputedStyle(node).fontSize) >= 16));
+          }
+        }
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+      await capture('taken');
+      assert.ok(await submit.evaluate(node => {
+        const style = getComputedStyle(node);
+        return style.backgroundColor !== style.color;
+      }), 'Watch button label is visible');
+      await email.fill('founder@example.com');
+      if (width === 390) {
+        watchLimited = true;
+        await submit.click();
+        await page.getByText('The Hound is busy. Try again in a moment.').waitFor();
+        assert.equal(await email.inputValue(), 'founder@example.com');
+        watchLimited = false;
+      }
+      await submit.click();
+      await page.getByText('Check your inbox to confirm.').waitFor();
+      assert.deepEqual(watches.at(-1), {
+        email: 'founder@example.com', domain: 'runwaykeeper.com', source: 'site', website: ''
+      });
+    }
+    const field = page.getByRole('textbox', { name: 'Is your .com free?' });
+    limited = true;
+    await field.fill('ClearSlot');
+    await field.press('Enter');
+    await page.getByText('The Hound is busy. Try again in a moment.').waitFor();
+    limited = false;
+    await field.press('Enter');
+    await page.getByRole('heading', { name: 'clearslot.com is free.' }).waitFor();
+    await field.fill('An app that helps founders schedule meetings.');
+    await field.press('Enter');
+    await page.getByRole('link', { name: /clearslot\.com/i }).waitFor();
+    assert.equal(requests.filter(name => name === 'runwaykeeper.si').length, 3);
+    assert.ok(!requests.includes('clearslot.si'));
+    await page.getByText('ClearSlot', { exact: true }).waitFor();
+  });
+}
+
+test('an exact-domain verdict is usable while other endings are still being checked', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search-page request'));
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  t.after(release);
+  let releaseSi;
+  const heldSi = new Promise(resolve => { releaseSi = resolve; });
+  t.after(releaseSi);
+  const requests = [];
+  await page.route('**/v1/check?*', async route => {
+    const name = new URL(route.request().url()).searchParams.get('name');
+    requests.push(name);
+    if (name === 'runwaykeeper.si') {
+      await heldSi;
+      return route.fulfill({ json: exactReply(name, 'available') });
+    }
+    if (name === 'runwaykeeper.com') return route.fulfill({ json: exactReply(name, 'taken') });
+    assert.equal(name, 'runwaykeeper');
+    await held;
+    const reply = bareReply(name, { ai: 'available', dev: 'available', app: 'available',
+      io: 'available', co: 'available', me: 'available' });
+    reply.domains = reply.domains.filter(row => row.ending !== 'si');
+    return route.fulfill({ json: reply });
+  });
+  await page.goto(site);
+  const field = page.getByRole('textbox', { name: 'Is your .com free?' });
+  await field.fill('runwaykeeper.com');
+  await field.press('Enter');
+  await page.getByRole('button', { name: 'Email me', exact: true }).waitFor();
+  const email = page.getByRole('textbox', { name: 'Email', exact: true });
+  await email.fill('founder@example.com');
+  release();
+  const links = page.locator('.domain-options a');
+  await links.nth(5).waitFor();
+  const domains = async () => (await links.allTextContents()).map(label => label.split(' · ')[0]);
+  assert.deepEqual(await domains(), ['runwaykeeper.ai', 'runwaykeeper.io', 'runwaykeeper.app',
+    'runwaykeeper.co', 'runwaykeeper.dev', 'runwaykeeper.me']);
+  releaseSi();
+  await page.getByRole('link', { name: /^runwaykeeper.si ·/ }).waitFor();
+  assert.deepEqual(await domains(), ['runwaykeeper.ai', 'runwaykeeper.si', 'runwaykeeper.io',
+    'runwaykeeper.app', 'runwaykeeper.co', 'runwaykeeper.dev']);
+  assert.deepEqual(requests.sort(), ['runwaykeeper', 'runwaykeeper.com', 'runwaykeeper.si']);
+  assert.equal(await email.inputValue(), 'founder@example.com');
+});
+
+test('a failed exact .si lookup keeps the available endings and watch form', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search-page request'));
+  const requests = [];
+  await page.route('**/v1/check?*', route => {
+    const name = new URL(route.request().url()).searchParams.get('name');
+    requests.push(name);
+    if (name === 'mapfern.si') return route.fulfill({ status: 503 });
+    if (name === 'mapfern') return route.fulfill({ json: bareReply(name, { io: 'available' }) });
+    return route.fulfill({ json: bareReply(name) });
+  });
+  await page.goto(site);
+  const field = page.getByRole('textbox', { name: 'Is your .com free?' });
+  await field.fill('mapfern');
+  await field.press('Enter');
+  await page.getByRole('link', { name: 'mapfern.io · $6.25 at Spaceship' }).waitFor();
+  await page.getByRole('textbox', { name: 'Email', exact: true }).fill('founder@example.com');
+  assert.deepEqual(requests.sort(), ['getmapfern', 'mapfern', 'mapfern.si', 'mapfernapp', 'mapfernhq']);
+  assert.equal(await page.locator('.domain-status').innerText(), '');
+});
+
+test('the inline box never sells a premium, unconfirmed or incompletely priced domain', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search-page request'));
+  const domain = 'clearslot.com';
+  const reply = exactReply(domain, 'available');
+  const row = reply.domains[0];
+  await page.route('**/v1/check?*', route => route.fulfill({ json: reply }));
+  await page.goto(site);
+  const check = page.getByRole('button', { name: 'Check', exact: true });
+  await page.getByRole('textbox', { name: 'Is your .com free?' }).fill(domain);
+  for (const [changes, expected] of [
+    [{ premium: 'Registry premium' }, 'Registry premium'],
+    [{ premium: null, prices: [price(domain, { renewalUsd: null })] }, 'No standard price listed.'],
+    [{ evidence: null, prices: [price(domain)] }, 'The Hound is busy. Try again in a moment.'],
+  ]) {
+    Object.assign(row, changes);
+    await check.click();
+    await page.getByText(expected, { exact: true }).waitFor();
+    assert.equal(await page.locator('.domain-answer a').count(), 0);
+  }
 });

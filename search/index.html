@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="/assets/search.css">
   <link rel="stylesheet" href="/assets/home.css">
   <meta name="domain-hound-api" content="https://domainhound-mcp.domainhound.workers.dev">
-  <noscript><style>#main-search, .clients, .hunt-form { display: none; }</style></noscript>
+  <noscript><style>#main-search, .clients button, .hunt-form { display: none; }</style></noscript>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -46,78 +46,14 @@
         </a>
         <h1>Ask Claude or ChatGPT for a name or domain. Get one you can buy.</h1>
         <p class="subline">It checks the domain, the cheapest shop including renewal, the app stores and US trademarks, in one answer. Free.</p>
-        <div class="setup" id="install" tabindex="-1">
-          <p id="setup-label">Choose one setup for your agent</p>
-          <div class="clients" role="group" aria-labelledby="setup-label" hidden>
-            <button type="button" data-client="claude">Claude</button>
-            <button type="button" data-client="claude-code">Claude Code</button>
-            <button type="button" data-client="codex">Codex (terminal)</button>
-            <button type="button" data-client="codex-app">Codex app</button>
-            <button type="button" data-client="chatgpt">ChatGPT</button>
-          </div>
-          <div class="install-step" id="setup-step">
-            <div data-for-client="claude">
-              <noscript><h3>Claude</h3></noscript>
-              <ol>
-                <li>Open Settings &gt; Connectors &gt; Add custom connector.</li>
-                <li>Name it Domain Hound and paste the URL.</li>
-                <li>Ask “Is brightboard.com available? Find me the best domain.”</li>
-              </ol>
-              <code data-copy tabindex="0">https://domainhound-mcp.domainhound.workers.dev/mcp</code>
-              <a href="/docs/claude/">Full guide</a>
-            </div>
-            <div data-for-client="claude-code">
-              <noscript><h3>Claude Code</h3></noscript>
-              <p>Requires Node.js 20+. Paste in your terminal, not in the chat. Then start a new Claude Code session.</p>
-              <code data-copy tabindex="0">claude mcp add domain-hound -- npx -y domain-hound</code>
-              <a href="/docs/claude-code/">Full guide</a>
-            </div>
-            <div data-for-client="codex">
-              <noscript><h3>Codex (terminal)</h3></noscript>
-              <p>Install Node.js 20+ and Codex. Sign in with <kbd>codex login</kbd> if needed. Run this in your terminal, then start a new Codex session.</p>
-              <code data-copy tabindex="0">codex mcp add domain-hound -- npx -y domain-hound</code>
-              <a href="/docs/codex/">Full guide</a>
-            </div>
-            <div data-for-client="codex-app">
-              <noscript><h3>Codex app</h3></noscript>
-              <p>Already set up in the terminal on this computer? Restart the app and start a new local Codex chat. Adding it again can duplicate the tools.</p>
-              <ol>
-                <li>For a new setup, install Node.js 20+ and sign in to Codex.</li>
-                <li>Open Settings &gt; MCP servers &gt; Add server &gt; STDIO.</li>
-                <li>Enter <kbd>domain-hound</kbd> for the name and <kbd>npx</kbd> for the command. Add two separate arguments, <kbd>-y</kbd> and <kbd>domain-hound</kbd>.</li>
-                <li>Save, select Restart, then start a new local Codex chat. Ask “Is brightboard.com available?”</li>
-              </ol>
-            </div>
-            <div data-for-client="chatgpt">
-              <noscript><h3>ChatGPT</h3></noscript>
-              <p>Set this up on the ChatGPT web app. If you use ChatGPT on desktop, open ChatGPT in your browser.</p>
-              <p>Pro supports read-only connections. On Business, ask an admin or owner to set it up. On Enterprise or Edu, admins, owners and members with permission can add it.</p>
-              <ol>
-                <li>Open <a id="plugins" href="https://chatgpt.com/plugins">ChatGPT Plugins</a>, choose +, then Add custom MCP server.</li>
-                <li>Name it Domain Hound. Paste the URL below under Connection and choose No authentication.
-                  <code id="chatgpt-url" tabindex="0">https://domainhound-mcp.domainhound.workers.dev/mcp</code>
-                  <button type="button" class="setup-copy" id="chatgpt-copy" hidden>Copy URL</button>
-                </li>
-                <li>Read the risk warning, tick the acknowledgment and choose Create as a plugin. Review the tools, then install.</li>
-                <li>Start a new chat, select @Domain Hound and ask “Is brightboard.com available?”</li>
-              </ol>
-            </div>
-            <p id="copied" role="status"></p>
-            <details class="other-setup">
-              <summary>Other MCP clients</summary>
-              <code id="other-config">{"mcpServers":{"domain-hound":{"command":"npx","args":["-y","domain-hound"]}}}</code>
-              <button type="button" class="setup-copy" id="other-copy" hidden>Copy config</button>
-              <span role="status" id="other-status"></span>
-            </details>
-          </div>
-        </div>
         <div id="search">
           <form class="hunt-form" id="main-search" data-mode="auto">
-            <label for="name">Or try it here</label>
+            <label for="name">Is your .com free?</label>
             <div class="small-field">
-              <input id="name" value="concierge.com" placeholder="Name or domain" required maxlength="400" autocapitalize="none" spellcheck="false" aria-describedby="search-hint-text">
+              <textarea id="name" rows="1" enterkeyhint="search" placeholder="Name, domain or idea" required maxlength="400" autocapitalize="none" spellcheck="false" aria-describedby="search-hint-text"></textarea>
               <button type="submit" class="hunt-submit" disabled>Check</button>
             </div>
+            <p class="small">Free. No account needed.</p>
             <p class="search-hint" hidden><span class="sr-only" id="search-hint-text" aria-live="polite"></span><button type="button" class="hint-switch"></button></p>
           </form>
           <div class="search-paths" hidden><a href="#panel-personal" aria-controls="panel-personal" aria-expanded="false">Use my own name</a></div>
@@ -127,6 +63,65 @@
             <button class="hunt-submit action" type="submit" disabled>Find my domain</button>
           </form>
           <noscript><p>Turn on JavaScript to search here, or <a href="#install">open the agent setup</a>.</p></noscript>
+        </div>
+        <div class="setup" id="install" tabindex="-1">
+          <p id="setup-label">Choose one setup for your agent</p>
+          <div class="clients" role="group" aria-labelledby="setup-label">
+            <a href="https://claude.ai/directory/domain-hound" target="_blank" rel="noopener" data-client="claude">Claude</a>
+            <button type="button" data-client="claude-code">Claude Code</button>
+            <button type="button" data-client="codex">Codex (terminal)</button>
+            <button type="button" data-client="codex-app">Codex app</button>
+            <button type="button" data-client="chatgpt">ChatGPT</button>
+          </div>
+          <p><a href="/docs/claude/">Setup guide</a></p>
+          <div class="install-step" id="setup-step">
+            <div data-for-client="claude-code">
+              <noscript><h3>Claude Code</h3></noscript>
+              <p>Paste in your terminal, not in the chat. Then start a new Claude Code session.</p>
+              <code data-copy tabindex="0">claude mcp add --transport http domain-hound https://mcp.domainhound.dev/mcp</code>
+              <a href="/docs/claude-code/">Full guide</a>
+              <details><summary>Local npm fallback</summary>
+                <p>Requires Node.js 20 or later.</p>
+                <code>claude mcp add domain-hound -- npx -y domain-hound</code>
+              </details>
+            </div>
+            <div data-for-client="codex">
+              <noscript><h3>Codex (terminal)</h3></noscript>
+              <p>Install Codex. Sign in with <kbd>codex login</kbd> if needed. Run this in your terminal, then start a new Codex session.</p>
+              <code data-copy tabindex="0">codex mcp add domain-hound --url https://mcp.domainhound.dev/mcp</code>
+              <a href="/docs/codex/">Full guide</a>
+            </div>
+            <div data-for-client="codex-app">
+              <noscript><h3>Codex app</h3></noscript>
+              <ol>
+                <li>Open Settings &gt; MCP servers &gt; Add server &gt; Streamable HTTP.</li>
+                <li>Name it <kbd>domain-hound</kbd> and paste the URL below.</li>
+                <li>Select Save, then Restart. Start a new local Codex chat.</li>
+              </ol>
+              <code data-copy tabindex="0">https://mcp.domainhound.dev/mcp</code>
+            </div>
+            <div data-for-client="chatgpt">
+              <noscript><h3>ChatGPT</h3></noscript>
+              <p>Set this up on the ChatGPT web app. If you use ChatGPT on desktop, open ChatGPT in your browser.</p>
+              <p>Pro supports read-only connections. On Business, ask an admin or owner to set it up. On Enterprise or Edu, admins, owners and members with permission can add it.</p>
+              <ol>
+                <li>Open <a id="plugins" href="https://chatgpt.com/plugins">ChatGPT Plugins</a>, choose +, then Add custom MCP server.</li>
+                <li>Name it Domain Hound. Paste the URL below under Connection and choose No authentication.
+                  <code id="chatgpt-url" tabindex="0">https://mcp.domainhound.dev/mcp</code>
+                  <button type="button" class="setup-copy" id="chatgpt-copy" hidden>Copy URL</button>
+                </li>
+                <li>Read the risk warning, tick the acknowledgment and choose Create as a plugin. Review the tools, then install.</li>
+                <li>Start a new chat, select @Domain Hound and ask “Is brightboard.com available?”</li>
+              </ol>
+            </div>
+            <p id="copied" role="status"></p>
+            <details class="other-setup">
+              <summary>Other MCP clients</summary>
+              <code id="other-config">{"mcpServers":{"domain-hound":{"type":"http","url":"https://mcp.domainhound.dev/mcp"}}}</code>
+              <button type="button" class="setup-copy" id="other-copy" hidden>Copy config</button>
+              <span role="status" id="other-status"></span>
+            </details>
+          </div>
         </div>
       </div>
       <div id="real-search" class="stage">
@@ -172,28 +167,6 @@
   <section class="hunt-results" id="search-results" aria-label="Search results" hidden>
     <div class="wrap" id="result-pages"></div>
   </section>
-  <section class="band watch-band" aria-labelledby="watch-title">
-    <div class="wrap split">
-      <div>
-        <p id="watch-stamp" hidden></p>
-        <h2 id="watch-title">Want a taken domain?</h2>
-        <p class="watch-line">Get an email when it frees up.</p>
-        <p class="watch-extra">Your agent can also find owner details and draft an offer.</p>
-      </div>
-      <form id="watch" novalidate aria-labelledby="watch-title" autocomplete="off">
-        <div class="fields">
-          <label for="watch-domain">Domain<input id="watch-domain" required inputmode="url" autocapitalize="none" spellcheck="false"></label>
-          <label for="watch-name">Name <small>(optional)</small><input id="watch-name" autocomplete="given-name" maxlength="80"></label>
-          <label for="watch-email">Email<input id="watch-email" type="email" required autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254"></label>
-        </div>
-        <div hidden><label for="watch-website">Website</label><input id="watch-website" tabindex="-1" autocomplete="off"></div>
-        <button type="submit" class="watch-submit" disabled>Watch this domain</button>
-        <p class="fine">Confirm by email. Stop anytime.</p>
-        <p id="watch-status" role="status"></p>
-        <noscript><p>Turn on JavaScript to request a watch.</p></noscript>
-      </form>
-    </div>
-  </section>
   <section class="band close" id="close">
     <div class="wrap">
       <div><h2>You hold the leash.</h2><p>With Spaceship connected, your local agent buys with your approval and sets up your site.</p></div>
@@ -209,7 +182,6 @@
   </div>
 </footer>
 <script type="module" src="/assets/site.js"></script>
-<script type="module" src="/assets/watch.js"></script>
 <script type="module" src="/assets/search.mjs"></script>
 </body>
 </html>

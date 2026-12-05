@@ -1,18 +1,18 @@
 import { recordUsage } from './usage.mjs';
 
+export const busyMessage = 'The Hound is busy. Try again in a moment.';
+
 /* Domain watch form. Fields carry no name, so a native submit could never send the email anywhere. */
-(() => {
-  const form = document.getElementById('watch');
+export function bindWatch(form, domainToWatch) {
   if (!form || !window.fetch || !window.AbortController) return;
   const endpoint = 'https://domainhound-alerts.domainhound.workers.dev/watch';
-  const domainInput = document.getElementById('watch-domain');
-  const emailInput = document.getElementById('watch-email');
-  const nameInput = document.getElementById('watch-name');
-  const stamp = document.getElementById('watch-stamp');
-  const news = document.getElementById('watch-news');
-  const trap = document.getElementById('watch-website');
+  const domainInput = form.querySelector('#watch-domain');
+  const emailInput = form.querySelector('#watch-email');
+  const nameInput = form.querySelector('#watch-name');
+  const news = form.querySelector('#watch-news');
+  const trap = form.querySelector('#watch-website');
   const button = form.querySelector('.watch-submit');
-  const status = document.getElementById('watch-status');
+  const status = form.querySelector('#watch-status');
   /* Same rules as the alerts service, so most mistakes are caught before sending. */
   function watchHostname(value) {
     const raw = value.toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/\.$/, '');
@@ -30,7 +30,8 @@ import { recordUsage } from './usage.mjs';
   }
 
   const requestedDomain = new URLSearchParams(window.location.search).get('domain');
-  if (!stamp && requestedDomain) domainInput.value = watchHostname(requestedDomain.trim()) || '';
+  if (domainToWatch) domainInput.defaultValue = domainToWatch;
+  else if (requestedDomain) domainInput.value = watchHostname(requestedDomain.trim()) || '';
 
   function showStatus(message, state, invalidInput) {
     status.textContent = message;
@@ -50,26 +51,6 @@ import { recordUsage } from './usage.mjs';
     showStatus('', '');
   }
 
-  if (stamp) {
-    const clearStamp = () => {
-      stamp.hidden = true;
-      stamp.textContent = '';
-    };
-    domainInput.addEventListener('input', clearStamp);
-    form.addEventListener('reset', clearStamp);
-    document.addEventListener('watch-suggestion', event => {
-      if (domainInput.readOnly) return;
-      const domain = event.detail;
-      if (!domain && stamp.hidden) return;
-      domainInput.value = domain || '';
-      clearStatus();
-      clearStamp();
-      if (domain) {
-        stamp.textContent = 'Taken · ' + domain;
-        stamp.hidden = false;
-      }
-    });
-  }
   form.addEventListener('input', clearStatus);
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -77,7 +58,9 @@ import { recordUsage } from './usage.mjs';
     clearStatus();
     const domain = watchHostname(domainInput.value.trim());
     const email = emailInput.value.trim();
-    if (!domain) return showStatus('Enter a domain like brightname.com.', 'error', domainInput);
+    if (!domain) return domainToWatch
+      ? showStatus('The watch service does not cover this domain.', 'error')
+      : showStatus('Enter a domain like brightname.com.', 'error', domainInput);
     if (!validEmail(email)) return showStatus('Enter an email like you@example.com.', 'error', emailInput);
 
     if (!trap.value) recordUsage('watch_submitted');
@@ -102,21 +85,21 @@ import { recordUsage } from './usage.mjs';
         signal: controller.signal
       });
       if (response.status === 429) {
-        showStatus('Too many tries. Wait a minute and try again.', 'error');
+        showStatus(domainToWatch ? busyMessage : 'Too many tries. Wait a minute and try again.', 'error');
         return;
       }
       const result = await response.json().catch(() => null);
       if (response.status === 202 && result?.ok === true) {
         form.reset();
-        showStatus('Check your email to start your watch.', 'success');
+        showStatus(domainToWatch ? 'Check your inbox to confirm.' : 'Check your email to start your watch.', 'success');
       } else if ([400, 422].includes(response.status) && typeof result?.message === 'string' && result.message) {
         const field = response.status === 422 || /domain/i.test(result.message) ? domainInput : emailInput;
         showStatus(result.message, 'error', nameInput && /name/i.test(result.message) ? nameInput : field);
       } else {
-        showStatus('We couldn’t start your watch. Try again later.', 'error');
+        showStatus(domainToWatch ? busyMessage : 'We couldn’t start your watch. Try again later.', 'error');
       }
     } catch {
-      showStatus('We couldn’t start your watch. Try again later.', 'error');
+      showStatus(domainToWatch ? busyMessage : 'We couldn’t start your watch. Try again later.', 'error');
     } finally {
       clearTimeout(timer);
       domainInput.readOnly = emailInput.readOnly = false;
@@ -127,4 +110,6 @@ import { recordUsage } from './usage.mjs';
   });
 
   button.disabled = false;
-})();
+}
+
+bindWatch(document.getElementById('watch'));

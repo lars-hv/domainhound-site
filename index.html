@@ -26,6 +26,9 @@
   <link rel="stylesheet" href="/assets/front/focal.css">
   <link rel="stylesheet" href="/assets/front/skins/hunt.css">
   <link rel="stylesheet" href="/assets/front/skins/domain-hound.css">
+  <link rel="stylesheet" href="/bought/bought.css">
+  <link rel="stylesheet" href="/assets/domain-box.css">
+  <script type="module" src="/assets/domain-box.mjs"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -95,17 +98,20 @@
           <span class="brand"><img src="/assets/front/assets/primary-paper.svg" alt="Domain Hound" width="275" height="101"></span>
           <p class="kicker"><em>The .com is taken. Again.</em></p>
           <h1 id="hero-title">NAME IT ALREADY.</h1>
-          <p class="subline"><span class="keep-word">The Hound</span> names your startup, checks every name and finds the cheapest domain you can buy. You just say yes.</p>
+          <p class="subline">Free? Buy it at the cheapest shop. Taken? We email you when it's free.</p>
         </header>
         <div class="kit-hero">
-          <div class="form-card stack setup-group" id="install" tabindex="-1">
-            <p id="setup-label"><strong>Use it in your AI chat. Free.</strong></p>
-            <nav class="cluster setup-links" aria-labelledby="setup-label">
-              <a class="action" href="/docs/claude/" data-client="claude">Claude</a>
-              <a class="action" href="/docs/chatgpt/" data-client="chatgpt">ChatGPT</a>
-              <a class="action" href="/docs/codex/" data-client="codex">Codex</a>
-            </nav>
-            <p class="small">A buyable name, fully checked, in under a minute.</p>
+          <div class="form-card stack domain-box">
+            <form class="watch-field" action="/search/">
+              <label for="domain-check">Is your .com free?</label>
+              <div class="watch-controls">
+                <textarea id="domain-check" rows="1" enterkeyhint="search" name="q" placeholder="Name, domain or idea" maxlength="400" required autocapitalize="none" spellcheck="false"></textarea>
+                <button class="action" type="submit">Check</button>
+              </div>
+              <p class="small">Free. No account needed.</p>
+            </form>
+            <p class="domain-status small" role="status"></p>
+            <div class="domain-answer stack" hidden></div>
           </div>
           <img class="rider" src="/assets/front/assets/rider-and-pack.webp" width="2172" height="724" fetchpriority="high" alt="">
         </div>
@@ -114,30 +120,41 @@
 
     <section class="band band-paper" data-section="steps" aria-labelledby="steps-title">
       <div class="wrap">
-        <h2 id="steps-title">You ask. The Hound does the rest.</h2>
+        <h2 id="steps-title">No name yet? Let your AI find it.</h2>
         <ol class="step-list numbered" role="list">
           <li><h3>You ask.</h3><p>Tell your AI what you are building. That's your only job.</p></li>
           <li><h3>It names.</h3><p><span class="keep-word">The Hound</span> comes up with strong names for you.</p></li>
           <li><h3>It checks.</h3><p>Every name against the registry, app stores and trademarks.</p></li>
           <li><h3>It finds the deal.</h3><p>You get names you can buy, cheapest shop first, renewal included.</p></li>
         </ol>
+        <div class="form-card stack setup-group" id="install" tabindex="-1">
+          <p id="setup-label"><strong>Use it in your AI chat. Free.</strong></p>
+          <nav class="cluster setup-links" aria-labelledby="setup-label">
+            <a class="action" href="https://claude.ai/directory/domain-hound" target="_blank" rel="noopener" data-client="claude">Claude</a>
+            <a class="action" href="/docs/chatgpt/" data-client="chatgpt">ChatGPT</a>
+            <a class="action" href="/docs/codex/" data-client="codex">Codex</a>
+          </nav>
+          <p class="small"><a href="/docs/claude/">Setup guide</a></p>
+        </div>
       </div>
     </section>
 
-    <section class="band band-brand" data-section="proof" aria-labelledby="ask-title">
+    <section class="band band-brand" id="proof" data-section="proof" aria-labelledby="proof-title">
       <div class="wrap">
-        <h2 class="stamp" id="ask-title">A REAL ASK · <time datetime="2026-11-24">24 NOV 2026</time></h2>
+        <p class="stamp" id="ask-title">THE REAL CHAT · <time datetime="2026-12-04">4 DEC 2026</time></p>
+        <h2 id="proof-title">An AI named our product and bought the .com.</h2>
         <div class="split ask-layout">
           <figure>
-            <div class="phone" data-focal="phone" aria-hidden="true">
+            <div class="phone" data-focal="phone">
               <template shadowrootmode="open">
                 <link rel="stylesheet" href="/assets/front/structure.css">
                 <link rel="stylesheet" href="/assets/front/focal.css">
                 <link rel="stylesheet" href="/assets/front/skins/hunt.css">
                 <link rel="stylesheet" href="/assets/front/skins/domain-hound.css">
+                <link rel="stylesheet" href="/bought/bought.css">
                 <div class="screen hunt-display">
                   <div class="chat-canvas">
-                    <div class="status-bar">
+                    <div class="status-bar" aria-hidden="true">
                       <span>9:41</span><i class="island"></i>
                       <svg viewBox="0 0 53 13" fill="currentColor" aria-hidden="true">
                         <path d="M0 9h2.5v3H0zm4-2.5h2.5V12H4zM8 4h2.5v8H8zm4-3h2.5v11H12z"/>
@@ -147,90 +164,46 @@
                       </svg>
                     </div>
                     <div class="phone-content thread">
-                      <div class="message outgoing"><p class="bubble">concierge.com is taken. Find a name for my travel app.</p></div>
+                      <div class="message outgoing"><p class="bubble">Find a name for our AI CFO, with a .com we can buy.</p></div>
                       <div class="message incoming">
                         <p class="tool-chip"><span class="hound-emblem"><img src="/assets/front/assets/primary-paper.svg" alt="" width="275" height="101"></span>Domain Hound · sniffing names</p>
                         <svg class="symbols" aria-hidden="true"><defs><path id="step-check" d="m3 8 3.3 3.4L13 4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></defs></svg>
                         <ul class="hunt-progress">
-                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>36 names checked</li>
-                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>Domains, cheapest shop first</li>
-                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>Apple App Store and Google Play</li>
-                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>US and EU trademarks</li>
+                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>Ledger, Runway and Tally .com taken</li>
+                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>App Store, Google Play and trademarks clear</li>
+                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>6 shops compared</li>
                         </ul>
                         <div class="product-card reply">
                           <p class="pick-label">Best pick</p>
-                          <strong class="mono">tripfixer.app</strong>
-                          <p class="quote">Available · $8.28 first year · $14.49 after</p>
+                          <strong class="mono"><a href="https://lookup.icann.org/en/lookup?name=runwaykeeper.com">runwaykeeper.com</a></strong>
+                          <p class="quote">Available · $9.68 first year · $10.88 after</p>
                           <p class="registrar">Cheapest at Spaceship</p>
                           <span class="yes">Buy at Spaceship</span>
                         </div>
                       </div>
+                      <div class="message outgoing"><p class="bubble">Yes, buy it.</p></div>
+                      <p class="message incoming receipt"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#step-check"/></svg>Bought in 9 seconds.</p>
                     </div>
-                    <div class="phone-bottom composer"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>Ask anything</div>
+                    <div class="phone-bottom composer" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>Ask anything</div>
                     <div class="home-bar"></div>
                   </div>
                 </div>
               </template>
             </div>
-            <figcaption><span class="visually-hidden">User: concierge.com is taken. Find a name for my travel app. Domain Hound · sniffing names. 36 names checked. Domains, cheapest shop first. Apple App Store and Google Play. US and EU trademarks. Best pick: tripfixer.app. Available · $8.28 first year · $14.49 after. Cheapest at Spaceship. Buy at Spaceship. Ask anything.</span> Bought at <span class="keep-word">Spaceship</span>, <time datetime="2026-11-24">24 Nov 2026</time>.</figcaption>
+            <figcaption>Condensed from our real chat in Claude, <time datetime="2026-12-04">4 Dec 2026</time>.</figcaption>
           </figure>
 
           <div class="price-card checks">
-            <h3>Tripfixer, rechecked <time datetime="2026-12-02">2 Dec 2026</time></h3>
-            <dl class="price-lines">
-              <div>
-                <dt><img src="/assets/front/assets/appstore.svg" width="20" height="20" alt=""><span>Apple <span class="keep-word">App Store</span></span></dt>
-                <dd>Available</dd>
-              </div>
-              <div>
-                <dt><img src="/assets/front/assets/googleplay.svg" width="20" height="20" alt=""><span class="keep-word">Google Play</span></dt>
-                <dd>Available</dd>
-              </div>
-              <div>
-                <dt>
-                  <svg width="20" height="20" viewBox="0 0 247 130" aria-hidden="true">
-                    <defs>
-                      <pattern id="us-stripes" width="247" height="20" patternUnits="userSpaceOnUse">
-                        <rect width="247" height="20" fill="white"/><rect width="247" height="10" fill="#b31942"/>
-                      </pattern>
-                      <circle id="us-star" r="2.8"/>
-                      <g id="us-five">
-                        <use href="#us-star" x="16.47"/><use href="#us-star" x="32.93"/><use href="#us-star" x="49.4"/>
-                        <use href="#us-star" x="65.87"/><use href="#us-star" x="82.33"/>
-                      </g>
-                      <g id="us-six"><use href="#us-five" x="-8.23"/><use href="#us-star" x="90.57"/></g>
-                    </defs>
-                    <rect width="247" height="130" fill="url(#us-stripes)"/><rect width="98.8" height="70" fill="#0a3161"/>
-                    <g fill="white">
-                      <use href="#us-six" y="7"/><use href="#us-five" y="14"/><use href="#us-six" y="21"/>
-                      <use href="#us-five" y="28"/><use href="#us-six" y="35"/><use href="#us-five" y="42"/>
-                      <use href="#us-six" y="49"/><use href="#us-five" y="56"/><use href="#us-six" y="63"/>
-                    </g>
-                  </svg>
-                  Trademark US
-                </dt>
-                <dd>Available</dd>
-              </div>
-              <div>
-                <dt>
-                  <svg width="20" height="20" viewBox="0 0 54 36" aria-hidden="true">
-                    <rect width="54" height="36" fill="#003399"/>
-                    <defs><path id="eu-star" d="m0 -2 .47 1.38 1.43 .01 -1.15 .87 .43 1.37L0 .8l-1.18 .83 .43-1.37-1.15-.87 1.43-.01Z"/></defs>
-                    <g fill="#ffcc00">
-                      <use href="#eu-star" x="27" y="6"/><use href="#eu-star" x="33" y="7.61"/>
-                      <use href="#eu-star" x="37.39" y="12"/><use href="#eu-star" x="39" y="18"/>
-                      <use href="#eu-star" x="37.39" y="24"/><use href="#eu-star" x="33" y="28.39"/>
-                      <use href="#eu-star" x="27" y="30"/><use href="#eu-star" x="21" y="28.39"/>
-                      <use href="#eu-star" x="16.61" y="24"/><use href="#eu-star" x="15" y="18"/>
-                      <use href="#eu-star" x="16.61" y="12"/><use href="#eu-star" x="21" y="7.61"/>
-                    </g>
-                  </svg>
-                  Trademark EU
-                </dt>
-                <dd>Available</dd>
-              </div>
+            <h3>The same domain at 6 shops</h3>
+            <dl class="price-lines" aria-label="First-year prices">
+              <div class="cheapest"><dt>Spaceship</dt><dd>$9.68</dd></div>
+              <div><dt>Cloudflare</dt><dd>$11.17</dd></div>
+              <div><dt>Dynadot</dt><dd>$11.62</dd></div>
+              <div><dt>Gandi</dt><dd>$11.71</dd></div>
+              <div><dt>Porkbun</dt><dd>$11.81</dd></div>
+              <div><dt>Namecheap</dt><dd>$12.28</dd></div>
             </dl>
-            <p class="checks-note">Trademarks: exact name search, not legal advice.</p>
+            <p class="checks-note">We paid $9.68 on 4 Dec. Other prices checked 26 Nov 2026.</p>
           </div>
         </div>
       </div>
@@ -247,11 +220,7 @@
         <div class="stack setup-group">
           <h2 id="close-title">You hold the leash.</h2>
           <p>It does all the work. You only say yes.</p>
-          <nav class="cluster setup-links" aria-label="Use it in your AI chat">
-            <a class="action" href="/docs/claude/" data-client="claude">Claude</a>
-            <a class="action" href="/docs/chatgpt/" data-client="chatgpt">ChatGPT</a>
-            <a class="action" href="/docs/codex/" data-client="codex">Codex</a>
-          </nav>
+          <p><a class="action" href="#domain-check">Check your .com</a></p>
           <p class="small">A buyable name, fully checked, in under a minute.</p>
         </div>
         <div class="band-paper closing-art">
@@ -273,5 +242,32 @@
     </div>
   </footer>
   <script type="module" src="/assets/front/home.mjs"></script>
+  <script type="module">
+    const phone = document.querySelector('[data-focal="phone"]');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    if (phone.shadowRoot && !motion.matches) {
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        if (motion.matches) return;
+
+        const thread = phone.shadowRoot.querySelector('.thread');
+        const stages = thread.querySelectorAll('.outgoing, .tool-chip, .hunt-progress li, .reply, .receipt');
+        const animations = Array.from(stages, (stage, index) =>
+          stage.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: 220, delay: index * 420, fill: 'backwards'
+          })
+        );
+        const finish = () => {
+          clearTimeout(timer);
+          animations.forEach(animation => animation.cancel());
+          motion.removeEventListener('change', finish);
+        };
+        const timer = setTimeout(finish, stages.length * 420 + 400);
+        motion.addEventListener('change', finish);
+      });
+      observer.observe(phone);
+    }
+  </script>
 </body>
 </html>

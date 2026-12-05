@@ -55,24 +55,39 @@
 </header>
 <main class="guide wrap">
   <h1>Use Domain Hound in Claude</h1>
-  <p>Check whether a domain is available, compare its first-year and renewal prices at six shops, and see if an app, public profile or exact US trademark already uses the name.</p>
-  <p>If you use Claude Code in the terminal, follow the <a href="/docs/claude-code/">Claude Code setup guide</a>.</p>
-  <p>The connector is read-only. Any purchase or registration happens at the registrar.</p>
-
   <section aria-labelledby="connect">
     <h2 id="connect">Add the connector</h2>
-    <ol>
-      <li>In Claude, open <strong>Settings &gt; Connectors &gt; Add custom connector</strong>. If your app shows <strong>Customize</strong>, open <strong>Customize &gt; Connectors &gt; Add &gt; Custom &gt; Web</strong>.</li>
-      <li>Name the connector <strong>Domain Hound</strong>.</li>
-      <li>Paste this URL and continue.</li>
+    <ol class="directory-steps">
+      <li><a class="action" href="https://claude.ai/directory/domain-hound" target="_blank" rel="noopener">Add it from Claude's directory</a></li>
+      <li>Choose <strong>Connect</strong>.</li>
     </ol>
-    <pre aria-label="Connector URL"><code>https://domainhound-mcp.domainhound.workers.dev/mcp</code></pre>
-    <p>Choose <strong>No sign in</strong> for authentication and finish adding the connector. Enable Domain Hound from the <strong>+</strong> menu under <strong>Connectors</strong> in your chat.</p>
-    <p>If you cannot add it, check whether your organization allows custom connectors. See <a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude’s setup help</a>.</p>
+    <p>Setting up on a phone? <a class="guide-link" href="mailto:?body=https%3A%2F%2Fdomainhound.dev%2Fdocs%2Fclaude%2F">Send yourself this link.</a></p>
+    <details class="guide-disclosure">
+      <summary>What the connector checks</summary>
+      <p>Check whether a domain is available, compare its first-year and renewal prices at six shops, and see if an app, public profile or exact US trademark already uses the name.</p>
+      <p>The connector is read-only. Any purchase or registration happens at the registrar.</p>
+    </details>
+  </section>
+
+  <section aria-label="Manual setup">
+    <details class="guide-disclosure">
+      <summary>Manual setup</summary>
+      <ol>
+        <li>In Claude, open <a href="https://claude.ai/customize/connectors">Settings &gt; Connectors</a> and choose <strong>Add custom connector</strong>. If your app shows <strong>Customize</strong>, open <strong>Customize &gt; Connectors &gt; Add &gt; Custom &gt; Web</strong>.</li>
+        <li>Name the connector <strong>Domain Hound</strong>.</li>
+        <li>Paste this URL and continue.</li>
+      </ol>
+      <pre aria-label="Connector URL"><code>https://mcp.domainhound.dev/mcp</code></pre>
+      <p>A connector you add on the web or desktop also works in the Claude phone app.</p>
+      <p>Choose <strong>No sign in</strong> for authentication and finish adding the connector. Enable Domain Hound from the <strong>+</strong> menu under <strong>Connectors</strong> in your chat.</p>
+      <p>If you cannot add it, check whether your organization allows custom connectors. See <a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude’s setup help</a>.</p>
+    </details>
+    <p><a class="guide-link" href="/docs/claude-code/">Claude Code setup guide</a></p>
   </section>
 
   <section aria-labelledby="examples">
     <h2 id="examples">Try these prompts</h2>
+    <p>“Find a name for my [product], with a .com I can buy.”</p>
     <dl>
       <dt>“Use Domain Hound to check if example.com is available.”</dt>
       <dd>The status of that exact domain. The result says whether it is taken, available or could not be confirmed.</dd>

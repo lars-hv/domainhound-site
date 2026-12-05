@@ -51,3 +51,8 @@
 .guide-evidence { margin-top: 1.25rem; border-top: 1px solid var(--blue); }
 .guide-evidence summary { padding-block: .8rem; cursor: pointer; font-weight: 850; }
 .guide-evidence summary h2 { display: inline; font-size: inherit; }
+
+.directory-steps { margin-block: 1rem; padding-inline-start: 1.5em; font-size: 1.25rem; }
+.guide-disclosure summary { width: fit-content; padding-block: .55rem; font-weight: 850; cursor: pointer; }
+.guide-disclosure:not([open]) > :not(summary) { display: none; }
+.guide-link { display: flex; width: fit-content; min-height: 44px; align-items: center; }
