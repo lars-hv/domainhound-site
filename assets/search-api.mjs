@@ -293,7 +293,7 @@ async function checkName(name, signal, playCacheOnly) {
 
 const checkSections = ({ appStore, googlePlay, trademarks }) => ({ appStore, googlePlay, trademarks });
 
-async function checkEndings(input, signal, playCacheOnly) {
+async function checkEndings(input, signal, playCacheOnly, expandExact = true) {
   const exact = await checkName(input, signal, playCacheOnly);
   // Older replies can omit query metadata. Match the input to a returned
   // domain before treating it as an exact check.
@@ -303,6 +303,7 @@ async function checkEndings(input, signal, playCacheOnly) {
     ascii: typed.split('.')[0], exactDomain: typed
   }));
   if (!query?.exactDomain) return exact;
+  if (!expandExact) return { ...exact, query };
 
   // The exact check also covers endings outside the standard list.
   try {
@@ -324,7 +325,7 @@ export async function runSearch(mode, input, signal, cap = Infinity) {
   let data;
   if (mode === 'idea') data = await request('/v1/generate', signal, { ...input, method: 'site', idea: input.idea.replace(/\s+/g, ' ').trim() });
   else if (mode === 'personal') data = await request('/v1/personal', signal, input);
-  else if (mode === 'name') data = await checkEndings(input.name, signal, input.playCacheOnly);
+  else if (mode === 'name') data = await checkEndings(input.name, signal, input.playCacheOnly, input.expandExact);
   else throw new Error('Unknown search mode');
   if (mode === 'idea') return ideaResult(data);
 

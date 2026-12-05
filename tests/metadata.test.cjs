@@ -30,7 +30,9 @@ test('the approved home page links to the three setup guides', () => {
   for (const client of ['claude', 'chatgpt', 'codex']) {
     assert.equal(home.match(new RegExp(`href="/docs/${client}/"`, 'g'))?.length, 2, client);
   }
-  assert.doesNotMatch(home, /<form\b|href="\/(?:search|watch)\//);
+  assert.equal(home.match(/<form\b/g)?.length, 1);
+  assert.match(home, /href="#domain-check"/);
+  assert.match(home, /href="\/bought\/"/);
 });
 
 test('search and installation pages are indexed and the docs index lists each guide', () => {

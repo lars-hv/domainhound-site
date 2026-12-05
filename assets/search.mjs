@@ -1,4 +1,5 @@
-import { guessMode, normalize, validDomainForm } from './search-mode.mjs';
+import { el, link, configureBuyLink } from './search-links.mjs';
+import { guessMode, normalize, submitOnEnter, validDomainForm } from './search-mode.mjs';
 import { recordUsage } from './usage.mjs';
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -10,19 +11,6 @@ const announcement = document.getElementById('result-announcement');
 const pages = document.getElementById('result-pages');
 const paths = [...document.querySelectorAll('.search-paths a')];
 let currentSearch;
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
-
-function link(label, href, className) {
-  const node = el('a', className, label);
-  node.href = href;
-  return node;
-}
 
 function statusLine() {
   const node = el('p', 'hunt-status');
@@ -39,7 +27,6 @@ function cancelSearch() {
 }
 
 function clearResults() {
-  document.dispatchEvent(new CustomEvent('watch-suggestion'));
   document.getElementById('real-search').hidden = false;
   region.hidden = true;
   pages.replaceChildren();
@@ -59,30 +46,6 @@ const endingOf = domain => domain.slice(domain.indexOf('.'));
 
 const visibleShops = 3;
 let comparisonNoteId = 0;
-const trackedShops = new Set(['Spaceship', 'Porkbun', 'Namecheap', 'Dynadot', 'Gandi', 'Cloudflare']);
-
-function trackBuy(anchor, shop, domain) {
-  if (!trackedShops.has(shop)) return;
-  const ending = endingOf(domain).slice(1);
-  if (!/^(?:[a-z0-9-]{1,63}|co\.uk)$/.test(ending)) return;
-  const count = () => recordUsage('buy', shop.toLowerCase(), ending);
-  anchor.addEventListener('click', count);
-  anchor.addEventListener('auxclick', event => {
-    if (event.button === 1) count();
-  });
-}
-
-function configureBuyLink(anchor, offer, domain, noteTag) {
-  if (!offer.paidLink) {
-    trackBuy(anchor, offer.shop, domain);
-    return;
-  }
-  anchor.rel = 'sponsored';
-  anchor.referrerPolicy = 'no-referrer';
-  const note = el(noteTag, 'offer-condition buy-note', offer.referralDisclosure);
-  note.append(' ', link('Terms', '/terms/'));
-  return note;
-}
 
 function shopTable(item, canBuy) {
   const table = el('table', 'shop-table');
@@ -898,10 +861,7 @@ function renderPage(mode, input, response, signal) {
   page.append(head);
   if (taken) {
     if (requested.sale) head.append(saleLine(requested.sale));
-    const suggestWatch = () => document.dispatchEvent(new CustomEvent('watch-suggestion', { detail: exact }));
-    suggestWatch();
-    const watch = link('Watch it', '#watch-domain');
-    watch.addEventListener('click', suggestWatch);
+    const watch = link('Watch it', '/watch/?domain=' + encodeURIComponent(exact));
     watch.setAttribute('aria-label', 'Watch ' + exact);
     const actions = el('p', 'requested-actions');
     actions.append(watch, ' or ', link('ask your agent to draft an offer', '#install'), '.');
@@ -981,7 +941,7 @@ async function search(mode, input, status, submit) {
   const ownsFocus = () => form.contains(document.activeElement) || document.activeElement === document.body;
   function returnToField() {
     if (!ownsFocus()) return;
-    form.querySelector('input, select')?.focus({ preventScroll: true });
+    form.querySelector('textarea, input, select')?.focus({ preventScroll: true });
     scrollToAnswer(form, 'center');
   }
   const controller = new AbortController();
@@ -1072,7 +1032,8 @@ if (linkedSearch.searchParams.has('q')) {
 }
 
 for (const form of document.querySelectorAll('.hunt-form')) {
-  const field = form.querySelector('input');
+  const field = form.querySelector('textarea, input');
+  if (field.matches('textarea')) submitOnEnter(field);
   const submit = form.querySelector('.hunt-submit');
   const hint = form.querySelector('.search-hint');
   const switcher = hint?.querySelector('.hint-switch');

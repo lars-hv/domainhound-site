@@ -23,7 +23,7 @@ for (const button of clients) {
     if (!code) return;
     const ok = await copyCode(code);
     if (button.getAttribute('aria-pressed') === 'true') {
-      const success = button.dataset.client === 'claude' ? 'URL copied.' : 'Command copied. Then ask “Is lanternbay.com available?”';
+      const success = ['claude', 'codex-app'].includes(button.dataset.client) ? 'URL copied.' : 'Command copied. Then ask “Is lanternbay.com available?”';
       copied.textContent = ok ? success : manualCopy;
     }
   });

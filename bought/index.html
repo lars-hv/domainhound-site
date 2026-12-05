@@ -30,6 +30,8 @@
   <link rel="stylesheet" href="/assets/front/skins/hunt.css">
   <link rel="stylesheet" href="/assets/front/skins/domain-hound.css">
   <link rel="stylesheet" href="/bought/bought.css">
+  <link rel="stylesheet" href="/assets/domain-box.css">
+  <script type="module" src="/assets/domain-box.mjs"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -56,14 +58,18 @@
           <p class="subline">We told Claude what we were building. Domain Hound checked every name. We said yes once: runwaykeeper.com, $9.68.</p>
         </header>
         <div class="kit-hero">
-          <div class="form-card stack setup-group" id="install" tabindex="-1">
-            <p id="setup-label"><strong>Find your name in your AI chat. Free.</strong></p>
-            <nav class="cluster setup-links" aria-labelledby="setup-label">
-              <a class="action" href="/docs/claude/" data-client="claude">Claude</a>
-              <a class="action" href="/docs/chatgpt/" data-client="chatgpt">ChatGPT</a>
-              <a class="action" href="/docs/codex/" data-client="codex">Codex</a>
-            </nav>
-            <p class="small">To buy in the chat too, <a href="https://www.spaceship.com/knowledgebase/ai-apps-supported-by-spaceship-and-spacemail-mcp/">connect Spaceship</a>.</p>
+          <div class="form-card stack domain-box">
+            <form class="watch-field" action="/search/">
+              <label for="domain-check">Is your .com free?</label>
+              <div class="watch-controls">
+                <textarea id="domain-check" rows="1" enterkeyhint="search" name="q" placeholder="Name, domain or idea" maxlength="400" required autocapitalize="none" spellcheck="false"></textarea>
+                <button class="action" type="submit">Check</button>
+              </div>
+              <p class="small">Free. No signup.</p>
+            </form>
+            <p class="domain-status small" role="status"></p>
+            <div class="domain-answer stack" hidden></div>
+            <p class="small">Want the AI to name it and buy it too? <a href="/docs/claude/" data-client="claude">Claude</a> · <a href="/docs/chatgpt/" data-client="chatgpt">ChatGPT</a> · <a href="/docs/codex/" data-client="codex">Codex</a></p>
           </div>
           <img class="rider" src="/assets/front/assets/rider-and-pack.webp" width="2172" height="724" fetchpriority="high" alt="">
         </div>

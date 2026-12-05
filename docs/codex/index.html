@@ -38,7 +38,16 @@
   <p><a href="/docs/">Install guides</a></p>
   <h1>Use Domain Hound in Codex</h1>
   <p>Setting up on a phone? <a href="mailto:?body=https%3A%2F%2Fdomainhound.dev%2Fdocs%2Fcodex%2F">Send yourself this link.</a></p>
-  <p>Install Codex and check your sign-in with <code>codex login status</code>. If you’re signed out, run <code>codex login</code> and finish signing in. Then choose one Domain Hound connection below.</p>
+  <section aria-labelledby="app">
+    <h2 id="app">Codex app</h2>
+    <ol>
+      <li>Open Settings &gt; MCP servers &gt; Add server &gt; Streamable HTTP.</li>
+      <li>Name it <strong>domain-hound</strong> and paste the URL below.</li>
+      <li>Select Save, then Restart. Open a new local Codex chat.</li>
+    </ol>
+    <pre aria-label="Server URL"><code>https://mcp.domainhound.dev/mcp</code></pre>
+  </section>
+  <p>Install Codex and check your sign-in with <code>codex login status</code>. If you’re signed out, run <code>codex login</code> and finish signing in. For terminal setup, choose one connection below.</p>
   <section aria-labelledby="hosted">
     <h2 id="hosted">Connect to the hosted server</h2>
     <p>This connection needs no Node.js or Domain Hound account. It checks names and domains, and opens the registrar when you choose to buy.</p>
@@ -56,7 +65,6 @@
     <pre aria-label="Verification commands"><code>codex mcp list
 codex exec --skip-git-repo-check "Use Domain Hound to check whether example.com is available."</code></pre>
     <p>The first command lists Domain Hound as enabled. In the second, look for a Domain Hound tool call and a result that says <code>example.com</code> is taken. If Codex returns a 401 before the tool call, check your Codex sign-in.</p>
-    <p>For the <a href="/search/#install">Codex app setup</a>, choose <strong>Codex app</strong> on the search page.</p>
   </section>
 </main>
 <footer><div class="wrap foot"><a href="/">domainhound.dev</a><a href="/guides/">Guides</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></footer>

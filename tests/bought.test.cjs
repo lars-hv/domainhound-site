@@ -72,7 +72,7 @@ test('the purchase replay fits a compact phone beside the six-shop card', async 
   }
 });
 
-test('the hero leads to the purchase connection and a naming prompt in each guide', async () => {
+test('the hero keeps the purchase story and quiet links to each naming guide', async () => {
   const { browser, close } = await launchBrowser(webkit, { headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -86,11 +86,8 @@ test('the hero leads to the purchase connection and a naming prompt in each guid
       const hero = page.locator('[data-section="hero"]');
       assert.equal(await hero.locator('.subline').innerText(),
         'We told Claude what we were building. Domain Hound checked every name. We said yes once: runwaykeeper.com, $9.68.');
-      assert.equal(await hero.locator('#setup-label').innerText(), 'Find your name in your AI chat. Free.');
-      const note = hero.locator('#install .small');
-      assert.equal(await note.innerText(), 'To buy in the chat too, connect Spaceship.');
-      assert.equal(await note.getByRole('link', { name: 'connect Spaceship' }).getAttribute('href'),
-        'https://www.spaceship.com/knowledgebase/ai-apps-supported-by-spaceship-and-spacemail-mcp/');
+      assert.equal(await hero.getByRole('button', { name: 'Check', exact: true }).count(), 1);
+      assert.match(await hero.locator('.domain-box').innerText(), /Want the AI to name it and buy it too/);
       assert.equal(await page.locator('footer a[href*="spaceship.com"]').count(), 0);
       await hero.locator('[data-client="' + client + '"]').click();
       assert.equal(page.url(), site + '/docs/' + client + '/');

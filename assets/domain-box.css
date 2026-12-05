@@ -1,0 +1,35 @@
+.domain-box { min-width: 0; }
+.domain-box .watch-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+.domain-box .watch-controls :is(input, textarea, button) { font-size: 1rem; min-height: 48px; }
+.domain-box .small { margin-top: .5rem; }
+.domain-box .domain-status:empty, .domain-box [hidden] { display: none; }
+.domain-answer { border-top: 1px solid var(--rule); padding-top: var(--space-3); overflow-wrap: anywhere; text-align: start; }
+.domain-answer h2 { font-size: var(--type-lead); line-height: 1.2; }
+.domain-answer h3 { font: 750 1rem/1.4 var(--font-body); }
+.domain-answer .watch-news { display: flex; align-items: flex-start; gap: .5em; }
+.domain-answer .watch-news input { flex: none; min-height: 0; width: 1.1em; height: 1.1em; margin: .18em 0; accent-color: var(--color-brand); }
+.domain-options { padding-inline-start: 1.2em; }
+.domain-options li + li { margin-top: .4em; }
+@media (max-width: 30rem) {
+  .domain-box .watch-controls { grid-template-columns: minmax(0, 1fr); }
+  .domain-box .watch-controls :is(input, textarea, button) { width: 100%; }
+}
+
+.domain-box textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  field-sizing: content;
+  padding: 10px 12px;
+  border: 1px solid var(--color-brand);
+  border-radius: 0;
+  color: var(--color-ink);
+  background: var(--color-ground);
+  font: inherit;
+}
+.domain-box textarea::placeholder { color: #526158; }
+.domain-answer :is(h2, h3)[tabindex]:focus { outline: none; }
+[data-section="story"] .price-card { overflow-wrap: anywhere; }
+.domain-box .watch-submit { background: var(--color-accent); color: var(--color-on-accent); }
+.domain-box .action:focus-visible, .domain-box textarea:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; }
