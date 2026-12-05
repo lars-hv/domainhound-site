@@ -105,10 +105,11 @@
                           <strong class="mono">runwaykeeper.com</strong>
                           <p class="quote">Available · $9.68 first year · $10.88 after</p>
                           <p class="registrar">Cheapest at Spaceship</p>
-                          <span class="yes">Bought in 9 seconds</span>
+                          <span class="yes">Buy at Spaceship</span>
                         </div>
                       </div>
                       <div class="message outgoing"><p class="bubble">Yes, buy it.</p></div>
+                      <p class="message incoming receipt"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#step-check"/></svg>Bought in 9 seconds.</p>
                     </div>
                     <div class="phone-bottom composer" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>Ask anything</div>
                     <div class="home-bar"></div>
@@ -181,10 +182,7 @@
         if (motion.matches) return;
 
         const thread = phone.shadowRoot.querySelector('.thread');
-        const button = thread.querySelector('.yes');
-        const receipt = button.textContent;
-        const stages = thread.querySelectorAll('.outgoing, .tool-chip, .hunt-progress li, .reply');
-        button.textContent = 'Buy at Spaceship';
+        const stages = thread.querySelectorAll('.outgoing, .tool-chip, .hunt-progress li, .reply, .receipt');
         const animations = Array.from(stages, (stage, index) =>
           stage.animate([{ opacity: 0 }, { opacity: 1 }], {
             duration: 220, delay: index * 420, fill: 'backwards'
@@ -193,7 +191,6 @@
         const finish = () => {
           clearTimeout(timer);
           animations.forEach(animation => animation.cancel());
-          button.textContent = receipt;
           motion.removeEventListener('change', finish);
         };
         const timer = setTimeout(finish, stages.length * 420 + 400);
