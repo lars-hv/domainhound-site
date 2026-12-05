@@ -2,7 +2,7 @@
 
 > Find and check names and domains with Domain Hound in Claude, ChatGPT, Codex or Claude Code. Free to use.
 
-The hosted MCP server checks ten domain endings (.com, .ai, .io, .dev, .app, .co, .so, .sh, .tech, .inc). For available domains, it compares dated first-year, renewal and three-year list prices, with sources, from up to six registrars: Spaceship, Dynadot, Porkbun, Cloudflare, Gandi and Namecheap. It can suggest names and report which ones have confirmed domain availability. Name screening covers the US App Store, exact live US word marks and exact EU trademark matches. The app-name tool links to Google Play search and, for supported names, the full Google Play check on the website.
+The hosted MCP server checks ten domain endings (.com, .ai, .io, .dev, .app, .co, .so, .sh, .tech, .inc). For available domains, it compares dated first-year, renewal and three-year list prices, with sources, from up to six registrars: Spaceship, Dynadot, Porkbun, Cloudflare, Gandi and Namecheap. It can suggest names and report which ones have confirmed domain availability. Name screening covers the US App Store, exact live US word marks and exact EU trademark matches. The domain check and the app-name tool also check Google Play (US).
 
 Registration and payment take place with the registrar. Use trademark results as a starting point for clearance. The hosted server needs no Domain Hound account or API key. For a taken domain, [sign up for free email alerts](https://domainhound.dev/watch/) on the website.
 
@@ -20,11 +20,11 @@ Use Domain Hound on the web, as a custom connector in Claude or ChatGPT, or thro
 
 ## Hosted connector tools
 
-- `domainhound_check_domains` checks up to three names or domains, compares dated registrar prices, and screens the US App Store and exact US and EU trademarks.
+- `domainhound_check_domains` checks up to three names or domains, compares dated registrar prices, and screens the US App Store, Google Play (US) and exact US and EU trademarks.
 - `domainhound_generate_names` suggests names and starts checking their domains. Use the returned result ID to retrieve later results if checks are still running.
 - `naming_brief` supplies a creative brief for your agent to write candidates.
 - `check_batch` accepts up to 60 candidates from your agent and can return up to five picks with domain, app and trademark results. Some checks may still be unresolved.
-- `domainhound_check_app_name` searches the US App Store and provides links for Google Play.
+- `domainhound_check_app_name` checks the US App Store and Google Play (US) and returns matching listings.
 
 ## npm package only
 
