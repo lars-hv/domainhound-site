@@ -17,7 +17,7 @@ test('every sitemap page provides a social card and parseable structured data', 
   }
 });
 
-test('the approved home page keeps its setup links', () => {
+test('the approved home page places its setup links in one block', () => {
   const home = read('../index.html');
   const title = 'Domain Hound: Name it already.';
   assert.ok(home.includes(`<title>${title}</title>`));
@@ -27,12 +27,13 @@ test('the approved home page keeps its setup links', () => {
   assert.deepEqual(graph['@graph'].map(entity => entity['@type']),
     ['Organization', 'WebSite', 'SoftwareApplication', 'SoftwareSourceCode']);
   assert.ok(home.includes('/assets/front/assets/huntsman-hound-barking.webp'));
-  for (const client of ['chatgpt', 'codex']) {
-    assert.equal(home.match(new RegExp(`href="/docs/${client}/"`, 'g'))?.length, 2, client);
+  assert.equal(home.match(/id="install"/g)?.length, 1);
+  for (const href of ['https://claude.ai/directory/domain-hound', '/docs/chatgpt/', '/docs/codex/', '/docs/claude/']) {
+    assert.equal(home.split(`href="${href}"`).length - 1, 1, href);
   }
   assert.equal(home.match(/<form\b/g)?.length, 1);
   assert.match(home, /href="#domain-check"/);
-  assert.match(home, /href="\/bought\/"/);
+  assert.match(home, /<section\b[^>]*\bid="proof"/);
 });
 
 test('search and installation pages are indexed and the docs index lists each guide', () => {

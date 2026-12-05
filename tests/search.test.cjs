@@ -585,18 +585,16 @@ test('internal mode labels beacons and API calls until cleared', async t => {
   await checkTraffic(null);
 });
 
-test('home page ChatGPT links record install clicks and open a copyable setup guide', async t => {
+test('the single homepage ChatGPT link records an install click and opens a copyable setup guide', async t => {
   const { page } = await openPage(t, () => assert.fail('Unexpected search'));
   const mcp = 'https://mcp.domainhound.dev/mcp';
-  for (const index of [0, 1]) {
-    await page.goto(site);
-    const links = page.getByRole('link', { name: 'ChatGPT', exact: true });
-    assert.equal(await links.count(), 2);
-    await Promise.all([captureBeacon(page, 'install', ['chatgpt']), links.nth(index).click()]);
-    await page.waitForURL(site + '/docs/chatgpt/');
-    assert.equal(await page.getByRole('link', { name: 'ChatGPT Plugins' }).getAttribute('href'), 'https://chatgpt.com/plugins');
-    assert.equal(await page.locator('#chatgpt-url').innerText(), mcp);
-  }
+  await page.goto(site);
+  const link = page.getByRole('link', { name: 'ChatGPT', exact: true });
+  assert.equal(await link.count(), 1);
+  await Promise.all([captureBeacon(page, 'install', ['chatgpt']), link.click()]);
+  await page.waitForURL(site + '/docs/chatgpt/');
+  assert.equal(await page.getByRole('link', { name: 'ChatGPT Plugins' }).getAttribute('href'), 'https://chatgpt.com/plugins');
+  assert.equal(await page.locator('#chatgpt-url').innerText(), mcp);
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
     value: { writeText(text) { window.copiedSetup = text; } }
   }));
@@ -609,6 +607,7 @@ test('the one-box field starts at one line and grows to fit an idea', async t =>
   const { page } = await openPage(t, () => assert.fail('Unexpected search'));
   for (const pathname of ['/', '/bought/', '/search/']) {
     await page.goto(site + pathname);
+    await page.waitForURL(site + (pathname === '/bought/' ? '/#proof' : pathname));
     const field = page.getByRole('textbox', { name: 'Is your .com free?' });
     const initial = await field.boundingBox();
     assert.equal(await field.evaluate(node => getComputedStyle(node).resize), 'none');
@@ -624,19 +623,18 @@ test('each Claude link opens the directory in a new tab beside one setup guide',
   const { page } = await openPage(t, () => assert.fail('Unexpected search'));
   const directory = 'https://claude.ai/directory/domain-hound';
   await page.context().route(directory, route => route.fulfill({ contentType: 'text/html', body: 'Mock directory' }));
-  for (const [pathname, count] of [['/', 2], ['/bought/', 2], ['/search/', 1]]) {
+  for (const [pathname, destination] of [['/', '/'], ['/bought/', '/#proof'], ['/search/', '/search/']]) {
     await page.goto(site + pathname);
+    await page.waitForURL(site + destination);
     const guide = page.getByRole('link', { name: 'Setup guide', exact: true });
     assert.equal(await guide.count(), 1);
     assert.equal(await guide.getAttribute('href'), '/docs/claude/');
-    const links = page.getByRole('link', { name: 'Claude', exact: true });
-    assert.equal(await links.count(), count);
-    for (const link of await links.all()) {
-      const [popup] = await Promise.all([page.waitForEvent('popup'), link.click()]);
-      await popup.waitForURL(directory);
-      await popup.close();
-      assert.equal(page.url(), site + pathname);
-    }
+    const link = page.getByRole('link', { name: 'Claude', exact: true });
+    assert.equal(await link.count(), 1);
+    const [popup] = await Promise.all([page.waitForEvent('popup'), link.click()]);
+    await popup.waitForURL(directory);
+    await popup.close();
+    assert.equal(page.url(), site + destination);
     await guide.click();
     const first = page.locator('main a').first();
     assert.equal(await first.innerText(), "Add it from Claude's directory");
@@ -1959,6 +1957,7 @@ for (const pathname of ['/', '/bought/']) {
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
       await page.goto(site + pathname);
+      await page.waitForURL(site + (pathname === '/bought/' ? '/#proof' : pathname));
       const field = page.getByRole('textbox', { name: 'Is your .com free?' });
       const check = page.getByRole('button', { name: 'Check', exact: true });
       const capture = async state => {
@@ -1972,16 +1971,17 @@ for (const pathname of ['/', '/bought/']) {
       await page.getByRole('heading', { name: 'clearslot.com is free.' }).waitFor();
       const shop = page.getByRole('link', { name: 'Buy at Spaceship', exact: true });
       assert.equal(await shop.getAttribute('href'), price('clearslot.com').buyUrl);
-      await page.getByText('$6.25 first year at Spaceship, the cheapest we found. Renews at $16.50.').waitFor();
+      await page.getByText('$6.25 first year at Spaceship, the cheapest of 3 shops. Renews at $16.50.',
+        { exact: true }).waitFor();
       await capture('free');
       await field.fill('runwaykeeper.com');
       await check.click();
       await page.getByRole('heading', { name: 'runwaykeeper.com is taken.' }).waitFor();
-      const email = page.getByRole('textbox', { name: 'Email', exact: true });
-      const submit = page.getByRole('button', { name: 'Watch it' });
-      const news = page.getByRole('checkbox');
-      assert.equal(await news.isChecked(), false);
-      assert.equal(await news.evaluate(node => node.required), false);
+      const alertForm = page.getByRole('form', { name: 'Get a free email when it comes free.', exact: true });
+      const email = alertForm.getByRole('textbox', { name: 'Email', exact: true });
+      const submit = alertForm.getByRole('button', { name: 'Email me', exact: true });
+      assert.equal(await email.getAttribute('placeholder'), 'you@company.com');
+      assert.equal(await alertForm.locator('input[type="checkbox"]').count(), 0);
       const alternatives = page.locator('.domain-options a');
       await alternatives.nth(5).waitFor();
       await page.getByRole('link', { name: /^runwaykeeper.si ·/ }).waitFor();
@@ -2002,7 +2002,6 @@ for (const pathname of ['/', '/bought/']) {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
       await capture('taken');
-      if (width === 1440) await news.check();
       assert.ok(await submit.evaluate(node => {
         const style = getComputedStyle(node);
         return style.backgroundColor !== style.color;
@@ -2017,8 +2016,9 @@ for (const pathname of ['/', '/bought/']) {
       }
       await submit.click();
       await page.getByText('Check your inbox to confirm.').waitFor();
-      assert.deepEqual(watches.at(-1), { email: 'founder@example.com', domain: 'runwaykeeper.com', source: 'site', website: '',
-        ...(width === 1440 && { news: 'yes' }) });
+      assert.deepEqual(watches.at(-1), {
+        email: 'founder@example.com', domain: 'runwaykeeper.com', source: 'site', website: ''
+      });
     }
     const field = page.getByRole('textbox', { name: 'Is your .com free?' });
     limited = true;
@@ -2065,7 +2065,7 @@ test('an exact-domain verdict is usable while other endings are still being chec
   const field = page.getByRole('textbox', { name: 'Is your .com free?' });
   await field.fill('runwaykeeper.com');
   await field.press('Enter');
-  await page.getByRole('button', { name: 'Watch it' }).waitFor();
+  await page.getByRole('button', { name: 'Email me', exact: true }).waitFor();
   const email = page.getByRole('textbox', { name: 'Email', exact: true });
   await email.fill('founder@example.com');
   release();
