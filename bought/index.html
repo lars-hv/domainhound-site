@@ -14,12 +14,15 @@
   <meta property="og:url" content="https://domainhound.dev/bought/">
   <meta property="og:title" content="An AI named our product and bought the .com.">
   <meta property="og:description" content="We told Claude what we were building. Domain Hound checked every name. We said yes once.">
-  <meta property="og:image" content="https://domainhound.dev/assets/social-preview.png">
-  <meta property="og:image:alt" content="Domain Hound: Name it already.">
+  <meta property="og:image" content="https://domainhound.dev/bought/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="An AI named our product and bought the .com. runwaykeeper.com · $9.68 · Bought">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="An AI named our product and bought the .com.">
   <meta name="twitter:description" content="We told Claude what we were building. Domain Hound checked every name. We said yes once.">
-  <meta name="twitter:image" content="https://domainhound.dev/assets/social-preview.png">
+  <meta name="twitter:image" content="https://domainhound.dev/bought/og.png">
+  <meta name="twitter:image:alt" content="An AI named our product and bought the .com. runwaykeeper.com · $9.68 · Bought">
   <link rel="icon" href="/assets/hound-mark.svg" type="image/svg+xml">
   <meta name="domain-hound-api" content="https://domainhound-mcp.domainhound.workers.dev">
   <link rel="stylesheet" href="/assets/front/structure.css">
@@ -50,17 +53,17 @@
           <span class="brand"><img src="/assets/front/assets/primary-paper.svg" alt="Domain Hound" width="275" height="101"></span>
           <p class="kicker"><em><time datetime="2026-12-04">4 December 2026</time></em></p>
           <h1 id="hero-title">An AI named our product and bought the .com.</h1>
-          <p class="subline">We told Claude what we were building. Domain Hound checked every name. We said yes once.</p>
+          <p class="subline">We told Claude what we were building. Domain Hound checked every name. We said yes once: runwaykeeper.com, $9.68.</p>
         </header>
         <div class="kit-hero">
           <div class="form-card stack setup-group" id="install" tabindex="-1">
-            <p id="setup-label"><strong>Do the same in your AI chat. Free.</strong></p>
+            <p id="setup-label"><strong>Find your name in your AI chat. Free.</strong></p>
             <nav class="cluster setup-links" aria-labelledby="setup-label">
               <a class="action" href="/docs/claude/" data-client="claude">Claude</a>
               <a class="action" href="/docs/chatgpt/" data-client="chatgpt">ChatGPT</a>
               <a class="action" href="/docs/codex/" data-client="codex">Codex</a>
             </nav>
-            <p class="small">A buyable name, fully checked, in under a minute.</p>
+            <p class="small">To buy in the chat too, <a href="https://www.spaceship.com/knowledgebase/ai-apps-supported-by-spaceship-and-spacemail-mcp/">connect Spaceship</a>.</p>
           </div>
           <img class="rider" src="/assets/front/assets/rider-and-pack.webp" width="2172" height="724" fetchpriority="high" alt="">
         </div>
@@ -152,6 +155,8 @@
             <a class="action" href="/docs/chatgpt/" data-client="chatgpt">ChatGPT</a>
             <a class="action" href="/docs/codex/" data-client="codex">Codex</a>
           </nav>
+          <button type="button" tabindex="0" class="small copy-link" aria-live="polite" hidden>Copy link</button>
+          <a class="small" id="manual-link" href="https://domainhound.dev/bought/" hidden>https://domainhound.dev/bought/</a>
         </div>
         <div class="band-paper closing-art">
           <img class="rider" src="/assets/front/assets/huntsman-hound-barking.webp" alt="Huntsman holding back a barking bloodhound" width="780" height="520" loading="lazy">
@@ -160,7 +165,7 @@
     </section>
   </main>
   <footer class="site-foot" data-section="footer">
-    <div class="wrap"><p class="foot-note">Claude with Domain Hound and Spaceship, 4 December 2026. We approved the purchase ourselves. To buy inside the chat, <a href="https://www.spaceship.com/knowledgebase/ai-apps-supported-by-spaceship-and-spacemail-mcp/">connect</a> your own Spaceship account. Trademark checks cover exact US and EU matches. Not affiliated with Spaceship.</p></div>
+    <div class="wrap"><p class="foot-note">Claude with Domain Hound and Spaceship, 4 December 2026. We approved the purchase ourselves. Trademark checks cover exact US and EU matches. Not affiliated with Spaceship.</p></div>
     <div class="wrap foot">
       <span class="small"><span class="keep-word">Domain Hound</span> by <span class="keep-word">BrightBoard</span></span>
       <nav class="cluster" aria-label="Footer">
@@ -173,6 +178,33 @@
     </div>
   </footer>
   <script type="module">
+    const shareButton = document.querySelector('.copy-link');
+    const manualLink = document.getElementById('manual-link');
+    let resetLabel;
+    shareButton.hidden = false;
+    shareButton.addEventListener('click', async () => {
+      const url = manualLink.href;
+      if (navigator.share && (navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches)) {
+        try {
+          await navigator.share({ url });
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(url);
+        manualLink.hidden = true;
+        shareButton.textContent = 'Copied';
+        clearTimeout(resetLabel);
+        resetLabel = setTimeout(() => { shareButton.textContent = 'Copy link'; }, 2000);
+      } catch {
+        manualLink.hidden = false;
+        manualLink.focus();
+      }
+    });
+
     const phone = document.querySelector('[data-focal="phone"]');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     if (phone.shadowRoot && !motion.matches) {
