@@ -1,50 +1,34 @@
 # Domain Hound
 
-> Ask Claude or ChatGPT for a name or domain. Get one you can buy.
->
-> It checks the domain, the cheapest shop including renewal, the app stores and US trademarks, in one answer. Free.
+> Find and check names and domains with Domain Hound in Claude, ChatGPT, Codex or Claude Code. Free to use.
 
-Use this when you want to know if a domain is available and where it is cheapest, or when you need a good name for your business and have none yet. Domain Hound checks ten endings (.com, .ai, .io, .dev, .app, .co, .so, .sh, .tech, .inc) and finds the cheapest of six shops, renewal included. It shows the first-year price, renewal price and total cost over three years, and suggests cheaper endings. If your name is taken, it helps you find names with a meaning behind them, each with an available domain. It also checks app names on the App Store and Google Play, shows exact US trademark matches only, and shows other businesses found using the name. Similar names aren't checked for trademarks.
+The hosted MCP server checks ten domain endings (.com, .ai, .io, .dev, .app, .co, .so, .sh, .tech, .inc). For available domains, it compares dated first-year, renewal and three-year list prices, with sources, from up to six registrars: Spaceship, Dynadot, Porkbun, Cloudflare, Gandi and Namecheap. It can suggest names and report which ones have confirmed domain availability. Name screening covers the US App Store, exact live US word marks and exact EU trademark matches. The app-name tool links to Google Play search and, for supported names, the full Google Play check on the website.
 
-Buy opens the shop. Dated list prices, source shown. Trademark results are a search aid, not legal advice. No account, no cost.
+Registration and payment take place with the registrar. Use trademark results as a starting point for clearance. The hosted server needs no Domain Hound account or API key. For a taken domain, [sign up for free email alerts](https://domainhound.dev/watch/) on the website.
 
 Use Domain Hound on the web, as a custom connector in Claude or ChatGPT, or through the hosted server or local npm package in Claude Code and Codex. Made by BrightBoard AS. Privacy policy https://domainhound.dev/privacy/ and terms of service https://domainhound.dev/terms/
 
 ## Use Domain Hound
 
 - [Web search](https://domainhound.dev/search/). Search domains and find names in your browser. Buy opens the shop.
-- [Custom Claude connector](https://domainhound.dev/docs/claude/). Connect through Claude settings. Buy opens the shop.
+- [Claude setup](https://domainhound.dev/docs/claude/). Start in [Claude’s Connectors Directory](https://claude.ai/directory/domain-hound).
 - [ChatGPT setup](https://domainhound.dev/docs/chatgpt/). Add Domain Hound as a custom MCP server through ChatGPT Plugins.
-- [Install guides](https://domainhound.dev/docs/). The local npm package requires Node.js 20 or later. With your Spaceship key and your approval, your agent can buy a domain and set up DNS.
+- [Install guides](https://domainhound.dev/docs/).
   - [Claude Code](https://domainhound.dev/docs/claude-code/). Run `claude mcp add --transport http domain-hound https://mcp.domainhound.dev/mcp` from your project folder.
   - [Codex](https://domainhound.dev/docs/codex/). In the Codex app, add a Streamable HTTP server with the connector URL, save and restart.
-  - [Other MCP clients](https://domainhound.dev/docs/npm/). Use stdio with command `npx` and arguments `-y` and `domain-hound`.
+  - [Local npm setup](https://domainhound.dev/docs/npm/). Use stdio with command `npx` and arguments `-y` and `domain-hound`. Requires Node.js 20 or later.
 
 ## Hosted connector tools
 
-- `domainhound_check_domains` checks a name or domain, compares endings and prices, and checks app names on the App Store and Google Play. Exact US trademark matches only. Similar names aren't checked.
-- `domainhound_generate_names` generates name ideas and checks their domains.
-- `naming_brief` supplies a creative brief when your agent writes the candidates.
-- `check_batch` checks up to 60 names from your agent and returns up to five picks with domain, app and trademark results.
-- `domainhound_check_app_name` checks the US App Store and Google Play for a proposed app name.
+- `domainhound_check_domains` checks up to three names or domains, compares dated registrar prices, and screens the US App Store and exact US and EU trademarks.
+- `domainhound_generate_names` suggests names and starts checking their domains. Use the returned result ID to retrieve later results if checks are still running.
+- `naming_brief` supplies a creative brief for your agent to write candidates.
+- `check_batch` accepts up to 60 candidates from your agent and can return up to five picks with domain, app and trademark results. Some checks may still be unresolved.
+- `domainhound_check_app_name` searches the US App Store and provides links for Google Play.
 
-## npm package tools
+## npm package only
 
-- `check_domains` checks availability and compares dated list prices, including renewal.
-- `triage_names` finds names for an idea or checks a list of candidates.
-- `check_batch` checks up to 60 names from your agent and returns up to five picks.
-- `naming_guide` explains the naming method.
-- `quote_domain` gets a live quote from Spaceship.
-- `buy_domain` orders through your Spaceship account after you approve the exact price. Direct ordering is opt-in.
-- `setup_domain` previews and applies approved website or email DNS changes in your Spaceship account.
-- `taken_domain_dossier` looks for public information about a taken domain and available alternatives.
-- `watch_domain` checks the registry, expiry and website for a taken domain.
-- `move_domain` compares transfer and renewal prices.
-- `my_domains` checks domains you own for expiry, DNS and renewal prices.
-
-Share up to five shortlisted names from the results page. The shortlist travels after the # in a domainhound.dev/r/ link. The viewer reads it in the browser. Anyone with the full link can read it.
-
-Website DNS presets cover GitHub Pages, Vercel, Netlify and Cloudflare Pages (www only). Mail presets cover Google Workspace, Microsoft 365, Fastmail, Proton and iCloud.
+See the [local npm setup](https://domainhound.dev/docs/npm/) and [npm README](https://www.npmjs.com/package/domain-hound) for the separate package, including its optional Spaceship purchase and DNS tools.
 
 ## Reference
 
@@ -70,7 +54,7 @@ Website DNS presets cover GitHub Pages, Vercel, Netlify and Cloudflare Pages (ww
 - [Use Domain Hound in Claude Code or Codex](https://domainhound.dev/guides/domain-hound-claude-code-codex/)
 - [What makes a good startup name?](https://domainhound.dev/guides/good-startup-name/)
 - [6 in 10 YC startups aren't on their own .com](https://domainhound.dev/yc/)
-- [An AI named our product and bought the .com.](https://domainhound.dev/bought/)
+- [Naming and purchase case study](https://domainhound.dev/bought/). Domain Hound found the name. The purchase ran through Spaceship’s own connector.
 
 ## Full text
 

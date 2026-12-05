@@ -37,16 +37,16 @@
 <main class="guide wrap">
   <p><a href="/docs/">Install guides</a></p>
   <h1>Use Domain Hound in Claude Code</h1>
-  <p>Install Claude Code. Run these commands in the project folder where you want to use Domain Hound.</p>
+  <p>Install Claude Code on your computer. Run these commands in the project folder where you want to use Domain Hound.</p>
   <pre aria-label="Install and connection check"><code>claude mcp add --transport http domain-hound https://mcp.domainhound.dev/mcp
 claude mcp list</code></pre>
-  <p>Look for <strong>Connected</strong> next to <code>domain-hound</code>. Claude Code saves this connection for the current project. To make it available in every project, use <code>claude mcp add --scope user --transport http domain-hound https://mcp.domainhound.dev/mcp</code> instead.</p>
+  <p>Look for <strong>Connected</strong> next to <code>domain-hound</code>. The connection is local to you and this project. To use it in every project on this computer, run <code>claude mcp add --scope user --transport http domain-hound https://mcp.domainhound.dev/mcp</code>.</p>
   <p>Start a new Claude Code session in that project and ask “Use Domain Hound to check whether example.com is available.” Look for the tool call and a result that says the domain is taken.</p>
   <details><summary>Run locally with Node.js 20 or later</summary>
     <pre><code>claude mcp add domain-hound -- npx -y domain-hound</code></pre>
     <p>If the first launch times out while npm downloads the package, start Claude Code with <code>MCP_TIMEOUT=30000 claude</code>. For details, see <a href="https://code.claude.com/docs/en/mcp">Claude Code’s MCP guide</a>.</p>
   </details>
-  <p>For Claude in a browser or desktop app, use the <a href="/docs/claude/">custom connector instructions</a>.</p>
+  <p>On a phone, Claude Code runs cloud sessions in the Claude app. <a href="/docs/claude/">Add the connector to your Claude account</a> to use it there, subject to workspace settings.</p>
 </main>
 <footer><div class="wrap foot"><a href="/">domainhound.dev</a><a href="/guides/">Guides</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div></footer>
 </body>
