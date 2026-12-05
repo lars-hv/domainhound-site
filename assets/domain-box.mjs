@@ -29,19 +29,17 @@ function offerLink(parent, item, offer, label, style) {
 function watchForm(domain) {
   const form = el('form', 'stack');
   form.noValidate = true;
-  form.setAttribute('aria-label', "Tell me when it's free.");
+  form.setAttribute('aria-labelledby', 'alert-heading');
   form.innerHTML = `
-    <h3>Tell me when it's free.</h3>
+    <h3 id="alert-heading">Get a free email when it comes free.</h3>
     <input type="hidden" id="watch-domain">
     <div class="watch-field">
       <label for="watch-email" class="visually-hidden">Email</label>
       <div class="watch-controls">
-        <input id="watch-email" type="email" autocomplete="email" maxlength="254" required placeholder="Email" autocapitalize="none" spellcheck="false">
-        <button type="submit" class="action watch-submit" disabled>Watch it</button>
+        <input id="watch-email" type="email" autocomplete="email" maxlength="254" required placeholder="you@company.com" autocapitalize="none" spellcheck="false">
+        <button type="submit" class="action watch-submit" disabled>Email me</button>
       </div>
     </div>
-    <p class="small">We email you if it expires or comes free.</p>
-    <label class="small watch-news"><input type="checkbox" id="watch-news"> <span>Yes, email me news about Domain Hound and other developer tools from BrightBoard AS. At most twice a month. Unsubscribe any time.</span></label>
     <div hidden><label for="watch-website">Website</label><input id="watch-website" tabindex="-1" autocomplete="off"></div>
     <p id="watch-status" role="status"></p>`;
   bindWatch(form, domain);
@@ -95,7 +93,7 @@ async function alternatives(container, response, requested, signal) {
     const choices = availableOffers([...rows, ...variants]).sort((a, b) =>
       rank(a.item.domain) - rank(b.item.domain) || byPrice(a.offer, b.offer) || a.item.domain.localeCompare(b.item.domain)
     ).slice(0, 6);
-    showOptions(container, choices, 'Free right now:');
+    showOptions(container, choices, 'Free right now');
     return choices.length;
   }
 
@@ -153,8 +151,9 @@ function renderDomain(answer, response, value, signal) {
     answer.append(el('p', '', typeof item.premium === 'string' ? item.premium : 'No standard price listed.'));
     return;
   }
-  answer.append(el('p', '', usd.format(offer.firstYearUsd) + ' first year at ' + offer.shop +
-    ', the cheapest we found. Renews at ' + usd.format(offer.renewalUsd) + '.'));
+  const shopCount = new Set(item.quotes.map(quote => quote.shop)).size;
+  const comparison = shopCount < 2 ? 'the cheapest we found' : `the cheapest of ${shopCount} shops`;
+  answer.append(el('p', '', `${usd.format(offer.firstYearUsd)} first year at ${offer.shop}, ${comparison}. Renews at ${usd.format(offer.renewalUsd)}.`));
   offerLink(answer, item, offer, 'Buy at ' + offer.shop, 'action');
 }
 
@@ -189,7 +188,8 @@ form.addEventListener('submit', async event => {
   const { signal } = current;
   const kind = mode === 'name' && value.includes('.') ? 'exact_domain' : mode;
   recordUsage('search', 'site', kind);
-  status.textContent = mode === 'idea' ? 'Finding name ideas…' : 'Checking domains and prices…';
+  const domain = value.includes('.') ? value : value.replace(/\s/g, '') + '.com';
+  status.textContent = mode === 'idea' ? 'Finding names you can buy…' : `Sniffing 6 shops for ${domain}…`;
   try {
     const input = mode === 'name' ? { name: value, expandExact: false } : { idea: value };
     let result = await runSearch(mode, input, signal);
@@ -199,7 +199,7 @@ form.addEventListener('submit', async event => {
     if (mode === 'name') {
       await renderDomain(answer, result, value, signal);
     } else {
-      const render = () => showOptions(answer, availableOffers(result.items), 'Names with available domains', true);
+      const render = () => showOptions(answer, availableOffers(result.items), 'Names you can buy today', true);
       render();
       if (result.generationDetails) {
         status.textContent = 'Checking more names…';

@@ -1,24 +1,3 @@
-[data-section="hero"] #hero-title { max-width: 100%; }
-@media (min-width: 25rem) {
-  /* "Bought" wraps onto the last line here. Allow for its descender. */
-  [data-section="hero"] #hero-title { padding-bottom: .21em; }
-}
-
-/* Keep the domain legible as one word on narrow, enlarged-text screens. */
-@container masthead (width < 11em) {
-  .subline { zoom: .8; }
-}
-
-.form-card .action:focus-visible { outline-color: var(--color-brand); box-shadow: none; }
-
-.copy-link {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  text-decoration: underline;
-  text-underline-offset: .18em;
-}
-
 .price-lines .cheapest { color: var(--color-accent); font-weight: 850; }
 
 /* Keep the text at reading size inside a smaller case. Let the thread size the glass. */

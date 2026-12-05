@@ -6,8 +6,6 @@
 .domain-answer { border-top: 1px solid var(--rule); padding-top: var(--space-3); overflow-wrap: anywhere; text-align: start; }
 .domain-answer h2 { font-size: var(--type-lead); line-height: 1.2; }
 .domain-answer h3 { font: 750 1rem/1.4 var(--font-body); }
-.domain-answer .watch-news { display: flex; align-items: flex-start; gap: .5em; }
-.domain-answer .watch-news input { flex: none; min-height: 0; width: 1.1em; height: 1.1em; margin: .18em 0; accent-color: var(--color-brand); }
 .domain-options { padding-inline-start: 1.2em; }
 .domain-options li + li { margin-top: .4em; }
 @media (max-width: 30rem) {
@@ -30,7 +28,23 @@
 }
 .domain-box textarea::placeholder { color: #526158; }
 .domain-answer :is(h2, h3)[tabindex]:focus { outline: none; }
-[data-section="story"] { padding-block-end: 0; }
-[data-section="story"] .price-card { overflow-wrap: anywhere; }
+[data-section="steps"] .setup-group {
+  max-width: 29rem;
+  margin: var(--space-6) auto 0;
+  text-align: center;
+  --stack-space: var(--space-2);
+}
+[data-section="steps"] .setup-group .small a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+#proof .stamp { margin-bottom: var(--space-3); }
+#proof-title { max-width: 24ch; margin-bottom: var(--space-5); text-wrap: balance; }
 .domain-box .watch-submit { background: var(--color-accent); color: var(--color-on-accent); }
-.domain-box .action:focus-visible, .domain-box textarea:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; }
+.form-card .action:focus-visible, .domain-box textarea:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.band-brand .action:focus-visible { outline-color: var(--color-on-brand); box-shadow: none; }
