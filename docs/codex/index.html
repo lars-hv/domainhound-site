@@ -52,6 +52,9 @@
     <h2 id="hosted">Connect from the Codex CLI</h2>
     <p>Check names and domains and get registrar links where available. No Node.js or Domain Hound account needed.</p>
     <pre aria-label="Hosted install command"><code>codex mcp add domain-hound --url https://mcp.domainhound.dev/mcp</code></pre>
+    <p>Optional: let Codex run name generation without asking each time. Add this to <code>~/.codex/config.toml</code>:</p>
+    <pre aria-label="Name generation approval setting"><code>[mcp_servers.domain-hound.tools.domainhound_generate_names]
+approval_mode = "approve"</code></pre>
   </section>
   <section aria-labelledby="local">
     <h2 id="local">Run the npm package locally</h2>
