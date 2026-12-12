@@ -1,6 +1,6 @@
 STATUS: DONE (local copy pass)
 
-The website copy follows the 12 December 2026 decisions. The home subline uses the explicit rule 7 replacement. The approved form labels, headlines and signature lines stay in place. The watch page already had the exact cadence, so the privacy page now matches it.
+The website copy follows the 12 December 2026 decisions. The home subline uses the explicit rule 7 replacement. The approved form labels, headlines and signature lines stay in place. The legal review restored both pages from `fix/two-watch-alerts`. Privacy keeps the original three-email wording and uses “npm package” in the hosted-search section.
 
 The referral wording now matches the audited hosted Worker. The browser still requires an exact disclosure match and applies the same redirect checks. The audit records website referrals as disabled in the Worker configuration it inspected.
 
@@ -44,27 +44,15 @@ The referral wording now matches the audited hosted Worker. The browser still re
 
 ## Privacy
 
+Restored the original policy and metadata. The existing sentence at `privacy/index.html:99` already describes up to three emails per domain.
+
 | File:line | Before | After | Rule |
 | --- | --- | --- | --- |
-| `privacy/index.html:7`, `privacy/index.html:13`, `privacy/index.html:18` | How Domain Hound handles local searches, domain watch alerts and optional news, how long we keep your data, and how to exercise your rights. | How Domain Hound handles local searches, watch alerts and optional news. How long we keep your data and how to exercise your rights. | 8 |
-| `privacy/index.html:49` | It can reuse subject words and suggested names for up to 24 hours, keyed by a one-way code derived from your idea and choices. | It can reuse subject words and suggested names for up to 24 hours. The tool uses a one-way code made from your idea and choices. | 8 |
-| `privacy/index.html:54` | In local-only mode, the MCP tool runs on your computer and sends us nothing, including names and results. | In local-only mode, the tool runs on your computer. It sends us nothing, including names and results. | 4, 8 |
 | `privacy/index.html:59` | The MCP package also sends names when it uses the online tool. | The npm package also sends names when it uses the online tool. | 4 |
-| `privacy/index.html:60` | If you opt into internal traffic, this browser saves only an on/off setting so our own activity can be counted separately. | If you opt into internal traffic, this browser saves only an on/off setting. This lets us count our own activity separately. | 8 |
-| `privacy/index.html:65` | The tool looks up names in Apple’s US App Store catalog, Google Play, the US Patent and Trademark Office’s public search and the EU Intellectual Property Office’s trademark register. | The tool looks up names in Apple’s US App Store catalog and Google Play. It also checks the US Patent and Trademark Office’s public search and the EU Intellectual Property Office’s trademark register. | 8 |
-| `privacy/index.html:72` | If the hosted service cannot check a .dev or .app domain, your browser may ask Google Registry directly and send the verdict back to Domain Hound. | If the hosted service cannot check a .dev or .app domain, your browser may ask Google Registry directly. The browser then sends the verdict back to Domain Hound. | 8 |
-| `privacy/index.html:99` | We send up to three emails per domain: one to confirm, one about 5 days before the domain is due for release, and one when it becomes available. | Up to three emails per domain. One to confirm, one about 5 days before it frees up, and one the day it's available. | 7 |
-| `privacy/index.html:101` | Every watch email has a link to see and stop your watches and a one-click link to erase your address, watches and news subscription. | Every watch email has a link to see and stop your watches. A one-click link erases your address, watches and news subscription. | 8 |
-| `privacy/index.html:112` | We keep a record of when you said yes, where you signed up (site or assistant) and the exact words you agreed to. | We record when you said yes and where you signed up (site or assistant). We also keep the exact words you agreed to. | 8 |
-| `privacy/index.html:135` | Its privacy policy describes EU standard contract clauses and the EU-US Data Privacy Framework for transfers to the US. | For US transfers, its privacy policy describes EU standard contract clauses and the EU-US Data Privacy Framework. | 8 |
 
 ## Terms
 
-| File:line | Before | After | Rule |
-| --- | --- | --- | --- |
-| `terms/index.html:47` | Domain Hound is a free service from BrightBoard AS, organisation number 935 969 034, Middelthuns gate 13C, 0368 Oslo, Norway. | Domain Hound is a free service from BrightBoard AS (organisation number 935 969 034). Our address is Middelthuns gate 13C, 0368 Oslo, Norway. | 8 |
-| `terms/index.html:51` | You buy directly from the registrar at its checkout price. | You buy at the shop. Its checkout price applies. | 7 |
-| `terms/index.html:63` | To the extent the law allows, BrightBoard AS is not liable for losses arising from your use of Domain Hound or reliance on its results. | Where law allows, BrightBoard AS is not liable for losses from using Domain Hound or relying on its results. | 8 |
+Restored `terms/index.html` byte for byte from `fix/two-watch-alerts`, including the original company name, organisation number and full address at `terms/index.html:47`.
 
 ## Data downloads
 
@@ -216,7 +204,7 @@ The referral wording now matches the audited hosted Worker. The browser still re
 
 ## Tests
 
-Ran the repository’s GitHub Actions checks locally with `DOMAIN_HOUND_OPEN=off` and Playwright Core 1.65.1. The browser tests keep exact wording checks for the hero, availability verdict, watch form and disclosure, and keep the existing link and redirect assertions.
+Reran the repository’s GitHub Actions checks after the legal restore with `DOMAIN_HOUND_OPEN=off` and Playwright Core 1.65.1. The browser tests keep exact wording checks for the hero, availability verdict, watch form and disclosure, and keep the existing link and redirect assertions. The legal pages had no assertions tied to the revised wording.
 
 ### Updated assertions
 
@@ -233,7 +221,7 @@ Ran the repository’s GitHub Actions checks locally with `DOMAIN_HOUND_OPEN=off
 
 - IndexNow dry run validated 25 sitemap URLs.
 - The workflow’s HTML character and local-link checks passed.
-- The copy comparison found identical HTML markup outside description values, identical URLs and the same line counts across the 26 edited source and test files.
+- The branch comparison confirmed exact Terms and a single approved package-name change in Privacy. The legal restore touched only those two pages and this report.
 - Offline design-check for home returned PASS. It measured 56 words on the first screen at 390 px.
 - Offline design-check for search returned PASS. It measured 64 words on the first screen at 390 px.
 - Search produced the same design warnings as the starting revision, including type sizes, focus contrast and hero word count. The final home render warned about focus contrast and desktop layout shift. The local browser tests checked results and watch signup at phone and desktop widths.
@@ -243,7 +231,7 @@ Ran the repository’s GitHub Actions checks locally with `DOMAIN_HOUND_OPEN=off
 
 ```text
 $ DOMAIN_HOUND_OPEN=off node --test tests/*.test.cjs
-✔ /watch/ signup at 1440px (722.078833ms)
+✔ /watch/ signup at 1440px (342.107958ms)
 ℹ tests 106
 ℹ suites 0
 ℹ pass 106
@@ -251,12 +239,12 @@ $ DOMAIN_HOUND_OPEN=off node --test tests/*.test.cjs
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 52607.524167
+ℹ duration_ms 47726.463375
 
 $ DOMAIN_HOUND_OPEN=off python3 -B -m unittest discover -s tests -p 'test_sf_*.py'
 ..
 ----------------------------------------------------------------------
-Ran 2 tests in 0.002s
+Ran 2 tests in 0.001s
 
 OK
 ```
