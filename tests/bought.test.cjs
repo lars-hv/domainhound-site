@@ -89,7 +89,7 @@ test('the homepage offers a domain check and one setup block with the naming gui
     assert.equal(await hero.locator('.subline').innerText(),
       "Available? Buy at the cheapest shop. Taken? We email you the day it's available.");
     assert.equal(await hero.getByRole('button', { name: 'Check', exact: true }).count(), 1);
-    assert.equal(await hero.getByRole('textbox', { name: 'Is your .com free?', exact: true }).count(), 1);
+    assert.equal(await hero.getByRole('textbox', { name: 'Sniff out your .com.', exact: true }).count(), 1);
     assert.equal(await page.locator('footer a[href*="spaceship.com"]').count(), 0);
 
     const setup = page.locator('[data-section="steps"] #install');

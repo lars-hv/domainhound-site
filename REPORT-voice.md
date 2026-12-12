@@ -11,6 +11,7 @@ The referral wording now matches the audited hosted Worker. The browser still re
 | `index.html:9`, `index.html:16`, `index.html:21`, `index.html:47` | Buy opens the shop. | You buy at the shop. | 7 |
 | `index.html:56` | Never buys without your yes. | Never buys without you. | 7 |
 | `index.html:101` | Free? Buy it at the cheapest shop. Taken? We email you when it's free. | Available? Buy at the cheapest shop. Taken? We email you the day it's available. | 1, 7 |
+| `index.html:106`, `search/index.html:51` | Is your .com free? | Sniff out your .com. | Lars approved on 12 Dec 2026 (“ok good 1”). |
 | `index.html:214` | Money never changes what we recommend. Some shops pay us a small referral; you pay the same price. | Some links earn us a referral fee. You pay the same, and it never changes what we recommend. | 7 |
 | `index.html:222` | It does all the work. You only say yes. | It does all the work. Never buys without you. | 7 |
 
@@ -193,7 +194,6 @@ Restored `terms/index.html` byte for byte from `fix/two-watch-alerts`, including
 
 ## Needs Lars
 
-- **Home and search form labels.** The approved “Is your .com free?” stays in `index.html:106` and `search/index.html:51`. A “Is your .com still available?” or B “Can you still get the .com?”
 - **Comparison guide headline.** “Which domain name MCP server fits?” stays in the headline, title and structured metadata at `guides/best-domain-name-mcp-servers/index.html:7,13,31,37,70`, and in the corresponding heading at `llms-full.txt:169`. “Compare domain tools for your agent” now labels links to it.
 - **Home timing and coverage.** “A buyable name, fully checked, in under a minute.” at `index.html:224` has no dated timing evidence in the audit. Confirm the timing and coverage together with “Every name against the registry, app stores and trademarks” at `index.html:127`.
 - **Shop count and “cheapest.”** The home progress copy promises six shops at `assets/domain-box.mjs:192` before the result returns a shop count. The home card ranks eligible links by first-year price and search uses the three-year total for its “Cheapest” label. Confirm the intended promise in `index.html:101` and `assets/search.mjs:72`.
