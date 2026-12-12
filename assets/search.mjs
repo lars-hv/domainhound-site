@@ -238,7 +238,7 @@ function nameCard(name, items, best, { suggestion, priceDate, requested, showNam
       line.append(' ', watch);
     }
     const next = el('span', 'taken-next', 'Watch an ending, ');
-    next.append(link('ask your agent to draft an offer', '#install'), ', or ', link('hunt for another name', '#name'), '.');
+    next.append(link('ask your agent to draft an offer', '#install'), ', or ', link('hunt for another name', '#name'), ". We email you the day it's available.");
     line.append(' ', next);
     group.append(line);
     card.append(group);
@@ -864,7 +864,7 @@ function renderPage(mode, input, response, signal) {
     const watch = link('Watch it', '/watch/?domain=' + encodeURIComponent(exact));
     watch.setAttribute('aria-label', 'Watch ' + exact);
     const actions = el('p', 'requested-actions');
-    actions.append(watch, ' or ', link('ask your agent to draft an offer', '#install'), '.');
+    actions.append(watch, ". We email you the day it's available. Or ", link('ask your agent to draft an offer', '#install'), '.');
     head.append(actions);
   } else if (exact && requested?.status === 'reserved') {
     page.append(el('p', 'hunt-status', exact + ' is reserved by the registry.'));

@@ -92,7 +92,7 @@ async function checkWatch({ width }) {
   assert(!news?.checked && !email.value, 'Future signups must start empty and unticked');
 
   form.querySelector('summary').click();
-  assert(form.querySelector('details').open && /up to four emails per domain/i.test(form.innerText), 'Show the email cap');
+  assert(form.querySelector('details').open && /up to three emails per domain/i.test(form.innerText), 'Show the email cap');
   assert(/stop news, stop a watch, or erase your address and watches/i.test(form.innerText), 'Explain signed-link controls');
   assert(new URL(form.querySelector('.watch-help a').href).pathname.endsWith('/privacy/'), 'Privacy link broken');
 }

@@ -37,7 +37,7 @@ function validPrice(offer) {
     numericPrices.every(key => Number.isFinite(offer[key]) && offer[key] >= 0);
 }
 
-const referralDisclosure = 'We may earn a referral. It never changes the order.';
+const referralDisclosure = 'Some links earn us a referral fee. You pay the same, and it never changes what we recommend.';
 
 function parseHttpsUrl(value) {
   if (typeof value !== 'string') return null;

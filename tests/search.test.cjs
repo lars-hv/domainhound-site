@@ -178,7 +178,7 @@ async function search(page, mode, value) {
     await page.getByRole('button', { name: 'Find my domain', exact: true }).click();
     return;
   }
-  await page.getByRole('textbox', { name: 'Is your .com free?', exact: true }).fill(value);
+  await page.getByRole('textbox', { name: 'Sniff out your .com.', exact: true }).fill(value);
   const wanted = mode === 'name' ? 'Name search' : 'Name ideas';
   if (await page.locator('#search-hint-text').textContent() !== wanted) {
     await page.getByRole('button', { name: mode === 'name' ? 'Search as a name' : 'Search as an idea' }).click();
@@ -281,7 +281,7 @@ for (const width of [390, 1440]) {
   test('search page and installer at ' + width + 'px', async t => {
     const { page } = await openPage(t, () => assert.fail('Unexpected search'), { width });
     const hero = page.locator('.hero');
-    const field = hero.getByRole('textbox', { name: 'Is your .com free?', exact: true });
+    const field = hero.getByRole('textbox', { name: 'Sniff out your .com.', exact: true });
     const submit = hero.getByRole('button', { name: 'Check', exact: true });
     await field.waitFor();
     await page.evaluate(() => document.fonts.ready);
@@ -491,7 +491,7 @@ test('search results send only categories for impressions, shops, and guides', a
 
 for (const width of [320, 390, 1440]) {
   test('website referral links and Buy counts at ' + width + 'px', async t => {
-    const disclosure = 'We may earn a referral. It never changes the order.';
+    const disclosure = 'Some links earn us a referral fee. You pay the same, and it never changes what we recommend.';
     for (const enabled of [false, true]) {
       const reply = checkReply();
       const row = reply.domains[0];
@@ -608,7 +608,7 @@ test('the one-box field starts at one line and grows to fit an idea', async t =>
   for (const pathname of ['/', '/bought/', '/search/']) {
     await page.goto(site + pathname);
     await page.waitForURL(site + (pathname === '/bought/' ? '/#proof' : pathname));
-    const field = page.getByRole('textbox', { name: 'Is your .com free?' });
+    const field = page.getByRole('textbox', { name: 'Sniff out your .com.' });
     const initial = await field.boundingBox();
     assert.equal(await field.evaluate(node => getComputedStyle(node).resize), 'none');
     assert.ok(initial.height >= 44 && initial.height <= 52, pathname);
@@ -924,7 +924,7 @@ test('editing the main field stops a pending second shortlist', async t => {
   await page.getByRole('button', { name: 'Find more names' }).click();
   const results = page.locator('#search-results');
   await results.getByText(collectingNames, { exact: true }).waitFor();
-  await page.getByRole('textbox', { name: 'Is your .com free?', exact: true }).fill('Cedar');
+  await page.getByRole('textbox', { name: 'Sniff out your .com.', exact: true }).fill('Cedar');
   assert.equal(await results.getByText(collectingNames, { exact: true }).count(), 0);
   release();
   await page.waitForLoadState('networkidle');
@@ -1162,7 +1162,7 @@ test('the hint follows typing and one click switches name and idea before, durin
     assert.deepEqual(call.body, { method: 'site', idea: 'my trip app' });
     return { json: ideas([['Railnest', 'railnest.com']]) };
   });
-  const field = page.getByRole('textbox', { name: 'Is your .com free?', exact: true });
+  const field = page.getByRole('textbox', { name: 'Sniff out your .com.', exact: true });
   const hint = page.locator('#search-hint-text');
   const toIdea = page.getByRole('button', { name: 'Search as an idea' });
   const toName = page.getByRole('button', { name: 'Search as a name' });
@@ -1440,7 +1440,7 @@ test('a taken exact domain without a sale shows only its original actions after 
   await search(page, 'name', 'mapfern.ai');
   await header.getByRole('heading', { name: 'mapfern.ai is taken.' }).waitFor();
   assert.equal((await header.innerText()).replace(/\s+/g, ' '),
-    'mapfern.ai is taken. Watch it or ask your agent to draft an offer.');
+    "mapfern.ai is taken. Watch it. We email you the day it's available. Or ask your agent to draft an offer.");
 });
 
 test('when all checked endings are taken, Find new names runs an idea search for the same word', async t => {
@@ -1494,7 +1494,7 @@ test('editing a taken name aborts its close-name lookups before the next search'
   await search(page, 'name', 'Mapfern');
   await started;
   const results = page.locator('#search-results');
-  await page.getByRole('textbox', { name: 'Is your .com free?' }).fill('Trail');
+  await page.getByRole('textbox', { name: 'Sniff out your .com.' }).fill('Trail');
   await results.waitFor({ state: 'hidden' });
   await search(page, 'name', 'Trailfin');
   await results.locator('.best-domain').getByText('trailfin.com', { exact: true }).waitFor();
@@ -1958,7 +1958,7 @@ for (const pathname of ['/', '/bought/']) {
       await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
       await page.goto(site + pathname);
       await page.waitForURL(site + (pathname === '/bought/' ? '/#proof' : pathname));
-      const field = page.getByRole('textbox', { name: 'Is your .com free?' });
+      const field = page.getByRole('textbox', { name: 'Sniff out your .com.' });
       const check = page.getByRole('button', { name: 'Check', exact: true });
       const capture = async state => {
         if (!process.env.HOUND_BOX_SHOTS || width === 320) return;
@@ -1968,7 +1968,7 @@ for (const pathname of ['/', '/bought/']) {
       };
       await field.fill('ClearSlot');
       await check.click();
-      await page.getByRole('heading', { name: 'clearslot.com is free.' }).waitFor();
+      await page.getByRole('heading', { name: 'clearslot.com is available.' }).waitFor();
       const shop = page.getByRole('link', { name: 'Buy at Spaceship', exact: true });
       assert.equal(await shop.getAttribute('href'), price('clearslot.com').buyUrl);
       await page.getByText('$6.25 first year at Spaceship, the cheapest of 3 shops. Renews at $16.50.',
@@ -1977,7 +1977,7 @@ for (const pathname of ['/', '/bought/']) {
       await field.fill('runwaykeeper.com');
       await check.click();
       await page.getByRole('heading', { name: 'runwaykeeper.com is taken.' }).waitFor();
-      const alertForm = page.getByRole('form', { name: 'Get a free email when it comes free.', exact: true });
+      const alertForm = page.getByRole('form', { name: "We email you the day it's available.", exact: true });
       const email = alertForm.getByRole('textbox', { name: 'Email', exact: true });
       const submit = alertForm.getByRole('button', { name: 'Email me', exact: true });
       assert.equal(await email.getAttribute('placeholder'), 'you@company.com');
@@ -2020,14 +2020,14 @@ for (const pathname of ['/', '/bought/']) {
         email: 'founder@example.com', domain: 'runwaykeeper.com', source: 'site', website: ''
       });
     }
-    const field = page.getByRole('textbox', { name: 'Is your .com free?' });
+    const field = page.getByRole('textbox', { name: 'Sniff out your .com.' });
     limited = true;
     await field.fill('ClearSlot');
     await field.press('Enter');
     await page.getByText('The Hound is busy. Try again in a moment.').waitFor();
     limited = false;
     await field.press('Enter');
-    await page.getByRole('heading', { name: 'clearslot.com is free.' }).waitFor();
+    await page.getByRole('heading', { name: 'clearslot.com is available.' }).waitFor();
     await field.fill('An app that helps founders schedule meetings.');
     await field.press('Enter');
     await page.getByRole('link', { name: /clearslot\.com/i }).waitFor();
@@ -2062,7 +2062,7 @@ test('an exact-domain verdict is usable while other endings are still being chec
     return route.fulfill({ json: reply });
   });
   await page.goto(site);
-  const field = page.getByRole('textbox', { name: 'Is your .com free?' });
+  const field = page.getByRole('textbox', { name: 'Sniff out your .com.' });
   await field.fill('runwaykeeper.com');
   await field.press('Enter');
   await page.getByRole('button', { name: 'Email me', exact: true }).waitFor();
@@ -2093,7 +2093,7 @@ test('a failed exact .si lookup keeps the available endings and watch form', asy
     return route.fulfill({ json: bareReply(name) });
   });
   await page.goto(site);
-  const field = page.getByRole('textbox', { name: 'Is your .com free?' });
+  const field = page.getByRole('textbox', { name: 'Sniff out your .com.' });
   await field.fill('mapfern');
   await field.press('Enter');
   await page.getByRole('link', { name: 'mapfern.io · $6.25 at Spaceship' }).waitFor();
@@ -2110,7 +2110,7 @@ test('the inline box never sells a premium, unconfirmed or incompletely priced d
   await page.route('**/v1/check?*', route => route.fulfill({ json: reply }));
   await page.goto(site);
   const check = page.getByRole('button', { name: 'Check', exact: true });
-  await page.getByRole('textbox', { name: 'Is your .com free?' }).fill(domain);
+  await page.getByRole('textbox', { name: 'Sniff out your .com.' }).fill(domain);
   for (const [changes, expected] of [
     [{ premium: 'Registry premium' }, 'Registry premium'],
     [{ premium: null, prices: [price(domain, { renewalUsd: null })] }, 'No standard price listed.'],

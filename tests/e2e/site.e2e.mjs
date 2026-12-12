@@ -713,7 +713,7 @@ async function runViewport(browser, engine, width, watchWorker) {
       assert.ok(!(await news.getAttribute('required')));
       await shot('watch');
       await page.getByText('What emails will I get?', { exact: true }).click();
-      await page.getByText(/Up to four emails per domain/).waitFor();
+      await page.getByText(/Up to three emails per domain/).waitFor();
       await domain.fill('no-ending');
       await button.click();
       await page.getByText('Enter a domain like brightname.com.', { exact: true }).waitFor();

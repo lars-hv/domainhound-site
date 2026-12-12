@@ -31,7 +31,7 @@ function watchForm(domain) {
   form.noValidate = true;
   form.setAttribute('aria-labelledby', 'alert-heading');
   form.innerHTML = `
-    <h3 id="alert-heading">Get a free email when it comes free.</h3>
+    <h3 id="alert-heading">We email you the day it's available.</h3>
     <input type="hidden" id="watch-domain">
     <div class="watch-field">
       <label for="watch-email" class="visually-hidden">Email</label>
@@ -93,7 +93,7 @@ async function alternatives(container, response, requested, signal) {
     const choices = availableOffers([...rows, ...variants]).sort((a, b) =>
       rank(a.item.domain) - rank(b.item.domain) || byPrice(a.offer, b.offer) || a.item.domain.localeCompare(b.item.domain)
     ).slice(0, 6);
-    showOptions(container, choices, 'Free right now');
+    showOptions(container, choices, 'Available now');
     return choices.length;
   }
 
@@ -130,7 +130,7 @@ function renderDomain(answer, response, value, signal) {
   const item = response.items.find(row => row.domain === exact);
   if (!item || !['available', 'taken'].includes(item.status)) throw new Error('Unconfirmed domain');
   const taken = item.status === 'taken';
-  const title = el('h2', '', exact + (taken ? ' is taken.' : ' is free.'));
+  const title = el('h2', '', exact + (taken ? ' is taken.' : ' is available.'));
   title.tabIndex = -1;
   answer.append(title);
   if (form.contains(document.activeElement)) title.focus({ preventScroll: true });
