@@ -491,7 +491,7 @@ test('search results send only categories for impressions, shops, and guides', a
 
 for (const width of [320, 390, 1440]) {
   test('website referral links and Buy counts at ' + width + 'px', async t => {
-    const disclosure = 'We may earn a referral. It never changes the order.';
+    const disclosure = 'Some links earn us a referral fee. You pay the same, and it never changes what we recommend.';
     for (const enabled of [false, true]) {
       const reply = checkReply();
       const row = reply.domains[0];
@@ -1440,7 +1440,7 @@ test('a taken exact domain without a sale shows only its original actions after 
   await search(page, 'name', 'mapfern.ai');
   await header.getByRole('heading', { name: 'mapfern.ai is taken.' }).waitFor();
   assert.equal((await header.innerText()).replace(/\s+/g, ' '),
-    'mapfern.ai is taken. Watch it or ask your agent to draft an offer.');
+    "mapfern.ai is taken. Watch it. We email you the day it's available. Or ask your agent to draft an offer.");
 });
 
 test('when all checked endings are taken, Find new names runs an idea search for the same word', async t => {
@@ -1968,7 +1968,7 @@ for (const pathname of ['/', '/bought/']) {
       };
       await field.fill('ClearSlot');
       await check.click();
-      await page.getByRole('heading', { name: 'clearslot.com is free.' }).waitFor();
+      await page.getByRole('heading', { name: 'clearslot.com is available.' }).waitFor();
       const shop = page.getByRole('link', { name: 'Buy at Spaceship', exact: true });
       assert.equal(await shop.getAttribute('href'), price('clearslot.com').buyUrl);
       await page.getByText('$6.25 first year at Spaceship, the cheapest of 3 shops. Renews at $16.50.',
@@ -1977,7 +1977,7 @@ for (const pathname of ['/', '/bought/']) {
       await field.fill('runwaykeeper.com');
       await check.click();
       await page.getByRole('heading', { name: 'runwaykeeper.com is taken.' }).waitFor();
-      const alertForm = page.getByRole('form', { name: 'Get a free email when it comes free.', exact: true });
+      const alertForm = page.getByRole('form', { name: "We email you the day it's available.", exact: true });
       const email = alertForm.getByRole('textbox', { name: 'Email', exact: true });
       const submit = alertForm.getByRole('button', { name: 'Email me', exact: true });
       assert.equal(await email.getAttribute('placeholder'), 'you@company.com');
@@ -2027,7 +2027,7 @@ for (const pathname of ['/', '/bought/']) {
     await page.getByText('The Hound is busy. Try again in a moment.').waitFor();
     limited = false;
     await field.press('Enter');
-    await page.getByRole('heading', { name: 'clearslot.com is free.' }).waitFor();
+    await page.getByRole('heading', { name: 'clearslot.com is available.' }).waitFor();
     await field.fill('An app that helps founders schedule meetings.');
     await field.press('Enter');
     await page.getByRole('link', { name: /clearslot\.com/i }).waitFor();

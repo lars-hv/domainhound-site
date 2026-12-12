@@ -60,7 +60,7 @@ approval_mode = "approve"</code></pre>
     <h2 id="local">Run the npm package locally</h2>
     <p>Use Node.js 20 or later. Choose this setup if you also want the package’s tools for purchases you approve, DNS, or domain renewals.</p>
     <pre aria-label="Local install command"><code>codex mcp add domain-hound -- npx -y domain-hound</code></pre>
-    <p>If the first launch times out while npm downloads the package, add <code>startup_timeout_sec = 30</code> to the existing <code>[mcp_servers.domain-hound]</code> section in <code>~/.codex/config.toml</code>.</p>
+    <p>The first launch may time out while npm downloads the package. If it does, add <code>startup_timeout_sec = 30</code> to the existing <code>[mcp_servers.domain-hound]</code> section in <code>~/.codex/config.toml</code>.</p>
   </section>
   <section aria-labelledby="verify">
     <h2 id="verify">Verify the connection</h2>

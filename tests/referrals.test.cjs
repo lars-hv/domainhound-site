@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 const worker = 'https://domainhound-mcp.domainhound.workers.dev';
 const domain = 'mapfern.com';
-const disclosure = 'We may earn a referral. It never changes the order.';
+const disclosure = 'Some links earn us a referral fee. You pay the same, and it never changes what we recommend.';
 const go = worker + '/go/spaceship?d=' + domain + '&s=website';
 const direct = 'https://shop.example/search?q=' + domain;
 const quote = { shop: 'Spaceship', minimumYears: 1, firstYearUsd: 10, firstPaymentUsd: 10,
