@@ -95,6 +95,10 @@ test('the homepage offers a domain check and one setup block with the naming gui
     const setup = page.locator('[data-section="steps"] #install');
     assert.equal(await page.getByText('Use it in your AI chat. Free.', { exact: true }).count(), 1);
     assert.equal(await setup.getByText('Use it in your AI chat. Free.', { exact: true }).count(), 1);
+    const addToClaude = setup.getByRole('link', { name: 'Add to Claude', exact: true });
+    assert.equal(await page.getByRole('link', { name: 'Add to Claude', exact: true }).count(), 1);
+    assert.equal(await addToClaude.getAttribute('href'),
+      'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Domain%20Hound&connectorUrl=https%3A%2F%2Fmcp.domainhound.dev%2Fmcp');
     for (const [client, domainCheck, mobilePath] of [
       ['claude', 'Use Domain Hound to check if example.com is available.', /Connect on web or desktop\.\s+Use on iOS or Android/],
       ['chatgpt', 'Is brightboard.com available?', /Custom MCP setup is web-only/],
