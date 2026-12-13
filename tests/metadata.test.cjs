@@ -28,8 +28,13 @@ test('the approved home page places its setup links in one block', () => {
     ['Organization', 'WebSite', 'SoftwareApplication', 'SoftwareSourceCode']);
   assert.ok(home.includes('/assets/front/assets/huntsman-hound-barking.webp'));
   assert.equal(home.match(/id="install"/g)?.length, 1);
-  for (const href of ['https://claude.ai/directory/domain-hound', '/docs/chatgpt/', '/docs/codex/', '/docs/claude/']) {
-    assert.equal(home.split(`href="${href}"`).length - 1, 1, href);
+  for (const [href, count] of [
+    ['https://claude.ai/directory/domain-hound', 2],
+    ['/docs/chatgpt/', 1],
+    ['/docs/codex/', 1],
+    ['/docs/claude/', 1],
+  ]) {
+    assert.equal(home.split(`href="${href}"`).length - 1, count, href);
   }
   assert.equal(home.match(/<form\b/g)?.length, 1);
   assert.match(home, /href="#domain-check"/);
