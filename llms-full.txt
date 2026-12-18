@@ -388,7 +388,7 @@ Exact matches in our US word mark sample · Checked 2026-11-25 UTC
 
 The table shows exact matches from the dated sample. Open the registry record for its current status and listed goods.
 
-Domain Hound measurements · [Historical CSV](https://domainhound.dev/data/2026-11-25/tables/trademark-check-before-naming.csv) · [Lookup data](https://domainhound.dev/data/2026-11-25/name-screens.json) · [USPTO clearance guidance](https://www.uspto.gov/trademarks/search&#47;comprehensive-clearance-search-similar-trademarks) · [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability) · [Norwegian Industrial Property Office register](https://search.patentstyret.no/)
+Domain Hound measurements · [Historical CSV](https://domainhound.dev/data/2026-11-25/tables/trademark-check-before-naming.csv) · [Lookup data](https://domainhound.dev/data/2026-11-25/name-screens.json) · [USPTO clearance guidance](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks) · [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability) · [Norwegian Industrial Property Office register](https://search.patentstyret.no/)
 
 ### How Domain Hound does it
 
