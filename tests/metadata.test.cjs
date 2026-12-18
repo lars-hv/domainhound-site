@@ -26,14 +26,14 @@ test('the approved home page places its setup links in one block', () => {
   const graph = JSON.parse(home.match(/<script type="application\/ld\+json">([^]*?)<\/script>/)[1]);
   assert.deepEqual(graph['@graph'].map(entity => entity['@type']),
     ['Organization', 'WebSite', 'SoftwareApplication', 'SoftwareSourceCode']);
-  assert.ok(home.includes('/assets/front/assets/huntsman-hound-barking.webp'));
+  assert.ok(home.includes('/assets/front/assets/rider-and-pack.webp'));
   assert.equal(home.match(/id="install"/g)?.length, 1);
-  for (const href of ['https://claude.ai/directory/domain-hound', '/docs/chatgpt/', '/docs/codex/', '/docs/claude/']) {
+  for (const href of ['https://claude.ai/directory/domain-hound', '/docs/chatgpt/', '/setup/#terminal', '/setup/']) {
     assert.equal(home.split(`href="${href}"`).length - 1, 1, href);
   }
   assert.equal(home.match(/<form\b/g)?.length, 1);
-  assert.match(home, /href="#domain-check"/);
-  assert.match(home, /<section\b[^>]*\bid="proof"/);
+  assert.match(home, /id="domain-check"/);
+  assert.match(home, /<iframe\b[^>]*\bid="proof"/);
 });
 
 test('search and installation pages are indexed and the docs index lists each guide', () => {

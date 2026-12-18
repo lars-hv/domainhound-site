@@ -23,12 +23,9 @@
   <meta name="twitter:image" content="https://domainhound.dev/assets/social-preview.png">
   <link rel="icon" href="/assets/hound-mark.svg" type="image/svg+xml">
   <meta name="domain-hound-api" content="https://domainhound-mcp.domainhound.workers.dev">
-  <link rel="stylesheet" href="/assets/front/structure.css">
-  <link rel="stylesheet" href="/assets/front/focal.css">
-  <link rel="stylesheet" href="/assets/front/skins/hunt.css">
-  <link rel="stylesheet" href="/assets/front/skins/domain-hound.css">
-  <link rel="stylesheet" href="/bought/bought.css">
+  <link rel="stylesheet" href="/assets/system.css">
   <link rel="stylesheet" href="/assets/domain-box.css">
+  <script type="module" src="/assets/front/home.mjs"></script>
   <script type="module" src="/assets/domain-box.mjs"></script>
   <script type="application/ld+json">
   {
@@ -90,185 +87,60 @@
   }
   </script>
 </head>
-<body class="kit-layout">
-  <a class="skip-link" href="#main">Skip to content</a>
-  <main id="main">
-    <section class="band-paper" data-section="hero" aria-labelledby="hero-title">
-      <div class="wrap">
-        <header class="stack">
-          <span class="brand"><img src="/assets/front/assets/primary-paper.svg" alt="Domain Hound" width="275" height="101"></span>
-          <p class="kicker"><em>The .com is taken. Again.</em></p>
-          <h1 id="hero-title">NAME IT ALREADY.</h1>
-          <p class="subline">Available? Buy at the cheapest shop. Taken? We email you the day it's available.</p>
+<body class="page home">
+  <main>
+    <div class="card" data-section="hero">
+      <div class="column stack hero domain-box">
+        <header class="mast stack">
+          <img class="logo" src="/assets/front/assets/primary-paper.svg" width="275" height="101" alt="Domain Hound" fetchpriority="high">
+          <h1>Get the .com you want.</h1>
+          <p>Check any name. Taken? We watch it and email you the day it's available. Already own domains? We show what you overpay.</p>
         </header>
-        <div class="kit-hero">
-          <div class="form-card stack domain-box">
-            <form class="watch-field" action="/search/">
-              <label for="domain-check">Sniff out your .com.</label>
-              <div class="watch-controls">
-                <textarea id="domain-check" rows="1" enterkeyhint="search" name="q" placeholder="Name, domain or idea" maxlength="400" required autocapitalize="none" spellcheck="false"></textarea>
-                <button class="action" type="submit">Check</button>
-              </div>
-              <p class="small">Free. No account needed.</p>
-            </form>
-            <p class="domain-status small" role="status"></p>
-            <div class="domain-answer stack" hidden></div>
-          </div>
-          <img class="rider" src="/assets/front/assets/rider-and-pack.webp" width="2172" height="724" fetchpriority="high" alt="">
-        </div>
-      </div>
-    </section>
-
-    <section class="band band-paper" data-section="steps" aria-labelledby="steps-title">
-      <div class="wrap">
-        <h2 id="steps-title">No name yet? Let your AI find it.</h2>
-        <ol class="step-list numbered" role="list">
-          <li><h3>You ask.</h3><p>Tell your AI what you are building. That's your only job.</p></li>
-          <li><h3>It names.</h3><p><span class="keep-word">The Hound</span> comes up with strong names for you.</p></li>
-          <li><h3>It checks.</h3><p>Every name against the registry, app stores and trademarks.</p></li>
-          <li><h3>It finds the deal.</h3><p>You get names you can buy, cheapest shop first, renewal included.</p></li>
-        </ol>
-        <div class="form-card stack setup-group" id="install" tabindex="-1">
-          <p id="setup-label"><strong>Use it in your AI chat. Free.</strong></p>
-          <nav class="cluster setup-links" aria-labelledby="setup-label">
-            <a class="action" href="https://claude.ai/directory/domain-hound" target="_blank" rel="noopener" data-client="claude">Claude</a>
-            <a class="action" href="/docs/chatgpt/" data-client="chatgpt">ChatGPT</a>
-            <a class="action" href="/docs/codex/" data-client="codex">Codex</a>
-          </nav>
-          <p class="small"><a href="/docs/claude/">Setup guide</a></p>
-        </div>
-      </div>
-    </section>
-
-    <section class="band band-brand" id="proof" data-section="proof" aria-labelledby="proof-title">
-      <div class="wrap">
-        <p class="stamp" id="ask-title">THE REAL CHAT · <time datetime="2026-12-04">4 DEC 2026</time></p>
-        <h2 id="proof-title">An AI named our product and bought the .com.</h2>
-        <div class="split ask-layout">
-          <figure>
-            <div class="phone" data-focal="phone">
-              <template shadowrootmode="open">
-                <link rel="stylesheet" href="/assets/front/structure.css">
-                <link rel="stylesheet" href="/assets/front/focal.css">
-                <link rel="stylesheet" href="/assets/front/skins/hunt.css">
-                <link rel="stylesheet" href="/assets/front/skins/domain-hound.css">
-                <link rel="stylesheet" href="/bought/bought.css">
-                <div class="screen hunt-display">
-                  <div class="chat-canvas">
-                    <div class="status-bar" aria-hidden="true">
-                      <span>9:41</span><i class="island"></i>
-                      <svg viewBox="0 0 53 13" fill="currentColor" aria-hidden="true">
-                        <path d="M0 9h2.5v3H0zm4-2.5h2.5V12H4zM8 4h2.5v8H8zm4-3h2.5v11H12z"/>
-                        <path d="M18 4.6a9.4 9.4 0 0 1 13 0m-10.6 2.5a5.9 5.9 0 0 1 8.2 0m-5.8 2.4a2.4 2.4 0 0 1 3.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                        <rect x="35" y="2.5" width="15" height="8.5" rx="2" fill="none" stroke="currentColor"/>
-                        <rect x="36.6" y="4.1" width="11.8" height="5.3" rx="1"/><path d="M51 5v3" stroke="currentColor"/>
-                      </svg>
-                    </div>
-                    <div class="phone-content thread">
-                      <div class="message outgoing"><p class="bubble">Find a name for our AI CFO, with a .com we can buy.</p></div>
-                      <div class="message incoming">
-                        <p class="tool-chip"><span class="hound-emblem"><img src="/assets/front/assets/primary-paper.svg" alt="" width="275" height="101"></span>Domain Hound · sniffing names</p>
-                        <svg class="symbols" aria-hidden="true"><defs><path id="step-check" d="m3 8 3.3 3.4L13 4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></defs></svg>
-                        <ul class="hunt-progress">
-                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>Ledger, Runway and Tally .com taken</li>
-                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>App Store, Google Play and trademarks clear</li>
-                          <li><svg viewBox="0 0 16 16"><use href="#step-check"/></svg>6 shops compared</li>
-                        </ul>
-                        <div class="product-card reply">
-                          <p class="pick-label">Best pick</p>
-                          <strong class="mono"><a href="https://lookup.icann.org/en/lookup?name=runwaykeeper.com">runwaykeeper.com</a></strong>
-                          <p class="quote">Available · $9.68 first year · $10.88 after</p>
-                          <p class="registrar">Cheapest at Spaceship</p>
-                          <span class="yes">Buy at Spaceship</span>
-                        </div>
-                      </div>
-                      <div class="message outgoing"><p class="bubble">Yes, buy it.</p></div>
-                      <p class="message incoming receipt"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#step-check"/></svg>Bought in 9 seconds.</p>
-                    </div>
-                    <div class="phone-bottom composer" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>Ask anything</div>
-                    <div class="home-bar"></div>
-                  </div>
-                </div>
-              </template>
-            </div>
-            <figcaption>Condensed from our real chat in Claude, <time datetime="2026-12-04">4 Dec 2026</time>.</figcaption>
-          </figure>
-
-          <div class="price-card checks">
-            <h3>The same domain at 6 shops</h3>
-            <dl class="price-lines" aria-label="First-year prices">
-              <div class="cheapest"><dt>Spaceship</dt><dd>$9.68</dd></div>
-              <div><dt>Cloudflare</dt><dd>$11.17</dd></div>
-              <div><dt>Dynadot</dt><dd>$11.62</dd></div>
-              <div><dt>Gandi</dt><dd>$11.71</dd></div>
-              <div><dt>Porkbun</dt><dd>$11.81</dd></div>
-              <div><dt>Namecheap</dt><dd>$12.28</dd></div>
-            </dl>
-            <p class="checks-note">We paid $9.68 on 4 Dec. Other prices checked 26 Nov 2026.</p>
+        <div>
+          <form class="controls search" action="/search/" autocomplete="off">
+            <textarea id="domain-check" rows="1" enterkeyhint="search" name="q" aria-label="Type a name or a domain" placeholder="Type a name or a domain" maxlength="400" required autocapitalize="none" spellcheck="false"></textarea>
+            <button type="submit">Check</button>
+          </form>
+          <div class="small proof">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m3 10 4.5 4.5L17 5"/></svg>
+            <p>A founder cut their domain bill from $505 to $124 a year. Free to use.</p>
           </div>
         </div>
-      </div>
-    </section>
-
-    <div class="band-paper" data-section="trust">
-      <div class="wrap">
-        <p class="trust small">Some links earn us a referral fee. You pay the same, and it never changes what we recommend.</p>
+        <p class="domain-status small" role="status"></p>
+        <div class="domain-answer answer stack" hidden></div>
+        <img class="rider" src="/assets/front/assets/rider-and-pack.webp" width="2172" height="724" alt="" fetchpriority="high">
       </div>
     </div>
-
-    <section class="band band-brand" data-section="cta" aria-labelledby="close-title">
-      <div class="wrap split">
-        <div class="stack setup-group">
-          <h2 id="close-title">You hold the leash.</h2>
-          <p>It does all the work. Never buys without you.</p>
-          <p><a class="action" href="#domain-check">Check your .com</a></p>
-          <p class="small">A buyable name, fully checked, in under a minute.</p>
-        </div>
-        <div class="band-paper closing-art">
-          <img class="rider" src="/assets/front/assets/huntsman-hound-barking.webp" alt="Huntsman holding back a barking bloodhound" width="780" height="520" loading="lazy">
+    <div class="features" data-section="steps">
+      <div class="column">
+        <ul role="list">
+          <li><h2>Taken? We watch it.</h2><p>One email the day it's available. Free.</p></li>
+          <li><h2>Paying too much?</h2><p>See every renewal side by side, and which ones you can drop or move for less.</p></li>
+          <li><h2>Need a name?</h2><p>Ask Claude or ChatGPT. Domain Hound brings back names you can actually buy.</p></li>
+        </ul>
+        <div class="install" id="install" tabindex="-1">
+          <div class="controls">
+            <a class="button quiet" href="https://claude.ai/directory/domain-hound" target="_blank" rel="noopener" data-client="claude">Add to Claude</a>
+            <a class="button quiet" href="/docs/chatgpt/" data-client="chatgpt">Add to ChatGPT</a>
+          </div>
+          <a class="hit small" href="/setup/#terminal">Codex and Claude Code</a>
         </div>
       </div>
-    </section>
+    </div>
+    <!-- Keep the purchase replay on the original /bought/ deep link only. -->
+    <iframe id="proof" src="/bought/replay.html" loading="lazy" title="An AI named our product and bought the .com."></iframe>
   </main>
-  <footer class="site-foot" data-section="footer">
-    <div class="wrap foot">
-      <span class="small"><span class="keep-word">Domain Hound</span> by <span class="keep-word">BrightBoard</span></span>
-      <nav class="cluster" aria-label="Footer">
-        <a href="/guides/">Guides</a>
-        <span aria-hidden="true">·</span>
-        <a href="/privacy/">Privacy</a>
-        <span aria-hidden="true">·</span>
-        <a href="/terms/">Terms</a>
+  <footer>
+    <div class="column">
+      <p class="small">Some links earn us a referral fee. You pay the same, and it never changes what we recommend.</p>
+      <nav class="links">
+        <a href="/setup/">Setup</a> <span aria-hidden="true">·</span>
+        <a href="/privacy/">Privacy</a> <span aria-hidden="true">·</span>
+        <a href="/terms/">Terms</a> <span aria-hidden="true">·</span>
+        <span>BrightBoard AS, Oslo</span>
       </nav>
+      <p class="signature">Good dog.</p>
     </div>
   </footer>
-  <script type="module" src="/assets/front/home.mjs"></script>
-  <script type="module">
-    const phone = document.querySelector('[data-focal="phone"]');
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    if (phone.shadowRoot && !motion.matches) {
-      const observer = new IntersectionObserver(entries => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
-        observer.disconnect();
-        if (motion.matches) return;
-
-        const thread = phone.shadowRoot.querySelector('.thread');
-        const stages = thread.querySelectorAll('.outgoing, .tool-chip, .hunt-progress li, .reply, .receipt');
-        const animations = Array.from(stages, (stage, index) =>
-          stage.animate([{ opacity: 0 }, { opacity: 1 }], {
-            duration: 220, delay: index * 420, fill: 'backwards'
-          })
-        );
-        const finish = () => {
-          clearTimeout(timer);
-          animations.forEach(animation => animation.cancel());
-          motion.removeEventListener('change', finish);
-        };
-        const timer = setTimeout(finish, stages.length * 420 + 400);
-        motion.addEventListener('change', finish);
-      });
-      observer.observe(phone);
-    }
-  </script>
 </body>
 </html>

@@ -589,7 +589,7 @@ test('the single homepage ChatGPT link records an install click and opens a copy
   const { page } = await openPage(t, () => assert.fail('Unexpected search'));
   const mcp = 'https://mcp.domainhound.dev/mcp';
   await page.goto(site);
-  const link = page.getByRole('link', { name: 'ChatGPT', exact: true });
+  const link = page.getByRole('link', { name: 'Add to ChatGPT', exact: true });
   assert.equal(await link.count(), 1);
   await Promise.all([captureBeacon(page, 'install', ['chatgpt']), link.click()]);
   await page.waitForURL(site + '/docs/chatgpt/');
@@ -608,7 +608,7 @@ test('the one-box field starts at one line and grows to fit an idea', async t =>
   for (const pathname of ['/', '/bought/', '/search/']) {
     await page.goto(site + pathname);
     await page.waitForURL(site + (pathname === '/bought/' ? '/#proof' : pathname));
-    const field = page.getByRole('textbox', { name: 'Sniff out your .com.' });
+    const field = page.getByRole('textbox', { name: pathname === '/search/' ? 'Sniff out your .com.' : 'Type a name or a domain' });
     const initial = await field.boundingBox();
     assert.equal(await field.evaluate(node => getComputedStyle(node).resize), 'none');
     assert.ok(initial.height >= 44 && initial.height <= 52, pathname);
@@ -626,16 +626,21 @@ test('each Claude link opens the directory in a new tab beside one setup guide',
   for (const [pathname, destination] of [['/', '/'], ['/bought/', '/#proof'], ['/search/', '/search/']]) {
     await page.goto(site + pathname);
     await page.waitForURL(site + destination);
-    const guide = page.getByRole('link', { name: 'Setup guide', exact: true });
+    const home = pathname !== '/search/';
+    const guide = page.getByRole('link', { name: home ? 'Setup' : 'Setup guide', exact: true });
     assert.equal(await guide.count(), 1);
-    assert.equal(await guide.getAttribute('href'), '/docs/claude/');
-    const link = page.getByRole('link', { name: 'Claude', exact: true });
+    assert.equal(await guide.getAttribute('href'), home ? '/setup/' : '/docs/claude/');
+    const link = page.getByRole('link', { name: home ? 'Add to Claude' : 'Claude', exact: true });
     assert.equal(await link.count(), 1);
     const [popup] = await Promise.all([page.waitForEvent('popup'), link.click()]);
     await popup.waitForURL(directory);
     await popup.close();
     assert.equal(page.url(), site + destination);
     await guide.click();
+    if (home) {
+      assert.equal(await page.getByRole('link', { name: 'Add to Claude' }).getAttribute('href'), directory);
+      continue;
+    }
     const first = page.locator('main a').first();
     assert.equal(await first.innerText(), "Add it from Claude's directory");
     assert.equal(await first.getAttribute('href'), directory);
@@ -1958,7 +1963,7 @@ for (const pathname of ['/', '/bought/']) {
       await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
       await page.goto(site + pathname);
       await page.waitForURL(site + (pathname === '/bought/' ? '/#proof' : pathname));
-      const field = page.getByRole('textbox', { name: 'Sniff out your .com.' });
+      const field = page.getByRole('textbox', { name: 'Type a name or a domain' });
       const check = page.getByRole('button', { name: 'Check', exact: true });
       const capture = async state => {
         if (!process.env.HOUND_BOX_SHOTS || width === 320) return;
@@ -1971,29 +1976,39 @@ for (const pathname of ['/', '/bought/']) {
       await page.getByRole('heading', { name: 'clearslot.com is available.' }).waitFor();
       const shop = page.getByRole('link', { name: 'Buy at Spaceship', exact: true });
       assert.equal(await shop.getAttribute('href'), price('clearslot.com').buyUrl);
-      await page.getByText('$6.25 first year at Spaceship, the cheapest of 3 shops. Renews at $16.50.',
-        { exact: true }).waitFor();
-      await capture('free');
+      assert.deepEqual(await page.locator('tbody tr').first().locator('th, td').allInnerTexts(),
+        ['Spaceship', '$6.25', '$16.50\nRenewal jumps to $16.50', '$39.25']);
+      assert.ok(await page.locator('tbody th, tbody td').evaluateAll(cells => cells.every(cell => {
+        const text = document.createRange();
+        text.selectNode(cell.firstChild);
+        return text.getClientRects().length === 1;
+      })), 'the renewal warning leaves each price and shop name on one line');
+      await capture('available');
       await field.fill('runwaykeeper.com');
       await check.click();
       await page.getByRole('heading', { name: 'runwaykeeper.com is taken.' }).waitFor();
-      const alertForm = page.getByRole('form', { name: "We email you the day it's available.", exact: true });
-      const email = alertForm.getByRole('textbox', { name: 'Email', exact: true });
-      const submit = alertForm.getByRole('button', { name: 'Email me', exact: true });
-      assert.equal(await email.getAttribute('placeholder'), 'you@company.com');
+      const alertForm = page.getByRole('form', { name: 'Watch it', exact: true });
+      const email = alertForm.getByRole('textbox', { name: 'Your email', exact: true });
+      const submit = alertForm.getByRole('button', { name: 'Watch it', exact: true });
+      assert.equal(await email.getAttribute('placeholder'), 'Your email');
       assert.equal(await alertForm.locator('input[type="checkbox"]').count(), 0);
       const alternatives = page.locator('.domain-options a');
       await alternatives.nth(5).waitFor();
       await page.getByRole('link', { name: /^runwaykeeper.si ·/ }).waitFor();
-      assert.deepEqual(await alternatives.allTextContents(), [
+      assert.deepEqual(await alternatives.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))), [
         'runwaykeeper.ai · $6.25 at Spaceship', 'runwaykeeper.si · $6.25 at Spaceship',
         'runwaykeeper.io · $6.25 at Spaceship', 'runwaykeeper.dev · $3.00 at Spaceship',
         'runwaykeeper.app · $6.25 at Spaceship', 'getrunwaykeeper.com · $6.25 at Spaceship'
       ]);
+      assert.equal(await alternatives.first().innerText(), 'Spaceship');
+      assert.equal(await alternatives.first().getAttribute('href'), price('runwaykeeper.ai').buyUrl);
       assert.ok((await submit.boundingBox()).y < (await alternatives.first().boundingBox()).y);
       if (width < 400) {
         for (const [input, button] of [[field, check], [email, submit]]) {
-          assert.equal(Math.round((await input.boundingBox()).width), Math.round((await button.boundingBox()).width));
+          const fieldBox = await input.boundingBox();
+          const buttonBox = await button.boundingBox();
+          if (fieldBox.y === buttonBox.y) assert.ok(fieldBox.x + fieldBox.width < buttonBox.x);
+          else assert.equal(Math.round(fieldBox.width), Math.round(buttonBox.width));
           for (const control of [input, button]) {
             assert.ok((await control.boundingBox()).height >= 44);
             assert.ok(await control.evaluate(node => parseFloat(getComputedStyle(node).fontSize) >= 16));
@@ -2015,12 +2030,13 @@ for (const pathname of ['/', '/bought/']) {
         watchLimited = false;
       }
       await submit.click();
-      await page.getByText('Check your inbox to confirm.').waitFor();
+      await page.getByText('Check your inbox to start your watch.').waitFor();
+      assert.equal(await submit.isVisible(), false);
       assert.deepEqual(watches.at(-1), {
         email: 'founder@example.com', domain: 'runwaykeeper.com', source: 'site', website: ''
       });
     }
-    const field = page.getByRole('textbox', { name: 'Sniff out your .com.' });
+    const field = page.getByRole('textbox', { name: 'Type a name or a domain' });
     limited = true;
     await field.fill('ClearSlot');
     await field.press('Enter');
@@ -2062,16 +2078,16 @@ test('an exact-domain verdict is usable while other endings are still being chec
     return route.fulfill({ json: reply });
   });
   await page.goto(site);
-  const field = page.getByRole('textbox', { name: 'Sniff out your .com.' });
+  const field = page.getByRole('textbox', { name: 'Type a name or a domain' });
   await field.fill('runwaykeeper.com');
   await field.press('Enter');
-  await page.getByRole('button', { name: 'Email me', exact: true }).waitFor();
-  const email = page.getByRole('textbox', { name: 'Email', exact: true });
+  await page.getByRole('button', { name: 'Watch it', exact: true }).waitFor();
+  const email = page.getByRole('textbox', { name: 'Your email', exact: true });
   await email.fill('founder@example.com');
   release();
   const links = page.locator('.domain-options a');
   await links.nth(5).waitFor();
-  const domains = async () => (await links.allTextContents()).map(label => label.split(' · ')[0]);
+  const domains = async () => links.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label').split(' · ')[0]));
   assert.deepEqual(await domains(), ['runwaykeeper.ai', 'runwaykeeper.io', 'runwaykeeper.app',
     'runwaykeeper.co', 'runwaykeeper.dev', 'runwaykeeper.me']);
   releaseSi();
@@ -2093,11 +2109,11 @@ test('a failed exact .si lookup keeps the available endings and watch form', asy
     return route.fulfill({ json: bareReply(name) });
   });
   await page.goto(site);
-  const field = page.getByRole('textbox', { name: 'Sniff out your .com.' });
+  const field = page.getByRole('textbox', { name: 'Type a name or a domain' });
   await field.fill('mapfern');
   await field.press('Enter');
   await page.getByRole('link', { name: 'mapfern.io · $6.25 at Spaceship' }).waitFor();
-  await page.getByRole('textbox', { name: 'Email', exact: true }).fill('founder@example.com');
+  await page.getByRole('textbox', { name: 'Your email', exact: true }).fill('founder@example.com');
   assert.deepEqual(requests.sort(), ['getmapfern', 'mapfern', 'mapfern.si', 'mapfernapp', 'mapfernhq']);
   assert.equal(await page.locator('.domain-status').innerText(), '');
 });
@@ -2110,7 +2126,7 @@ test('the inline box never sells a premium, unconfirmed or incompletely priced d
   await page.route('**/v1/check?*', route => route.fulfill({ json: reply }));
   await page.goto(site);
   const check = page.getByRole('button', { name: 'Check', exact: true });
-  await page.getByRole('textbox', { name: 'Sniff out your .com.' }).fill(domain);
+  await page.getByRole('textbox', { name: 'Type a name or a domain' }).fill(domain);
   for (const [changes, expected] of [
     [{ premium: 'Registry premium' }, 'Registry premium'],
     [{ premium: null, prices: [price(domain, { renewalUsd: null })] }, 'No standard price listed.'],
@@ -2121,4 +2137,90 @@ test('the inline box never sells a premium, unconfirmed or incompletely priced d
     await page.getByText(expected, { exact: true }).waitFor();
     assert.equal(await page.locator('.domain-answer a').count(), 0);
   }
+});
+
+test('home sorts bookable shops, moves the Buy link and flags only renewals over double', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search'));
+  const domain = 'brightwave.com';
+  const reply = exactReply(domain, 'available');
+  const prices = reply.domains[0].prices;
+  const direct = prices[0].buyUrl;
+  const redirect = 'https://domainhound-mcp.domainhound.workers.dev/go/spaceship?d=' + domain + '&s=website';
+  Object.assign(prices[2], {
+    buyUrl: redirect, paidLink: true, renewalJump: false,
+    referralDisclosure: 'Some links earn us a referral fee. You pay the same, and it never changes what we recommend.'
+  });
+  prices.push(price(domain, { shop: 'Dynadot', firstYearUsd: 10, firstPaymentUsd: 10,
+    renewalUsd: 20, renewalPaymentUsd: 20, threeYearUsd: 50, buyUrl: 'https://shop.example/' }));
+  await page.route('**/v1/check?*', route => route.fulfill({ json: reply }));
+  await page.goto(site);
+  const field = page.locator('#domain-check');
+  await field.fill(domain);
+  await field.press('Enter');
+  await page.getByRole('heading', { name: domain + ' is available.' }).waitFor();
+  const first = page.getByRole('button', { name: 'First year' });
+  const three = page.getByRole('button', { name: '3 years' });
+  const buy = page.getByRole('link', { name: /^Buy at / });
+  async function verify(byYear) {
+    assert.equal(await first.getAttribute('aria-pressed'), String(byYear));
+    assert.equal(await three.getAttribute('aria-pressed'), String(!byYear));
+    const shops = byYear ? ['Spaceship', 'Dynadot', 'Gandi'] : ['Gandi', 'Spaceship', 'Dynadot'];
+    assert.deepEqual(await page.locator('tbody th').allTextContents(), shops);
+    assert.equal(await buy.innerText(), 'Buy at ' + shops[0]);
+    assert.equal(await buy.getAttribute('href'), byYear ? redirect : direct);
+    assert.equal(await buy.getAttribute('rel'), byYear ? 'sponsored' : null);
+    assert.equal(await buy.getAttribute('referrerpolicy'), byYear ? 'no-referrer' : null);
+    assert.deepEqual(await page.getByText(/^Renewal jumps/).allTextContents(), ['Renewal jumps to $16.50']);
+    assert.equal(await page.locator('tr').filter({ hasText: 'Spaceship' }).getByText(/^Renewal jumps/).count(), 1);
+  }
+  await verify(true);
+  await three.click();
+  await verify(false);
+  await first.click();
+  await verify(true);
+  await three.click();
+  await field.press('Enter');
+  await page.getByRole('link', { name: 'Buy at Spaceship' }).waitFor();
+  await verify(true);
+  assert.ok(await page.getByText('Prices read 25 Nov 2026. Never buys without you.').isVisible());
+});
+
+test('home dates the price comparison by the oldest shown quote', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search'));
+  const domain = 'brightwave.com';
+  const reply = exactReply(domain, 'available');
+  const [gandi, porkbun, spaceship] = reply.domains[0].prices;
+  gandi.checkedAt = null;
+  reply.priceSnapshot = { checkedAt: '2026-12-17' };
+  porkbun.checkedAt = '2026-12-16'; // A data-only quote does not appear in the table.
+  spaceship.checkedAt = '2026-12-18T12:00:00.000Z';
+  await page.route('**/v1/check?*', route => route.fulfill({ json: reply }));
+  await page.goto(site);
+  const field = page.locator('#domain-check');
+  await field.fill(domain);
+  await field.press('Enter');
+  const caption = page.locator('.domain-answer').getByText(/^Prices read /);
+  assert.equal(await caption.innerText(), 'Prices read 17 Dec 2026. Never buys without you.');
+  assert.deepEqual(await page.locator('tbody th').allTextContents(), ['Spaceship', 'Gandi']);
+});
+
+test('home uses only returned registration dates, paid through dates and HTTPS listings', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search'));
+  const domain = 'brightwave.com';
+  const reply = exactReply(domain, 'taken');
+  const row = reply.domains[0];
+  Object.assign(row, { registeredAt: '2005-11-02', expires: '2027-03-30',
+    sale: { kind: 'fixed', price: 2500, currency: 'USD', venue: 'Atom', listing_url: 'https://shop.example/brightwave' } });
+  await page.route('**/v1/check?*', route => route.fulfill({ json: reply }));
+  await page.goto(site);
+  const field = page.locator('#domain-check');
+  await field.fill(domain);
+  await field.press('Enter');
+  await page.getByText('Registered since 2005. Paid through 30 March 2027.').waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Listed for sale at $2,500 on Atom.' }).getAttribute('href'), row.sale.listing_url);
+  row.sale.listing_url = 'http://shop.example/';
+  row.registeredAt = null;
+  await field.press('Enter');
+  await page.getByText('Paid through 30 March 2027.', { exact: true }).waitFor();
+  assert.equal(await page.getByText(/Listed for sale|Registered since/).count(), 0);
 });

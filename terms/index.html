@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f1e5">
   <title>Terms | Domain Hound</title>
   <meta name="description" content="Terms for using Domain Hound, the free domain and name search service from BrightBoard AS.">
   <link rel="canonical" href="https://domainhound.dev/terms/">
@@ -18,9 +19,7 @@
   <meta name="twitter:description" content="Terms for using Domain Hound, the free domain and name search service from BrightBoard AS.">
   <meta name="twitter:image" content="https://domainhound.dev/assets/social-preview.png">
   <link rel="icon" type="image/svg+xml" href="../assets/hound-mark.svg">
-  <link rel="stylesheet" href="../assets/site.css">
-  <link rel="stylesheet" href="../assets/brand-b.css">
-  <link rel="stylesheet" href="../assets/privacy.css">
+  <link rel="stylesheet" href="/assets/system.css">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -34,14 +33,11 @@
 }
   </script>
 </head>
-<body>
-<header class="mast" id="top">
-  <div class="wrap mast-inner">
-    <a class="brand" href="../"><span>domainhound.dev</span></a>
-    <nav aria-label="Main"><a href="../#search">Search</a><a href="/watch/">Watch</a></nav>
-  </div>
-</header>
-<main class="privacy-panel">
+<body class="page">
+<main class="legal">
+  <div class="card stack">
+    <a class="brand" href="/"><img class="logo" src="/assets/front/assets/primary-paper.svg" width="275" height="101" alt="Domain Hound" fetchpriority="high"></a>
+    <div class="column">
 <h1>Terms</h1>
 <p class="updated">Last updated <time datetime="2026-11-26">26 November 2026</time></p>
 <p class="privacy-intro">Domain Hound is a free service from BrightBoard AS, organisation number 935 969 034, Middelthuns gate 13C, 0368 Oslo, Norway.</p>
@@ -64,9 +60,20 @@
 </section>
 <section>
 <h2>Contact</h2>
-<p>For questions about these terms, email <a href="mailto:privacy@domainhound.dev">privacy@domainhound.dev</a>.</p>
+<p>For questions about these terms, email <a href="mailto:privacy@domainhound.dev">privacy@<wbr>domainhound.dev</a>.</p>
 </section>
+    </div>
+  </div>
 </main>
-<footer><div class="wrap foot"><a href="../">domainhound.dev</a><a href="../guides/">Guides</a><a href="/privacy/">Privacy</a><a href="/terms/" aria-current="page">Terms</a></div></footer>
+  <footer>
+    <div class="column">
+      <nav class="links">
+        <a href="/setup/">Setup</a> <span aria-hidden="true">·</span>
+        <a href="/privacy/">Privacy</a> <span aria-hidden="true">·</span>
+        <a href="/terms/">Terms</a> <span aria-hidden="true">·</span>
+        <span>BrightBoard AS, Oslo</span>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>
