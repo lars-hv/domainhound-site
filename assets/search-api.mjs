@@ -93,6 +93,8 @@ function domainItem(row, cap = Infinity) {
   const offer = quotes.find(quote => quote.buyUrl && quote.threeYearUsd <= cap) || null;
   const sale = status === 'taken' && domainSale(row.sale);
   return { domain: row.domain, status, premium, eligibility: row.eligibility, quotes, offer, cap,
+    checkedAt: row.checkedAt,
+    ...(status === 'taken' && { registeredAt: row.registeredAt ?? row.created, expires: row.expires }),
     ...(sale && { sale }),
     ...(row.checkedFrom === 'browser' && { checkedFrom: 'browser' }) };
 }

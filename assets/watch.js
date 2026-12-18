@@ -91,7 +91,7 @@ export function bindWatch(form, domainToWatch) {
       const result = await response.json().catch(() => null);
       if (response.status === 202 && result?.ok === true) {
         form.reset();
-        showStatus(domainToWatch ? 'Check your inbox to confirm.' : 'Check your email to start your watch.', 'success');
+        showStatus(domainToWatch ? 'Check your inbox to start your watch.' : 'Check your email to start your watch.', 'success');
       } else if ([400, 422].includes(response.status) && typeof result?.message === 'string' && result.message) {
         const field = response.status === 422 || /domain/i.test(result.message) ? domainInput : emailInput;
         showStatus(result.message, 'error', nameInput && /name/i.test(result.message) ? nameInput : field);

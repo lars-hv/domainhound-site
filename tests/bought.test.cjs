@@ -23,7 +23,8 @@ test('the purchase replay fits a compact phone beside the six-shop card', async 
   try {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
     await routeSite(page);
-    const proof = page.locator('#proof');
+    const replay = page.frameLocator('#proof');
+    const proof = replay.locator('#proof');
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(proofUrl);
@@ -31,18 +32,18 @@ test('the purchase replay fits a compact phone beside the six-shop card', async 
       const phone = await proof.locator('.phone').boundingBox();
       assert.equal(phone.width, width === 1440 ? 260 : 240, 'phone width at ' + width);
       assert.equal(Math.round(phone.height), width === 1440 ? 546 : 540, 'phone height at ' + width);
-      assert.equal(await page.locator('.reply .yes').innerText(), 'Buy at Spaceship');
-      const confirmation = page.locator('.thread > .outgoing + .incoming:last-child');
-      assert.equal(await page.locator('.outgoing .bubble').last().innerText(), 'Yes, buy it.');
+      assert.equal(await replay.locator('.reply .yes').innerText(), 'Buy at Spaceship');
+      const confirmation = replay.locator('.thread > .outgoing + .incoming:last-child');
+      assert.equal(await replay.locator('.outgoing .bubble').last().innerText(), 'Yes, buy it.');
       assert.equal(await confirmation.innerText(), 'Bought in 9 seconds.');
       assert.equal(await confirmation.locator('svg use').getAttribute('href'), '#step-check');
       assert.equal(await proof.getByRole('heading', { name: 'The same domain at 6 shops', exact: true }).count(), 1);
       assert.equal(await proof.locator('.price-lines dd').count(), 6);
       const lastReply = await confirmation.boundingBox();
-      const composer = await page.locator('.composer').boundingBox();
+      const composer = await replay.locator('.composer').boundingBox();
       const gap = composer.y - lastReply.y - lastReply.height;
       assert.ok(gap >= 0 && gap <= 8, 'reply fits directly above the composer');
-      assert.ok(await page.locator('.screen, .thread').evaluateAll(elements =>
+      assert.ok(await replay.locator('.screen, .thread').evaluateAll(elements =>
         elements.every(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)
       ), 'no inner scroll at ' + width);
       if (width === 1440) {
@@ -57,23 +58,23 @@ test('the purchase replay fits a compact phone beside the six-shop card', async 
 
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.reload();
-    await page.locator('.phone').scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => document.querySelector('.phone').shadowRoot
-      .querySelector('.receipt').getAnimations().length > 0);
-    const receipt = page.locator('.receipt');
+    await replay.locator('.phone').scrollIntoViewIfNeeded();
+    await page.frame({ url: site + '/bought/replay.html' }).waitForFunction(() =>
+      document.querySelector('.phone').shadowRoot.querySelector('.receipt').getAnimations().length > 0);
+    const receipt = replay.locator('.receipt');
     const followsApproval = await receipt.evaluate(el => {
       const approval = el.previousElementSibling.getAnimations()[0];
       const confirmation = el.getAnimations()[0];
       return confirmation.effect.getTiming().delay >= approval.effect.getComputedTiming().endTime;
     });
     assert.ok(followsApproval, 'confirmation appears after the approval finishes');
-    assert.equal(await page.locator('.reply .yes').innerText(), 'Buy at Spaceship');
+    assert.equal(await replay.locator('.reply .yes').innerText(), 'Buy at Spaceship');
     const finalOpacity = await receipt.evaluate(async el => {
       await Promise.all(el.getAnimations().map(animation => animation.finished));
       return getComputedStyle(el).opacity;
     });
     assert.equal(finalOpacity, '1');
-    assert.equal(await page.locator('.reply .yes').innerText(), 'Buy at Spaceship');
+    assert.equal(await replay.locator('.reply .yes').innerText(), 'Buy at Spaceship');
   } finally {
     await close();
   }
@@ -86,23 +87,33 @@ test('the homepage offers a domain check and one setup block with the naming gui
     await routeSite(page);
     await page.goto(site);
     const hero = page.locator('[data-section="hero"]');
-    assert.equal(await hero.locator('.subline').innerText(),
-      "Available? Buy at the cheapest shop. Taken? We email you the day it's available.");
+    assert.equal(await hero.locator('.mast p').innerText(),
+      "Check any name. Taken? We watch it and email you the day it's available. Already own domains? We show what you overpay.");
     assert.equal(await hero.getByRole('button', { name: 'Check', exact: true }).count(), 1);
-    assert.equal(await hero.getByRole('textbox', { name: 'Sniff out your .com.', exact: true }).count(), 1);
+    assert.equal(await hero.getByRole('textbox', { name: 'Type a name or a domain', exact: true }).count(), 1);
     assert.equal(await page.locator('footer a[href*="spaceship.com"]').count(), 0);
 
     const setup = page.locator('[data-section="steps"] #install');
-    assert.equal(await page.getByText('Use it in your AI chat. Free.', { exact: true }).count(), 1);
-    assert.equal(await setup.getByText('Use it in your AI chat. Free.', { exact: true }).count(), 1);
+    assert.deepEqual(await setup.getByRole('link').allTextContents(),
+      ['Add to Claude', 'Add to ChatGPT', 'Codex and Claude Code']);
+    await setup.getByText('Codex and Claude Code').click();
+    assert.equal(page.url(), site + '/setup/#terminal');
+    assert.deepEqual(await page.locator('pre code').allTextContents(), [
+      'codex mcp add domain-hound --url https://mcp.domainhound.dev/mcp',
+      'claude mcp add --transport http domain-hound https://mcp.domainhound.dev/mcp'
+    ]);
+    for (const client of ['claude', 'chatgpt']) {
+      const url = client === 'claude' ? 'https://claude.ai/directory/domain-hound' : '/docs/chatgpt/';
+      assert.equal(await page.locator('[data-client="' + client + '"]').getAttribute('href'), url);
+    }
+
     for (const [client, domainCheck, mobilePath] of [
       ['claude', 'Use Domain Hound to check if example.com is available.', /Connect on web or desktop\.\s+Use on iOS or Android/],
       ['chatgpt', 'Is brightboard.com available?', /Custom MCP setup is web-only/],
       ['codex', 'Use Domain Hound to check whether example.com is available.', /iPhone.*ChatGPT mobile app/]
     ]) {
-      await page.goto(site);
-      const link = client === 'claude' ? setup.getByRole('link', { name: 'Setup guide', exact: true }) : setup.locator('[data-client="' + client + '"]');
-      await link.click();
+      await page.goto(site + '/docs/');
+      await page.locator('a[href="/docs/' + client + '/"]').first().click();
       assert.equal(page.url(), site + '/docs/' + client + '/');
       const body = await page.locator('main').innerText();
       assert.match(body, mobilePath, client + ' mobile setup');
@@ -124,8 +135,8 @@ test('the purchase URL sends desktop and mobile visitors to the homepage proof',
       await routeSite(page);
       await page.goto(site + '/bought/');
       await page.waitForURL(proofUrl, { timeout: 5000 });
-      const heading = page.locator('#proof').getByRole('heading', { name: proofTitle, exact: true });
-      assert.ok(await heading.isVisible());
+      const heading = page.frameLocator('#proof').getByRole('heading', { name: proofTitle, exact: true });
+      await heading.waitFor();
       const position = await heading.boundingBox();
       assert.ok(position.y >= 0 && position.y + position.height <= 844, 'the proof heading is in view');
       await page.close();
