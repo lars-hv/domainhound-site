@@ -52,23 +52,23 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1 }
 
 /* Pages share the same inside edge, including the double rule. */
 .page { padding: var(--s1); background: var(--paper); container: sheet / inline-size }
-.page > .card { gap: var(--s3) }
+.page > .card, .legal > .card { gap: var(--s3) }
 .home .card { text-align: center }
 .mast { gap: var(--s2); justify-items: center }
 .mast h1 { font-size: clamp(2.5rem, 13cqi, 4.5rem); line-height: 1.04; letter-spacing: -.02em }
 .mast p { max-width: 50ch; text-wrap: balance }
 .proof { display: flex; gap: var(--s1); align-items: flex-start; text-align: left; margin-top: var(--s2) }
 .proof svg { flex: none; width: 20px; height: 20px; color: var(--forest) }
-.features, .home footer { padding: var(--s4) var(--s2) 0 }
+.features { padding: var(--s4) var(--s2) 0 }
 .features ul { padding: 0 }
 .features li { list-style: none; padding-block: var(--s3); border-top: 1px solid var(--rule) }
 .features li:first-child { border-top: 4px double var(--forest) }
 .features h2 { margin-bottom: var(--s1) }
 .install { text-align: center }
 .install .quiet { font-size: 1rem; padding-inline: var(--s1); flex: 1 1 9.5em }
-.home footer { padding-block: var(--s2) var(--s3); text-align: center }
-.home footer .column { padding-top: var(--s3); border-top: 1px solid var(--rule) }
-.home footer .signature { margin-top: var(--s1) }
+body > footer { padding: var(--s2) var(--s2) var(--s3); text-align: center }
+body > footer .column { padding-top: var(--s3); border-top: 1px solid var(--rule) }
+body > footer .signature { margin-top: var(--s1) }
 @container sheet (min-width: 700px) {
   .home .card { padding-block: var(--s4) }
   .mast .logo { width: 176px }

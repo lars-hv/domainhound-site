@@ -2185,6 +2185,25 @@ test('home sorts bookable shops, moves the Buy link and flags only renewals over
   assert.ok(await page.getByText('Prices read 25 Nov 2026. Never buys without you.').isVisible());
 });
 
+test('home dates the price comparison by the oldest shown quote', async t => {
+  const { page } = await openPage(t, () => assert.fail('Unexpected search'));
+  const domain = 'brightwave.com';
+  const reply = exactReply(domain, 'available');
+  const [gandi, porkbun, spaceship] = reply.domains[0].prices;
+  gandi.checkedAt = null;
+  reply.priceSnapshot = { checkedAt: '2026-12-17' };
+  porkbun.checkedAt = '2026-12-16'; // A data-only quote does not appear in the table.
+  spaceship.checkedAt = '2026-12-18T12:00:00.000Z';
+  await page.route('**/v1/check?*', route => route.fulfill({ json: reply }));
+  await page.goto(site);
+  const field = page.locator('#domain-check');
+  await field.fill(domain);
+  await field.press('Enter');
+  const caption = page.locator('.domain-answer').getByText(/^Prices read /);
+  assert.equal(await caption.innerText(), 'Prices read 17 Dec 2026. Never buys without you.');
+  assert.deepEqual(await page.locator('tbody th').allTextContents(), ['Spaceship', 'Gandi']);
+});
+
 test('home uses only returned registration dates, paid through dates and HTTPS listings', async t => {
   const { page } = await openPage(t, () => assert.fail('Unexpected search'));
   const domain = 'brightwave.com';

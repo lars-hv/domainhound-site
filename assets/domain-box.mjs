@@ -111,11 +111,9 @@ function comparison(answer, item, offers, snapshot) {
   }
   for (const button of buttons) button.addEventListener('click', () => order(button.dataset.by));
   order('1');
-  // A live quote can be newer than the price list. Keep both dates in that case.
   const days = offers.map(offer => dateOf(offer.checkedAt) || dateOf(offer.snapshotDate) || dateOf(snapshot) || dateOf(item.checkedAt));
-  const dates = [...new Set(days.filter(Boolean).map(date => date.toISOString().slice(0, 10)))].sort();
-  const read = dates.map(date => priceDay.format(new Date(date))).join(' and ');
-  const caption = read ? `Prices read ${read}. Never buys without you.` : 'Never buys without you.';
+  const [oldest] = days.filter(Boolean).sort((a, b) => a - b);
+  const caption = oldest ? `Prices read ${priceDay.format(oldest)}. Never buys without you.` : 'Never buys without you.';
   answer.append(sort, table, buy, el('p', 'small', caption));
 }
 
