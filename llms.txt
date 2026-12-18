@@ -10,7 +10,7 @@ Use Domain Hound on the web or in Claude or ChatGPT. In Claude Code and Codex, u
 
 ## Use Domain Hound
 
-- [Web search](https://domainhound.dev/search/). Search domains and find names in your browser. You buy at the shop.
+- [Web search](https://domainhound.dev/). Search domains and find names in your browser. You buy at the shop.
 - [Claude setup](https://domainhound.dev/docs/claude/). Start in [Claude’s Connectors Directory](https://claude.ai/directory/domain-hound).
 - [ChatGPT setup](https://domainhound.dev/docs/chatgpt/). Add Domain Hound as a custom MCP server through ChatGPT Plugins.
 - [Install guides](https://domainhound.dev/docs/).

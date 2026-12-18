@@ -306,3 +306,14 @@ form.addEventListener('submit', async event => {
     }
   }
 });
+
+const linkedSearch = new URL(location.href);
+if (linkedSearch.searchParams.has('q')) {
+  const query = linkedSearch.searchParams.get('q').trim();
+  linkedSearch.searchParams.delete('q');
+  history.replaceState(history.state, '', linkedSearch);
+  if (query) {
+    field.value = query.slice(0, field.maxLength);
+    form.requestSubmit();
+  }
+}

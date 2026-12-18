@@ -39,9 +39,16 @@ test('the approved home page places its setup links in one block', () => {
 test('search and installation pages are indexed and the docs index lists each guide', () => {
   const docs = read('../docs/index.html');
   const sitemap = read('../sitemap.xml');
-  for (const path of ['/search/', '/docs/', '/docs/claude/', '/docs/chatgpt/', '/docs/claude-code/', '/docs/codex/', '/docs/npm/']) {
+  for (const path of ['/', '/docs/', '/docs/claude/', '/docs/chatgpt/', '/docs/claude-code/', '/docs/codex/', '/docs/npm/']) {
     assert.ok(sitemap.includes(`<loc>https://domainhound.dev${path}</loc>`), path);
     assert.ok(read(`..${path}index.html`).includes(`rel="canonical" href="https://domainhound.dev${path}"`), path);
     if (path !== '/docs/') assert.ok(docs.includes(`href="${path}"`), path);
   }
+});
+
+test('the legacy search redirect points crawlers to the homepage', () => {
+  const redirect = read('../search/index.html');
+  assert.match(redirect, /<meta name="robots" content="noindex">/);
+  assert.match(redirect, /<link rel="canonical" href="https:\/\/domainhound\.dev\/">/);
+  assert.doesNotMatch(read('../sitemap.xml'), /<loc>https:\/\/domainhound\.dev\/search\/<\/loc>/);
 });

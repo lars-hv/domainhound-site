@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { randomBytes, randomInt } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+import { deflateSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -20,74 +21,28 @@ const preview = isLoopback(site) && isLoopback(api);
 const engines = (process.env.E2E_ENGINES || 'webkit,chromium').split(',');
 const widths = (process.env.E2E_WIDTHS || '390,1440').split(',').map(Number);
 const screenshots = process.env.SCREENSHOT_DIR;
-const platformHosts = {
-  'App Store': ['apps.apple.com'], 'Google Play': ['play.google.com'], LinkedIn: ['linkedin.com'],
-  X: ['x.com', 'twitter.com'], Instagram: ['instagram.com'], Threads: ['threads.com', 'threads.net'],
-  TikTok: ['tiktok.com'], YouTube: ['youtube.com'], Facebook: ['facebook.com'],
-  Twitch: ['twitch.tv'], Reddit: ['reddit.com']
-};
-const shops = {
-  Spaceship: ['www.spaceship.com', 'query'], Porkbun: ['porkbun.com', 'q'],
-  Namecheap: ['www.namecheap.com', 'domain'], Dynadot: ['www.dynadot.com', 'domain'],
-  Cloudflare: ['www.cloudflare.com', 'q'], Gandi: ['shop.gandi.net', 'search']
-};
-const installText = {
-  'Claude Code': 'claude mcp add --transport http domain-hound https://mcp.domainhound.dev/mcp',
-  'Codex app': 'https://mcp.domainhound.dev/mcp',
-  'Codex (terminal)': 'codex mcp add domain-hound --url https://mcp.domainhound.dev/mcp',
-  ChatGPT: 'https://mcp.domainhound.dev/mcp',
-  'Other MCP': '{"mcpServers":{"domain-hound":{"type":"http","url":"https://mcp.domainhound.dev/mcp"}}}'
-};
-const idea = 'an app that fixes delayed flights';
-const allTaken = 'qaorchidfern';
-const fixtureName = 'qaorbitfern';
-const checksName = 'qacheckfern';
-const checksId = 'qachecks';
-const variants = ['get' + allTaken, 'try' + allTaken, allTaken + 'hq', allTaken + 'app'];
+const fixtureName = 'brightwave';
+const fixtureDomain = fixtureName + '.com';
+const fixtureIdea = 'a calendar app for remote teams';
 const missingPath = '/__site-qa-page-that-does-not-exist__/';
 const unique = randomBytes(3).toString('hex');
-const name = Array.from({ length: 18 }, () => 'abcdefghijklmnopqrstuvwxyz'[randomInt(26)]).join('');
 const results = [];
 
 function exact(text) {
   return { name: text, exact: true };
 }
 
-function catalogRow(domain, status, prices = []) {
-  return { domain, status, checkedAt: new Date().toISOString(), evidence: status === 'taken' ? 'dns-ns' : 'rdap-404',
-    priceShown: prices.length > 0, prices };
-}
-
-function fixtureReply(request, detailsAttempts) {
+function fixtureReply(request) {
   const url = new URL(request.url());
-  const queried = url.searchParams.get('name');
-  if (url.pathname === '/v1/check' && [allTaken + '.ai', allTaken, fixtureName, checksName, ...variants].includes(queried)) {
-    const exactDomain = queried.includes('.') ? queried : null;
-    const label = queried.split('.')[0];
-    const endings = exactDomain ? ['ai'] : label === allTaken ? ['com', 'ai', 'io', 'dev', 'app'] : ['com'];
-    const taken = label === allTaken || variants.slice(1).includes(label);
-    const domains = endings.map(ending => {
-      const domain = label + '.' + ending;
-      return catalogRow(domain, taken ? 'taken' : 'available', taken ? [] : [fixturePrice(domain)]);
-    });
-    return { query: { name: label, ascii: label, exactDomain }, complete: true, domains,
-      choice: label === variants[0] ? { pick: { domain: domains[0].domain, ...domains[0].prices[0] } } : undefined,
-      details: label === checksName ? { path: '/v1/check/details?id=' + checksId } : undefined };
+  const checkedAt = new Date().toISOString();
+  const price = fixturePrice(fixtureDomain);
+  const domain = { domain: fixtureDomain, status: 'available', checkedAt, evidence: 'rdap-404', priceShown: true, prices: [price] };
+  if (url.pathname === '/v1/check' && [fixtureName, fixtureDomain].includes(url.searchParams.get('name'))) {
+    return { query: { name: fixtureName, ascii: fixtureName }, domains: [domain], checkedAt, complete: true };
   }
-  if (url.pathname === '/v1/check/details' && url.searchParams.get('id') === checksId) {
-    const complete = detailsAttempts > 0;
-    return { name: checksName, complete, appStore: { status: complete ? 'taken' : 'unknown' },
-      trademarks: { us: complete ? { status: 'exact_match_found', marks: [] } : { status: 'unknown' } } };
+  if (url.pathname === '/v1/generate' && request.postDataJSON()?.idea === fixtureIdea) {
+    return { complete: true, names: [{ name: fixtureName, domain, domains: [domain] }] };
   }
-  if (url.pathname !== '/v1/generate' || request.method() !== 'POST') return null;
-  const body = request.postDataJSON();
-  if (body.idea !== 'names like ' + allTaken && !(body.idea === idea && body.round === 2)) return null;
-  const domain = fixtureName + '.com';
-  const prices = [fixturePrice(domain)];
-  return { stage: 'final', complete: true, names: [{
-    name: fixtureName, domain: { domain, prices }, domains: [catalogRow(domain, 'available', prices)],
-    score: { total: 80, band: 'Strong', reasons: ['Confirmed .com availability'] }
-  }] };
 }
 
 function fixturePrice(domain) {
@@ -101,27 +56,6 @@ function safeAddress(input) {
   return url.origin + url.pathname;
 }
 
-function assertShopLink(href, shop, domain) {
-  const url = new URL(href);
-  const [host, query] = shops[shop] || [];
-  assert.equal(url.protocol, 'https:', href);
-  assert.equal(url.host, host, shop + ' link for ' + domain);
-  assert.equal(url.searchParams.get(query), domain, shop + ' link must carry the searched domain');
-  assert.ok(!url.username && !url.password);
-}
-
-function expectedOutcome(title, data) {
-  const row = title === 'App Store' ? data.appStore : title === 'Google Play' ? data.googlePlay
-    : data.handles.find(handle => handle.platform === title);
-  const state = row?.state || row?.status;
-  if (state === 'taken' && Number.isInteger(row.seenYear)) return 'Found in ' + row.seenYear;
-  if (['taken', 'exact_match_found'].includes(state)) return 'Taken';
-  if (state === 'not-seen') return 'No page found in public archives';
-  if (['not-found', 'no_match_found'].includes(state)) return title.endsWith('Store') || title === 'Google Play'
-    ? 'No app found' : 'No profile found';
-  return "Couldn't check";
-}
-
 async function runViewport(browser, engine, width, watchWorker) {
   const id = engine + '-' + width;
   const client = '2001:db8:' + unique.slice(0, 4) + ':';
@@ -132,22 +66,18 @@ async function runViewport(browser, engine, width, watchWorker) {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
-  const field = page.locator('#name');
-  const main = page.locator('.hunt-form[data-mode="auto"]');
-  const region = page.locator('#search-results');
-  const answer = region.locator('.results-head h2');
+  const field = page.locator('#domain-check');
+  const form = page.locator('.domain-box form.search');
+  const answer = page.locator('.domain-answer');
   const watchCalls = [];
   const traffic = [];
   const pending = new Set();
   const errors = [];
   const expectedFailures = new WeakSet();
-  const registryMiss = url => /^https:\/\/pubapi\.registry\.google\/rdap\/domain\/[a-z0-9-]+\.(?:dev|app)$/.test(url);
-  let bulkRegistry = false;
   let offline = false;
   let expectedMissing = false;
   let takingScreenshot = false;
   let scenario = 0;
-  let detailsAttempts = 0;
   let summary = 'setup';
 
   page.on('pageerror', error => errors.push(summary + ': ' + error.message));
@@ -155,12 +85,12 @@ async function runViewport(browser, engine, width, watchWorker) {
     if (msg.type() !== 'error') return;
     // Browsers also log failed resource loads as console errors.
     if (offline && /load resource|network|ERR_|offline/i.test(msg.text())) return;
-    if (registryMiss(msg.location().url) && /404/.test(msg.text())) return;
     if (expectedMissing && /404|not found/i.test(msg.text())) return;
-    // WebKit's screenshot helper inserts its own temporary style tag. The
-    // share page correctly rejects it under its strict CSP.
-    if (takingScreenshot && engine === 'webkit' && new URL(page.url()).pathname === '/r/' &&
-      /Refused to apply a stylesheet.*style-src/.test(msg.text())) return;
+    if (new URL(page.url()).pathname === '/r/') {
+      // The receipt's offline-only policy blocks the copy beacon and WebKit's screenshot stylesheet.
+      if (msg.text().includes(publishedApi + '/v1/event') && /Content Security Policy/i.test(msg.text())) return;
+      if (takingScreenshot && engine === 'webkit' && /Refused to apply a stylesheet.*style-src/.test(msg.text())) return;
+    }
     errors.push(summary + ': ' + msg.text());
   });
   page.on('requestfailed', request => {
@@ -169,14 +99,6 @@ async function runViewport(browser, engine, width, watchWorker) {
     }
   });
   page.on('response', response => {
-    // A registry 404 is the protocol's successful answer for an unregistered name.
-    if (response.status() === 404 && registryMiss(response.url())) {
-      const read = response.json().then(data => assert.equal(data.errorCode, 404))
-        .catch(error => errors.push('Invalid registry response: ' + error.message));
-      pending.add(read);
-      void read.finally(() => pending.delete(read));
-      return;
-    }
     if (response.status() >= 400 && !(expectedMissing && response.status() === 404 &&
       new URL(response.url()).pathname === missingPath)) {
       errors.push(summary + ': HTTP ' + response.status() + ' ' + safeAddress(response.url()));
@@ -208,11 +130,8 @@ async function runViewport(browser, engine, width, watchWorker) {
       expectedFailures.add(request);
       return route.abort('internetdisconnected');
     }
-    const fixture = fixtureReply(request, detailsAttempts);
-    if (fixture) {
-      if (fixture.name === checksName) detailsAttempts++;
-      return route.fulfill({ json: fixture, headers: { 'access-control-allow-origin': site.origin } });
-    }
+    const fixture = fixtureReply(request);
+    if (fixture) return route.fulfill({ json: fixture, headers: { 'access-control-allow-origin': site.origin } });
     if (!preview) {
       assert.equal(url.origin, api.origin, 'The live page uses a different API_BASE');
       return route.continue({ headers: { ...await request.allHeaders(), ...testHeaders } });
@@ -249,13 +168,6 @@ async function runViewport(browser, engine, width, watchWorker) {
       body: Buffer.from(await reply.arrayBuffer()) });
   });
   if (preview) {
-    // Bulk idea and personal searches can fan out to dozens of optional browser
-    // RDAP probes. Exercise the no-evidence path locally without exhausting the
-    // public registry across four viewports. Worker lookups still use real data.
-    await context.route('https://pubapi.registry.google/rdap/domain/*', route => {
-      if (!bulkRegistry) return route.fallback();
-      return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
-    });
     // Keep the signed worker page's production asset URLs while serving the
     // matching checkout locally.
     await context.route(publishedOrigin + '/assets/**', async route => {
@@ -276,7 +188,6 @@ async function runViewport(browser, engine, width, watchWorker) {
   async function check(label, run) {
     checkInterrupted();
     summary = label;
-    bulkRegistry = false;
     scenario++;
     try {
       await run();
@@ -299,392 +210,58 @@ async function runViewport(browser, engine, width, watchWorker) {
     }
   }
 
-  async function openSearch() {
-    await page.goto(new URL('/search/', site).href);
-    await main.locator('button[type="submit"]:enabled').waitFor();
-    await page.evaluate(() => document.fonts.ready);
-  }
-
-  async function submit(value, enter = false) {
+  async function submit(value) {
     await field.fill(value);
-    if (enter) await field.press('Enter');
-    else await main.getByRole('button', exact('Check')).click();
-  }
-
-  async function sawHeading(text) {
-    await answer.filter({ hasText: text }).waitFor();
-    assert.equal(await answer.innerText(), text);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Horizontal overflow in results');
-  }
-
-  async function getCall(match, from = 0) {
-    for (let attempt = 0; attempt < 50; attempt++) {
-      const call = traffic.slice(from).find(match);
-      if (call) return call;
-      await page.waitForTimeout(100);
-    }
-    assert.fail('Expected API request was missing');
-  }
-
-  async function checkCards(card, data) {
-    const offers = card.locator('.offer-row');
-    assert.ok(await offers.count(), 'Expected available domains');
-    const rows = await offers.all();
-    let compared = 0;
-    for (const offer of rows) {
-      const domain = await offer.getAttribute('data-domain');
-      const prices = data.domains.find(row => row.domain === domain).prices;
-      const table = offer.getByRole('table');
-      if (!prices.length) continue;
-      const expand = offer.locator('.more-shops');
-      const visibleShops = table.locator('tbody:visible tr');
-      assert.equal(await visibleShops.count(), Math.min(3, prices.length), domain);
-      if (prices.length > 3) {
-        assert.match(await expand.innerText(), new RegExp('^\\+' + (prices.length - 3) + ' more shops?$'));
-        await expand.click();
-        assert.equal(await expand.getAttribute('aria-expanded'), 'true');
-        assert.equal(await visibleShops.count(), prices.length);
-        compared++;
-      }
-      const shown = await table.locator('tbody tr').evaluateAll(rows => rows.map(row => ({
-        shop: row.querySelector('.shop-name').textContent,
-        href: row.querySelector('.shop-name').getAttribute('href'),
-        priceOnly: row.cells[0].textContent.includes('Price only'),
-        total: Number(row.cells[3].textContent.replace(/[$,]/g, ''))
-      })));
-      assert.deepEqual(shown.map(shop => shop.total), prices.map(price => price.threeYearUsd).sort((a, b) => a - b));
-      for (const row of shown) {
-        const quote = prices.find(price => price.shop === row.shop);
-        assert.equal(row.priceOnly, !quote.buyUrl, row.shop + ' Price only');
-        assert.equal(row.href, quote.buyUrl);
-        if (row.href) assertShopLink(row.href, row.shop, domain);
-      }
-      const buy = offer.locator(':scope > a.action');
-      const best = shown.find(row => row.href);
-      assert.equal(await buy.count(), best ? 1 : 0, domain + ' buy button');
-      if (best) {
-        assert.equal(await buy.getAttribute('href'), best.href);
-        assertShopLink(best.href, best.shop, domain);
-        const quote = prices.find(price => price.shop === best.shop);
-        const warn = offer.locator('.renewal-warning');
-        assert.equal(await warn.count(), Number(quote.renewalUsd > 3 * quote.firstYearUsd), domain + ' renewal rule');
-        if (await warn.count()) assert.ok((await warn.innerText()).includes(best.shop));
-      }
-      if (prices.length > 3) {
-        await expand.click();
-        assert.equal(await expand.getAttribute('aria-expanded'), 'false');
-        assert.equal(await visibleShops.count(), 3);
-      }
-    }
-    assert.ok(compared, 'No expandable registrar table was exercised');
-  }
-
-  async function checkPanel(card, details) {
-    const panel = card.locator('.detail-checks');
-    for (const toggle of await card.locator('.checks-toggle').all()) {
-      if ((await toggle.getAttribute('aria-expanded')) === 'true') {
-        await toggle.click();
-        assert.equal(await panel.isVisible(), false);
-      }
-      await toggle.click();
-      await panel.waitFor();
-      assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-      assert.equal(await toggle.getAttribute('aria-controls'), await panel.getAttribute('id'));
-      const rows = panel.locator('.check-line');
-      assert.equal(await rows.count(), Object.keys(platformHosts).length);
-      for (const [title, hosts] of Object.entries(platformHosts)) {
-        const line = rows.filter({ has: page.getByText(title, { exact: true }) });
-        await line.waitFor();
-        const action = line.locator('a');
-        assert.equal(await action.innerText(), expectedOutcome(title, details), title);
-        const url = new URL(await action.getAttribute('href'));
-        assert.equal(url.protocol, 'https:');
-        assert.ok(hosts.some(host => url.hostname === host || url.hostname.endsWith('.' + host)), title + ' link: ' + url);
-      }
-      await toggle.click();
-      assert.equal(await panel.isVisible(), false);
-    }
-    assert.doesNotMatch(await card.textContent(), /Check yourself/i);
+    await form.getByRole('button', exact('Check')).click();
   }
 
   try {
-    await check('Search and input validation', async () => {
-      await openSearch();
-      assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1);
-      await shot('search');
-      const before = traffic.length;
-      await field.fill('');
-      await main.getByRole('button', exact('Check')).click();
-      assert.ok(await field.evaluate(input => input.validity.valueMissing && input.validationMessage));
-      assert.equal(await region.isVisible(), false);
-      await submit('bad..com', true);
-      await main.getByText(/Enter a name or a domain/).waitFor();
-      assert.equal(await field.getAttribute('aria-invalid'), 'true');
-      assert.equal(traffic.length, before);
-      await shot('invalid');
+    await check('Homepage search and prices', async () => {
+      await page.goto(site.href);
+      await field.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await shot('home');
+      await submit(fixtureName);
+      await answer.getByRole('heading', exact(fixtureDomain + ' is available.')).waitFor();
+      await answer.getByRole('link', exact('Buy at Spaceship')).waitFor();
+      assert.equal(await answer.getByRole('link', exact('Buy at Spaceship')).getAttribute('href'), fixturePrice(fixtureDomain).buyUrl);
+      assert.match(await answer.getByRole('table').innerText(), /\$6\.00[\s\S]*\$12\.00/);
+      await shot('name');
     });
 
-    await check('Agent setup, keyboard, copy and coverage', async () => {
-      await openSearch();
-      const install = page.locator('#install');
-      const directory = install.getByRole('link', exact('Claude'));
-      assert.equal(await directory.getAttribute('href'), 'https://claude.ai/directory/domain-hound');
-      assert.equal(await directory.getAttribute('target'), '_blank');
-      for (const [client, content] of Object.entries(installText)) {
-        await page.evaluate(() => { window.__qaClipboard = null; });
-        if (client === 'Other MCP') {
-          await install.locator('summary').click();
-          await install.getByRole('button', exact('Copy config')).click();
-          await install.getByText('Config copied.', { exact: true }).waitFor();
-        } else {
-          const button = install.getByRole('button', exact(client));
-          await button.focus();
-          await button.press('Enter');
-          assert.equal(await button.getAttribute('aria-pressed'), 'true');
-          if (client === 'ChatGPT') {
-            assert.equal(await page.evaluate(() => window.__qaClipboard), null);
-            await install.getByRole('button', exact('Copy URL')).click();
-          }
-          if (client === 'Codex app') await install.getByText(/Settings > MCP servers > Add server > Streamable HTTP/).waitFor();
-          else assert.equal(await install.locator('[data-for-client]:visible code').first().innerText(), content);
-          assert.equal(await install.getByRole('link', exact('Full guide')).isVisible(), ['Claude Code', 'Codex (terminal)'].includes(client));
-          assert.equal(await install.locator('#plugins').isVisible(), client === 'ChatGPT');
-          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Installer fits viewport');
-          await shot('installer-' + client.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, ''), install);
-        }
-        assert.equal(await page.evaluate(() => window.__qaClipboard), content);
+    await check('Search bookmarks and setup', async () => {
+      for (const pathname of ['/', '/search/']) {
+        const address = new URL(pathname, site);
+        address.searchParams.set('q', fixtureName);
+        await page.goto(address.href);
+        await page.waitForURL(site.href);
+        await answer.getByRole('heading', exact(fixtureDomain + ' is available.')).waitFor();
+        assert.equal(await field.inputValue(), fixtureName);
       }
-      await shot('installer', install);
-      await page.locator('.coverage summary').click();
-      assert.ok(await page.locator('.coverage p').isVisible());
-      await page.locator('#close a[href="#install"]').click();
-      assert.equal(new URL(page.url()).hash, '#install');
+      await page.goto(new URL('/search/#install', site).href);
+      await page.waitForURL(new URL('/setup/', site).href);
+      await page.getByRole('heading', exact('Add Domain Hound to your AI.')).waitFor();
+      await page.getByRole('code').filter({ hasText: /claude mcp add/ }).waitFor();
     });
 
-    await check('Terms from the footer', async () => {
-      await openSearch();
-      await page.locator('footer').getByRole('link', exact('Terms')).click();
-      await page.getByRole('heading', exact('Terms')).waitFor();
-      await page.getByText('Last updated 26 November 2026').waitFor();
-      assert.equal(new URL(page.url()).pathname, '/terms/');
-      await shot('terms');
-    });
-
-    await check('Brightboard, pick, trademark and shops', async () => {
-      await openSearch();
-      const from = traffic.length;
-      await submit('brightboard', true);
-      await sawHeading('brightboard');
-      const call = await getCall(entry => entry.queried === 'brightboard', from);
-      const checked = await getCall(entry => entry.path === '/v1/check/details' && entry.data.name === 'brightboard', from);
-      const card = region.locator('.hunt-card').first();
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'));
-      const pick = card.locator('.best-domain');
-      assert.equal(await pick.getAttribute('data-domain'), call.data.choice.pick.domain);
-      assert.match(await pick.locator('.pick-label').innerText(), /Hound’s pick/);
-      assert.match(await pick.locator('.offer-condition').first().innerText(), /Preferred ending at \$[\d.]+ or less over 3 years/);
-      assert.match(await pick.locator('.three-year').innerText(), /over 3 years at/);
-      const mark = checked.data.trademarks.us;
-      if (mark.status === 'exact_match_found') {
-        const warning = card.locator('.trademark-warning');
-        await warning.waitFor();
-        assert.match(await warning.innerText(), /Exact US trademark match/);
-        assert.equal(await warning.evaluate(node => Boolean(node.compareDocumentPosition(
-          node.closest('.hunt-card').querySelector('.offer-row')) & Node.DOCUMENT_POSITION_FOLLOWING)), true);
-        for (const filing of await warning.getByRole('link').all()) {
-          assert.equal(new URL(await filing.getAttribute('href')).hostname, 'tsdr.uspto.gov');
-        }
-      }
-      console.log('Evidence ' + id + ' brightboard trademark: ' + mark.status);
-      await card.locator('.taken-list').getByRole('link', exact('Watch brightboard.com')).waitFor();
-      await shot('brightboard', region);
-      await checkCards(card, call.data);
-      const expanded = card.locator('.offer-row').filter({ has: page.locator('.more-shops') }).first();
-      await expanded.locator('.more-shops').click();
-      await shot('expanded-shops', expanded);
-    });
-
-    await check('Name-check panels and platform outcomes', async () => {
-      if ((await answer.textContent().catch(() => '')) !== 'brightboard') {
-        await openSearch();
-        await submit('brightboard', true);
-        await sawHeading('brightboard');
-      }
-      const card = region.locator('.hunt-card').first();
-      const checked = await getCall(entry => entry.path === '/v1/check/details' && entry.data.name === 'brightboard');
-      assert.ok(checked.data.appStore && checked.data.googlePlay);
-      for (const platform of Object.keys(platformHosts).slice(2)) {
-        assert.ok(checked.data.handles.some(handle => handle.platform === platform), 'Worker omitted ' + platform);
-      }
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'));
-      await checkPanel(card, checked.data);
-      await card.locator('.checks-toggle').first().click();
-      await shot('name-checks', card.locator('.detail-checks'));
-    });
-
-    await check('Tripfixer and random 18-letter name', async () => {
-      await openSearch();
-      await submit('tripfixer');
-      await sawHeading('tripfixer');
-      await region.locator('.offer-row').first().waitFor();
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'));
-      await shot('tripfixer', region);
-      await submit(name, true);
-      await sawHeading(name);
-      await region.locator('.offer-row').first().waitFor();
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'));
-      await shot('random', region);
-    });
-
-    await check('Taken domain, watch link and available alternatives', async () => {
-      await openSearch();
-      await submit('brightboard.ai');
-      await sawHeading('brightboard.ai is taken.');
-      const watch = region.locator('.requested-actions').getByRole('link', exact('Watch brightboard.ai'));
-      assert.equal(await watch.getAttribute('href'), '/watch/?domain=brightboard.ai');
-      assert.equal(await region.locator('.taken-list').getByRole('link', exact('Watch brightboard.ai')).count(), 0);
-      await region.getByRole('heading', exact('Available instead')).waitFor();
-      await region.locator('.offer-row').first().waitFor();
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'));
-      await shot('taken-domain', region);
-      await region.locator('.requested-actions a[href="#install"]').click();
-      assert.equal(new URL(page.url()).hash, '#install');
-      await watch.click();
-      await page.waitForURL(url => url.pathname === '/watch/' && url.searchParams.get('domain') === 'brightboard.ai');
-      await shot('taken-watch', page.locator('form#watch'));
-      assert.equal(await page.locator('#watch-domain').inputValue(), 'brightboard.ai');
-    });
-
-    await check('Available domain comes first', async () => {
-      await openSearch();
-      await submit('brightboard.dev', true);
-      await sawHeading('brightboard.dev');
-      const first = region.locator('.offer-row').first();
-      assert.equal(await first.getAttribute('data-domain'), 'brightboard.dev');
-      assert.match(await first.locator('.pick-label').innerText(), /You asked for this/);
-      assert.ok(await region.locator('.offer-row').count() > 1);
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'));
-      await shot('available-domain', region);
-    });
-
-    await check('All endings taken and Find new names', async () => {
-      await openSearch();
-      const from = traffic.length;
-      await submit(allTaken + '.ai');
-      await sawHeading(allTaken + '.ai is taken.');
-      await region.getByText('All checked endings are taken.', { exact: false }).waitFor();
-      assert.equal(await region.locator('.offer-row').count(), 0);
-      await shot('all-taken', region);
-      await region.getByRole('button', exact('Find new names')).click();
-      await sawHeading('Name ideas');
-      await region.getByRole('heading', exact(fixtureName)).waitFor();
-      await getCall(entry => entry.body?.idea === 'names like ' + allTaken, from);
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'));
-    });
-
-    await check('Bare taken name and automatic similar names', async () => {
-      await openSearch();
-      const from = traffic.length;
-      await submit(allTaken, true);
-      await sawHeading(allTaken);
-      const recovery = region.locator('.recovery');
-      await recovery.getByRole('heading', exact('Similar names')).waitFor();
-      await recovery.getByRole('heading', exact(variants[0])).waitFor();
-      await recovery.getByRole('heading', exact(fixtureName)).waitFor();
-      for (const variant of variants) await getCall(entry => entry.queried === variant, from);
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'));
-      await shot('similar-names', recovery);
-    });
-
-    await check('Retry incomplete name checks', async () => {
-      await openSearch();
-      await submit(checksName);
-      await sawHeading(checksName);
-      const panel = region.locator('.detail-checks');
-      await panel.getByText('Some checks are still pending.', { exact: true }).waitFor();
-      await panel.getByRole('button', exact('Retry checks')).click();
-      await panel.getByRole('link', exact('App Store · Taken')).waitFor();
-      assert.equal(await panel.getByRole('button', exact('Retry checks')).isVisible(), false);
-      assert.equal(detailsAttempts, 2);
-      const warning = region.locator('.trademark-warning');
-      await warning.waitFor();
-      assert.equal(await warning.evaluate(node => Boolean(node.compareDocumentPosition(
-        node.closest('.hunt-card').querySelector('.offer-row')) & Node.DOCUMENT_POSITION_FOLLOWING)), true);
-    });
-
-    await check('Sentence, scored ideas and refinement', async () => {
-      bulkRegistry = true;
-      await openSearch();
-      const from = traffic.length;
-      await field.fill(idea);
-      assert.equal(await page.locator('#search-hint-text').innerText(), 'Name ideas');
-      await page.getByRole('button', exact('Search as a name')).click();
-      assert.equal(await page.locator('#search-hint-text').innerText(), 'Name search');
-      await page.getByRole('button', exact('Search as an idea')).click();
-      await main.getByRole('button', exact('Check')).click();
-      await sawHeading('Name ideas');
-      await region.locator('.refine summary').waitFor({ timeout: 90_000 });
-      const first = region.locator('.idea-list .hunt-card').first();
-      await first.getByText(/Name score \d+\/100/).waitFor();
-      await first.getByText('Why this name?', { exact: true }).click();
-      await first.locator('.suggestion-foot details[open] .reason-list li').first().waitFor();
-      const generated = await getCall(entry => entry.path === '/v1/generate' && entry.body?.idea === idea, from);
-      console.log('Evidence ' + id + ' idea source: ' + generated.data.path + ' (' + (generated.data.pathReason ?? 'no fallback') + ')');
-      await shot('name-ideas', first);
-      await region.getByText('Refine these ideas', { exact: true }).click();
-      await region.getByRole('button', exact('Find more names')).click();
-      await region.getByText('Choose at least one name.', { exact: true }).waitFor();
-      const wanted = region.getByRole('combobox', exact('Like'));
-      const choice = await wanted.locator('option').nth(1).getAttribute('value');
-      await wanted.selectOption(choice);
-      assert.ok(await region.getByRole('combobox', exact('Also like')).locator('option').nth(1).isDisabled());
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'), null, { timeout: 45_000 });
-      await region.getByRole('button', exact('Find more names')).click();
-      await sawHeading('More name ideas');
-      const round = await getCall(entry => entry.body?.round === 2, from);
-      assert.deepEqual(round.body.wanted, [choice]);
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'));
-    });
-
-    await check('Own-name disclosure, Escape and search', async () => {
-      bulkRegistry = true;
-      await openSearch();
-      await field.focus();
-      const trigger = page.getByRole('link', exact('Use my own name'));
-      await trigger.click();
-      const personal = page.locator('#personal');
-      await personal.waitFor();
-      assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
-      await personal.press('Escape');
-      assert.equal(await personal.isVisible(), false);
-      await trigger.click();
-      assert.equal(await personal.evaluate(node => document.activeElement === node), true);
-      const fullName = 'Avery Fernwood';
-      const from = traffic.length;
-      await personal.fill(fullName);
-      await page.getByRole('button', exact('Find my domain')).click();
-      await sawHeading('Domains for ' + fullName);
-      await getCall(entry => entry.path === '/v1/personal' && entry.body?.fullName === fullName, from);
-      await region.locator('.offer-row').first().waitFor();
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'), null, { timeout: 40_000 });
-      await shot('personal');
+    await check('Idea search', async () => {
+      await page.goto(site.href);
+      await submit(fixtureIdea);
+      await answer.getByRole('heading', exact('Names you can buy today')).waitFor();
+      await answer.getByRole('link', { name: /^brightwave\.com/ }).waitFor();
+      await Promise.all(pending);
+      assert.ok(traffic.some(call => call.path === '/v1/generate' && call.body?.idea === fixtureIdea));
     });
 
     await check('Share result, copy and invalid receipt', async () => {
-      await openSearch();
-      await submit('brightboard');
-      await sawHeading('brightboard');
-      const share = region.getByRole('link', exact('Share results'));
-      const destination = new URL(await share.getAttribute('href'));
-      assert.equal(destination.origin, publishedOrigin);
-      assert.equal(destination.pathname, '/r/');
-      assert.match(destination.hash, /^#[12]\./);
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'));
-      await page.goto(new URL(destination.pathname + destination.hash, site).href);
-      await page.getByRole('heading', exact('brightboard')).waitFor();
+      const receipt = ['2026-12-18T00:00:00.000Z', [[fixtureName, 0, fixtureName, [['.com', 2, null, null, 1]]]]];
+      const fragment = '#2.' + deflateSync(JSON.stringify(receipt)).toString('base64url');
+      await page.goto(new URL('/r/' + fragment, site).href);
+      await page.getByRole('heading', exact(fixtureName)).waitFor();
       await page.locator('#checked-at').waitFor();
       assert.match(await page.locator('#checked-at').innerText(), /UTC$/);
-      await page.getByRole('link', exact('Watch brightboard.com')).waitFor();
+      await page.getByRole('link', exact('Watch ' + fixtureDomain)).waitFor();
       const more = page.locator('.taken-summary summary');
       if (await more.isVisible()) {
         await more.click();
@@ -793,12 +370,6 @@ async function runViewport(browser, engine, width, watchWorker) {
           assert.equal(url.protocol, 'https:', 'External link: ' + href);
           continue;
         }
-        if (url.pathname === '/' && url.hash === '#search') {
-          await page.goto(new URL('/#search', site).href, { waitUntil: 'commit' });
-          await page.waitForURL(new URL('/search/#search', site).href);
-          await page.locator('#search').waitFor();
-          continue;
-        }
         const body = await get(url.pathname + url.search);
         if (url.hash) {
           const fragment = decodeURIComponent(url.hash.slice(1));
@@ -821,29 +392,26 @@ async function runViewport(browser, engine, width, watchWorker) {
         await page.evaluate(() => document.fonts.ready);
         await shot('404');
         await page.getByRole('link', exact('Search for a domain')).click();
-        await page.waitForURL(url => url.pathname === '/search/');
+        await page.waitForURL(site.href);
       } finally {
         expectedMissing = false;
       }
     });
 
     await check('API offline, one message and successful retry', async () => {
-      await openSearch();
+      await page.goto(site.href);
       try {
         offline = true;
-        await submit('tripfixer', true);
-        const error = main.locator('.hunt-status');
-        await error.getByText('Couldn’t finish the search. Try again.', { exact: true }).waitFor();
-        assert.equal(await page.locator('.hunt-status:visible').count(), 1);
-        assert.equal(await region.isVisible(), false);
+        await submit(fixtureName);
+        await page.getByRole('status').getByText('The Hound is busy. Try again in a moment.', { exact: true }).waitFor();
+        assert.equal(await answer.isVisible(), false);
         await shot('offline');
       } finally {
         offline = false;
       }
-      await main.getByRole('button', exact('Check')).click();
-      await sawHeading('tripfixer');
-      assert.equal(await main.locator('.hunt-status').textContent(), '');
-      await page.waitForFunction(() => !document.querySelector('.hunt-card[data-check-pending]'));
+      await form.getByRole('button', exact('Check')).click();
+      await answer.getByRole('heading', exact(fixtureDomain + ' is available.')).waitFor();
+      assert.equal(await page.locator('.domain-status').textContent(), '');
     });
 
     await check('Browser console and network', async () => {
